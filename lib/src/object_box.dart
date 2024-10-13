@@ -2,9 +2,7 @@
 
 import 'dart:io';
 
-import 'package:fhir_generator/src/consts.dart';
-import 'package:fhir_generator/src/fhir_generate_extension.dart';
-import 'package:fhir_generator/src/writable_class.dart';
+import 'package:fhir_generator/fhir_generator.dart';
 
 void prepareObjectBox() {
   final objectBoxDir = Directory('$fhirDirectory/object_box');
@@ -60,7 +58,7 @@ class ObjectBoxElement {
 
 void exportObjectBoxFiles() {
   final exportFiles = <String>[];
-  final dataTypes = Directory('$fhirDirectory/object_box/data_types');
+  final dataTypes = Directory('$objectBoxDirectory/data_types');
   final files = dataTypes.listSync();
   for (final file in files) {
     final fileName = file.path.split('/').last;
@@ -70,7 +68,7 @@ void exportObjectBoxFiles() {
   File('$fhirDirectory/object_box/data_types.dart')
       .writeAsStringSync(exportFiles.join());
   exportFiles.clear();
-  final resourceTypes = Directory('$fhirDirectory/object_box/resource_types');
+  final resourceTypes = Directory('$objectBoxDirectory/resource_types');
   final resourceFiles = resourceTypes.listSync();
   for (final file in resourceFiles) {
     final fileName = file.path.split('/').last;

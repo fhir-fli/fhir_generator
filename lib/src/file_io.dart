@@ -43,7 +43,7 @@ void writeEnumToFile(String enumName, String enumString) {
 }
 
 void deleteDirectories() {
-  final directories = <String>['__MACOSX', definitionsPath];
+  final directories = <String>['$fhirPath/__MACOSX', definitionsPath];
 
   for (final dir in directories) {
     final directory = Directory('./$dir');
