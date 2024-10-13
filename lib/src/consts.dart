@@ -2,7 +2,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 
 // Paths and Directory Names for Generation
 const String fhirPath = './fhir';
-const String definitionsPathZip = './definitions.json.zip';
+const String definitionsPathZip = '$fhirPath/definitions.json.zip';
 const String definitionsPath = '$fhirPath/definitions.json';
 const String fhirSchemaPath = '$definitionsPath/fhir.schema.json';
 const String valueSetPath = '$definitionsPath/valuesets.json';

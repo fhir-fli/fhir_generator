@@ -1,9 +1,9 @@
 // ignore_for_file: avoid_print
 
 import 'dart:io';
-import 'package:fhir_generator/consts.dart';
-import 'package:fhir_generator/fhir_generate_extension.dart';
-import 'package:fhir_generator/writable_class.dart';
+import 'package:fhir_generator/src/consts.dart';
+import 'package:fhir_generator/src/fhir_generate_extension.dart';
+import 'package:fhir_generator/src/writable_class.dart';
 
 void prepareIsar() {
   final isarDir = Directory('$fhirDirectory/isar');

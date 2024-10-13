@@ -7,11 +7,7 @@ import 'package:archive/archive_io.dart';
 import 'package:fhir_generator/fhir_generator.dart';
 
 Future<void> extract() async {
-  await _extractFilesToDisk();
-}
-
-Future<void> _extractFilesToDisk() async {
-  await extractFileToDisk(definitionsPathZip, '.');
+  await extractFileToDisk(definitionsPathZip, fhirPath);
   await extractFileToDisk(schemaPathZip, definitionsPath);
 }
 

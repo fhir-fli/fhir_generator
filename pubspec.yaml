@@ -12,4 +12,5 @@ dev_dependencies:
   very_good_analysis: ^6.0.0
 dependencies:
   archive: ^3.6.1
+  args: ^2.5.0
   collection: ^1.19.0
