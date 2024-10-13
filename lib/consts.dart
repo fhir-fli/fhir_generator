@@ -1,0 +1,187 @@
+import 'package:fhir_generator/fhir_generator.dart';
+
+// Paths and Directory Names for Generation
+const String fhirPath = './fhir';
+const String definitionsPathZip = './definitions.json.zip';
+const String definitionsPath = '$fhirPath/definitions.json';
+const String fhirSchemaPath = '$definitionsPath/fhir.schema.json';
+const String valueSetPath = '$definitionsPath/valuesets.json';
+const String searchParametersPath = '$definitionsPath/search-parameters.json';
+const String resourceProfilesPath = '$definitionsPath/profiles-resources.json';
+const String typeProfilesPath = '$definitionsPath/profiles-types.json';
+const String schemaPathZip = '$definitionsPath/fhir.schema.json.zip';
+
+// Paths and Directory Names for Writing
+const String codeDirectory = '$writeDirectory/lib/src';
+const String fhirDirectory = '$codeDirectory/fhir';
+const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
+
+// Lists
+const List<String> classNamesAdjusted = <String>['List', 'Endpoint', 'Group'];
+const List<String> ignoredClasses = <String>['ExampleScenario_Instance'];
+const List<String> enumNameOverlaps = <String>['propertytype'];
+const List<String> directories = <String>[
+  'data_types',
+  'resource_types',
+  'enums',
+];
+const List<String> noParameters = <String>[
+  'LinkageSearch',
+  'VerificationResultSearch',
+  'SearchLinkage',
+  'SearchVerificationResult',
+];
+const List<String> badValueSets = <String>[
+  'AccountTypes',
+  'JurisdictionValueSet',
+  'ProcedureCodesSNOMEDCT',
+  'SNOMEDCTMedicationCodes',
+  'SNOMEDCTBodyStructures',
+  'SNOMEDCTRouteCodes',
+  'SNOMEDCTClinicalFindings',
+  'AllergyIntoleranceSubstanceProduct,ConditionAndNegationCodes',
+  'SubstanceCode',
+  'SNOMEDCTClinicalFindings',
+  'EncounterReasonCodes',
+  'AllSecurityLabels',
+  'MimeTypes',
+  'SNOMEDCTMorphologicAbnormalities',
+  'CarePlanCategory',
+  'CarePlanActivityOutcome',
+  'CareTeamCategory',
+  'ParticipantRoles',
+  'ProcedurePerformerRoleCodes',
+  'ICD10Codes',
+  'FHIRDeviceTypes',
+  'ClinicalImpressionPrognosis',
+  'DiseaseSymptomProcedure',
+  'DiseaseStatus',
+  'Therapy',
+  'Interactant',
+  'InteractionEffect',
+  'InteractionManagement',
+  'UndesirableEffectSymptom',
+  'UndesirableEffectClassification',
+  'FHIRDocumentTypeCodes',
+  'ConditionStageEnum',
+  'ManifestationAndSymptomCodes',
+  'ConsentContentCodes',
+  'ContractContentDerivationCodes',
+  'ContractTypeCodes',
+  'ContractSubtypeCodes',
+  'ContractTermTypeCodes',
+  'ContractTermSubtypeCodes',
+  'ContractActionCodes',
+  'ContractActorRoleCodes',
+  'ContractSignerTypeCodes',
+  'CoverageTypeAndSelfPayCodes',
+  'DetectedIssueCategory',
+  'DetectedIssueMitigationAction',
+  'DeviceType',
+  'DeviceMetricAndComponentTypes',
+  'DiagnosticServiceSectionCodes',
+  'LOINCDiagnosticReportCodes',
+  'DocumentReferenceFormatCodeSet',
+  'ConditionOutcomeCodes',
+  'FlagCode',
+  'LOINCCodes',
+  'ProcedureReasonCodes',
+  'VaccineAdministeredValueSet',
+  'CountryValueSet',
+  'InsurancePlanType',
+  'BenefitCostApplicability',
+  'MediaCollectionViewProjection',
+  'SNOMEDCTFormCodes',
+  'SNOMEDCTReasonMedicationNotGivenCodes',
+  'SNOMEDCTAnatomicalStructureForAdministrationSiteCodes',
+  'SNOMEDCTAdministrationMethodCodes',
+  'SNOMEDCTDrugTherapyStatusCodes',
+  'MessageEvent',
+  'ENSEMBL',
+  'FDAStandardSequence',
+  'FDAMethod',
+  'FoodTypeCodes',
+  'DietCodes',
+  'CategoriesOfNutritionProducts',
+  'CodesForNutritionProductNutrients',
+  'CodesForAllergenClasses',
+  'CodesForProductCharacteristics',
+  'ObservationInterpretationCodes',
+  'ObservationMethods',
+  'UCUMCodes',
+  'PatientContactRelationship',
+  'ProcedureNotPerformedReasonSNOMEDCT',
+  'ProcedureDeviceActionCodes',
+  'QuestionnaireQuestionCodes',
+  'QuestionnaireAnswerCodes',
+  'PatientRelationshipType',
+  'SNOMEDCTMedicationAsNeededReasonCodes',
+  'SpecimenProcessingProcedure',
+  'SpecimenContainerEnum',
+  'PreparePatient',
+  'SubscriptionErrorCodes',
+  'SubstanceCategoryCodes',
+  'SNOMEDCTSupplyItem',
+  'Need',
+  'ValidationType',
+  'ValidationProcess',
+  'FailureAction',
+  'PrimarySourceType',
+  'VerificationresultCommunicationMethod',
+  'ValidationStatus',
+  'CanPushUpdates',
+  'PushTypeAvailable',
+  'SNOMEDCTAdditionalDosageInstructions',
+  'Currencies',
+  'ContextOfUseValueSet',
+  'ResourceType',
+  'ElementTypes',
+];
+
+const List<String> moveTests = <String>[
+  'fivews.json',
+  'request.json',
+];
+
+const Map<String, String> primitiveTypeToDartType = <String, String>{
+  'FhirBase64Binary': 'String',
+  'FhirBoolean': 'bool',
+  'FhirCanonical': 'Uri',
+  'FhirCode': 'String',
+  'FhirDateTime': 'DateTime',
+  'FhirDate': 'DateTime',
+  'FhirDecimal': 'double',
+  'FhirId': 'String',
+  'FhirInstant': 'DateTime',
+  'FhirInteger': 'int',
+  'FhirInteger64': 'BigInt',
+  'FhirMarkdown': 'String',
+  'FhirOid': 'String',
+  'FhirPositiveInt': 'int',
+  'FhirString': 'String',
+  'FhirTime': 'String',
+  'FhirUnsignedInt': 'int',
+  'FhirUri': 'Uri',
+  'FhirUrl': 'Uri',
+  'FhirUuid': 'Uuid',
+  'FhirXhtml': 'String',
+};
+
+const List<String> primitiveTypeToString = <String>[
+  'FhirCanonical',
+  'FhirDateTime',
+  'FhirDate',
+  'FhirInteger64',
+  'FhirUri',
+  'FhirUrl',
+  'FhirUuid',
+];
+
+const List<String> filesToQuarantine = <String>[
+  'ValueSet672.json',
+  'diagnosticreport-example-gingival-mass.json',
+  'activitydefinition-example.json',
+  'json-edge-cases.json',
+  'codesystem-extensions-CodeSystem-author.json',
+  'diagnosticreport-example.json',
+];
