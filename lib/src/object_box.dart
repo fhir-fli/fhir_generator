@@ -391,10 +391,14 @@ void generateExtensions(
       final fieldName = field.name.fhirFieldToDartName;
       final isRequired = field.isRequired;
 
-      if (field.type.isPrimitiveType) {
+      if (field.type.isPrimitiveType ||
+          field.type == 'http://hl7.org/fhirpath/System.String' ||
+          field.type == 'String' ||
+          field.type == 'FhirString') {
         if (field.isList) {
           buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toJson()).toList(),',
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => '
+            'e${field.type == "decimal" ? ".value" : ".toJson()"}).toList(),',
           );
         } else {
           buffer.writeln(
