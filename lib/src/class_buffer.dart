@@ -86,9 +86,15 @@ void _writeFields(
     }
     // Handle fields that are not super fields
     if (!field.isSuper) {
+      var thisType = field.type.fhirToDartTypes;
+      if (thisType == 'EvidenceVariable' &&
+          writableClass.className == 'EvidenceModelCharacteristic') {
+        thisType = 'EvidenceModelCharacteristicVariable';
+      }
+
       final fieldDeclaration = field.isList
-          ? 'List<${field.type.fhirToDartTypes}>${field.isRequired ? '' : '?'}'
-          : '${field.type.fhirToDartTypes}${field.isRequired ? '' : '?'}';
+          ? 'List<$thisType>${field.isRequired ? '' : '?'}'
+          : '$thisType${field.isRequired ? '' : '?'}';
 
       // Format field comment
       final formattedComment = formatComment(field.comment);
@@ -179,6 +185,12 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
   }
 
   for (final field in writableClass.fields) {
+    var fieldType = field.type.fhirToDartTypes;
+    if (fieldType == 'EvidenceVariable' &&
+        writableClass.className == 'EvidenceModelCharacteristic') {
+      fieldType = 'EvidenceModelCharacteristicVariable';
+    }
+
     final fieldName = field.name.fhirFieldToDartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
@@ -187,7 +199,6 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     final jsonElementFieldName = elementFieldName.endsWith('_')
         ? elementFieldName.substring(0, elementFieldName.length - 1)
         : elementFieldName;
-    final fieldType = field.type.fhirToDartTypes;
 
     if (field.isList) {
       buffer.writeln(
@@ -257,14 +268,19 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
 
   buffer
     ..writeln(
-      '  /// Factory constructor that accepts [Map<String, dynamic>] as an '
-      'argument',
+      '  /// Factory constructor that accepts [Map<String, dynamic>] as an argument',
     )
     ..writeln('factory ${writableName.fhirToDartTypes}.fromJson(')
     ..writeln('    Map<String, dynamic> json) {')
     ..writeln('  return ${writableName.fhirToDartTypes}(');
 
   for (final field in writableClass.fields) {
+    var fieldType = field.type.fhirToDartTypes;
+    if (fieldType == 'EvidenceVariable' &&
+        writableName == 'EvidenceModelCharacteristic') {
+      fieldType = 'EvidenceModelCharacteristicVariable';
+    }
+
     final fieldName = field.name.fhirFieldToDartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
@@ -278,12 +294,12 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
       buffer.writeln(
         field.isRequired
             ? "    $fieldName: (json['$jsonFieldName'] as List<dynamic>)"
-                '.map<${field.type.fhirToDartTypes}>((dynamic v) => '
-                '${field.type.fhirToDartTypes}.fromJson(v as '
+                '.map<$fieldType>((dynamic v) => '
+                '$fieldType.fromJson(v as '
                 "${field.type.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>'})).toList(),"
             : "    $fieldName: json['$jsonFieldName'] != null ? "
-                "(json['$jsonFieldName'] as List<dynamic>).map<${field.type.fhirToDartTypes}>((dynamic v) => "
-                "${field.type.fhirToDartTypes}.fromJson(v as ${field.type.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>,'}),).toList() : null,",
+                "(json['$jsonFieldName'] as List<dynamic>).map<$fieldType>((dynamic v) => "
+                "$fieldType.fromJson(v as ${field.type.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>,'}),).toList() : null,",
       );
 
       if ((field.type.isPrimitiveType || field.isEnum) &&
@@ -393,9 +409,12 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Add each field as an optional parameter
   for (final field in writableClass.fields) {
-    final fieldDeclaration = field.isList
-        ? 'List<${field.type.fhirToDartTypes}>?'
-        : '${field.type.fhirToDartTypes}?';
+    var fieldType = field.type.fhirToDartTypes;
+    if (fieldType == 'EvidenceVariable' &&
+        writableName == 'EvidenceModelCharacteristic') {
+      fieldType = 'EvidenceModelCharacteristicVariable';
+    }
+    final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
 
     buffer
       ..writeln('    $fieldDeclaration ${field.name.fhirFieldToDartName},')

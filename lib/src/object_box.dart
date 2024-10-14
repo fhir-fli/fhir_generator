@@ -23,37 +23,9 @@ void prepareObjectBox() {
     resourceTypes.createSync();
   }
 
-  File('$objectBoxDirectory/resource.dart').writeAsStringSync("""
-// ignore_for_file: public_member_api_docs
+  File('$objectBoxDirectory/resource.dart').writeAsStringSync(resourceFile);
 
-import 'package:objectbox/objectbox.dart';
-
-@Entity()
-class ObjectBoxResource {
-  @Id()
-  int? dbId;
-}""");
-
-  File('$objectBoxDirectory/element.dart').writeAsStringSync('''
-// ignore_for_file: public_member_api_docs
-
-import 'package:fhir_ant/object_box/object_box.dart';
-import 'package:objectbox/objectbox.dart';
-
-@Entity()
-class ObjectBoxElement {
-  ObjectBoxElement({
-    this.id,
-    List<ObjectBoxFhirExtension>? extension_,
-    }){
-    this.extension_.addAll(extension_ ?? []);
-    }
-
-  @Id()
-  int? dbId;
-  String? id;
-  ToMany<ObjectBoxFhirExtension> extension_ = ToMany<ObjectBoxFhirExtension>();
-  }''');
+  File('$objectBoxDirectory/element.dart').writeAsStringSync(elementFile);
 }
 
 void exportObjectBoxFiles() {
@@ -178,10 +150,21 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
       }
     }
 
-// Finalize the constructor
-    buffer
-      ..writeln('  }\n')
-      ..writeln('  @Id() int? dbId;');
+    // Finalize the constructor
+    buffer.writeln('  }\n');
+
+    final thisClassName = writableClass.className;
+    final isObs = thisClassName == 'Condition';
+
+    if (thisClassName.isResource) {
+      buffer
+        ..writeln('  @Transient()')
+        ..writeln(
+          '  ${isObs ? "fhir." : ""}R4ResourceType get resourceType => ${isObs ? "fhir." : ""}R4ResourceType.${writableClass.className.fhirToDartTypes};',
+        );
+    }
+
+    buffer.writeln('  @Id() int? dbId;');
 
     // Loop through the fields and add them as class variables
     for (final field in writableClass.fields) {
@@ -232,10 +215,15 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
     }
 
     // 5. Call the Generate Transformation Functions Here
-    _generateTransformFunctions(buffer, writableClass);
+    _generateToFhir(buffer, className, writableClass);
+
+    // 6. Call the Generate JSON Functions Here
+    _generateToJson(buffer, className, writableClass);
 
     // Close class
     buffer.writeln('}');
+
+    generateExtensions(buffer, writableClass);
 
     // Write to a separate file per class
     final fileName = _writeToFile(buffer, className, 'object_box');
@@ -243,40 +231,260 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
       exportFile.add("export '$fileName';\n");
     }
   });
+
+  // Export all generated files
+  File('$objectBoxDirectory/object_box.dart')
+      .writeAsStringSync(exportFile.join());
 }
 
-void _generateTransformFunctions(
+void _generateToFhir(
+  StringBuffer buffer,
+  String className,
+  WritableClass writableClass,
+) {
+  var officialClassName = writableClass.className.fhirToObjectBoxTypes
+      .replaceFirst('ObjectBox', '');
+  if (officialClassName.startsWith('Condition')) {
+    officialClassName = 'fhir.$officialClassName';
+  }
+  buffer
+    ..writeln('\n  $officialClassName toFhir() {')
+    ..writeln('    return $officialClassName(');
+
+  for (final field in writableClass.fields) {
+    final fieldName = field.name.fhirFieldToDartName;
+    final fieldType = field.type.fhirToDartTypes;
+
+    if (fieldName == 'id') {
+      // Special handling for `id` field, converting to FhirString
+      buffer.writeln(
+        '      id: id?.toFhirString,',
+      );
+    } else if (field.isList) {
+      final nullable =
+          !field.isRequired && (field.type.isPrimitiveType || field.isEnum);
+
+      // Handle lists with proper null handling
+      buffer.writeln(
+        '      $fieldName: $fieldName${nullable ? "?" : ""}.map((e) => ${_handleToFhir(field)}).toList(),',
+      );
+    } else if (field.isEnum) {
+      if (field.isRequired) {
+        buffer.writeln(
+          '      $fieldName: $fieldType.fromString($fieldName),',
+        );
+      } else {
+        final isCondition = className == 'Condition';
+        buffer.writeln(
+          '      $fieldName: $fieldName != null ? ${isCondition ? "fhir." : ""}$fieldType.fromString($fieldName!) : null,',
+        );
+      }
+    } else if (field.type.isPrimitiveType ||
+        field.name == 'id' ||
+        field.type == 'http://hl7.org/fhirpath/System.String') {
+      // Handle primitive types with appropriate extension usage
+      buffer.writeln(
+        '      $fieldName: $fieldName${_nullableHandling(field)}${_getPrimitiveExtension(fieldType)},',
+      );
+    } else {
+      // Handle nested objects with optional access
+      buffer.writeln(
+        '      $fieldName: $fieldName.target${field.isRequired ? "!" : "?"}.toFhir(),',
+      );
+    }
+  }
+
+  buffer
+    ..writeln('    );')
+    ..writeln('  }');
+}
+
+/// Helper function for handling nullable fields properly.
+String _nullableHandling(Field field) {
+  return field.isRequired ? '' : '?';
+}
+
+/// Generates transformation logic for individual list elements.
+String _handleToFhir(Field field) {
+  if (field.isEnum) {
+    return '${field.type.fhirToDartTypes}.fromString(e)';
+  } else if (field.type.isPrimitiveType) {
+    return 'e${_getPrimitiveExtension(field.type.fhirToDartTypes)}';
+  } else {
+    return 'e.toFhir()';
+  }
+}
+
+/// Returns the correct extension for FHIR primitive types.
+String _getPrimitiveExtension(String fieldType) {
+  switch (fieldType) {
+    case 'FhirBase64Binary':
+      return '.toFhirBase64Binary';
+    case 'FhirBoolean':
+      return '.toFhirBoolean';
+    case 'FhirCanonical':
+      return '.toFhirCanonical';
+    case 'FhirCode':
+      return '.toFhirCode';
+    case 'FhirDate':
+      return '.toFhirDate';
+    case 'FhirDateTime':
+      return '.toFhirDateTime';
+    case 'FhirDecimal':
+      return '.toFhirDecimal';
+    case 'FhirId':
+      return '.toFhirId';
+    case 'FhirInstant':
+      return '.toFhirInstant';
+    case 'FhirInteger':
+      return '.toFhirInteger';
+    case 'FhirInteger64':
+      return '.toFhirInteger64';
+    case 'FhirMarkdown':
+      return '.toFhirMarkdown';
+    case 'FhirOid':
+      return '.toFhirOid';
+    case 'FhirPositiveInt':
+      return '.toFhirPositiveInt';
+    case 'FhirString':
+      return '.toFhirString';
+    case 'FhirTime':
+      return '.toFhirTime';
+    case 'FhirUnsignedInt':
+      return '.toFhirUnsignedInt';
+    case 'FhirUri':
+      return '.toFhirUri';
+    case 'FhirUrl':
+      return '.toFhirUrl';
+    case 'FhirUuid':
+      return '.toFhirUuid';
+    case 'FhirXhtml':
+      return '.toFhirXhtml';
+    case 'String':
+      return '.toFhirString';
+    default:
+      return '';
+  }
+}
+
+void generateExtensions(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {
-  final className = writableClass.className;
-
-  // Extension from FHIR to ObjectBox
+  final writableName = writableClass.className.fhirToDartTypes;
   buffer
-    ..writeln('extension FhirToObjectBox on $className {')
-    ..writeln('  ObjectBox$className toObjectBox() {')
-    ..writeln('    return ObjectBox$className(');
-  for (final field in writableClass.fields) {
-    final fieldName = field.name.fhirFieldToDartName;
-    buffer.writeln('      $fieldName: $fieldName,');
-  }
-  buffer
-    ..writeln('    );')
-    ..writeln('  }')
-    ..writeln('}')
+    // Write extension header
+    ..writeln('extension ${writableName}ToObjectBox on '
+        '${writableName.toLowerCase().startsWith("condition") ? "fhir.$writableName" : writableName} {')
 
-    // Extension from ObjectBox to FHIR
-    ..writeln('extension ObjectBoxToFhir on ObjectBox$className {')
-    ..writeln('  $className toFhir() {')
-    ..writeln('    return $className(');
+    // Generate the toObjectBox method
+    ..writeln(
+      '  ObjectBox$writableName toObjectBox() {',
+    )
+    ..writeln('    return ObjectBox$writableName(');
+
+  // Loop through fields to map FHIR fields to ObjectBox fields
   for (final field in writableClass.fields) {
-    final fieldName = field.name.fhirFieldToDartName;
-    buffer.writeln('      $fieldName: $fieldName,');
+    if (field.name == 'id') {
+      buffer.writeln('      id: id?.toString(),');
+    } else {
+      final fieldName = field.name.fhirFieldToDartName;
+      final isRequired = field.isRequired;
+
+      if (field.type.isPrimitiveType) {
+        if (field.isList) {
+          buffer.writeln(
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toJson()).toList(),',
+          );
+        } else {
+          buffer.writeln(
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}'
+            '${field.type == "decimal" ? ".value" : ".toJson()"},',
+          );
+        }
+      } else if (field.isEnum) {
+        if (field.isList) {
+          buffer.writeln(
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toString()).toList(),',
+          );
+        } else {
+          buffer.writeln('      $fieldName: $fieldName.toString(),');
+        }
+      } else {
+        if (field.isList) {
+          buffer.writeln(
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toObjectBox()).toList(),',
+          );
+        } else {
+          buffer.writeln(
+            '      $fieldName: $fieldName${isRequired ? "" : "?"}.toObjectBox(),',
+          );
+        }
+      }
+    }
   }
+
   buffer
     ..writeln('    );')
     ..writeln('  }')
     ..writeln('}');
+}
+
+void _generateToJson(
+  StringBuffer buffer,
+  String className,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln('\n  Map<String, dynamic> toJson() {')
+    ..writeln('    return {');
+
+  for (final field in writableClass.fields) {
+    final fieldName = field.name.fhirFieldToDartName;
+
+    if (field.isList) {
+      final required = field.isRequired ||
+          (!field.type.isPrimitiveType &&
+              field.type != 'http://hl7.org/fhirpath/System.String' &&
+              !field.isEnum);
+      // Handle list fields with null check
+      buffer.writeln(
+        "      '$fieldName': $fieldName${required ? "" : "?"}.map((e) => ${_handleToJson(field)}).toList(),",
+      );
+    } else if (field.isEnum) {
+      // Handle enums by converting to string
+      buffer.writeln(
+        "      '$fieldName': $fieldName${field.isRequired ? "" : "?"}.toString(),",
+      );
+    } else if (field.type.isPrimitiveType ||
+        field.name == 'id' ||
+        field.type == 'http://hl7.org/fhirpath/System.String') {
+      // Handle primitive fields directly
+      buffer.writeln(
+        "      '$fieldName': $fieldName,",
+      );
+    } else {
+      // Handle nested objects with optional access
+      buffer.writeln(
+        "      '$fieldName': $fieldName.target?.toJson(),",
+      );
+    }
+  }
+
+  buffer
+    ..writeln('    };')
+    ..writeln('  }');
+}
+
+/// Helper function to handle lists when generating JSON.
+String _handleToJson(Field field) {
+  if (field.isEnum) {
+    return 'e.toString()';
+  } else if (field.type.isPrimitiveType) {
+    return 'e';
+  } else {
+    return 'e.toJson()';
+  }
 }
 
 /// Normalizes the field name to generate the corresponding element field name.
@@ -313,6 +521,11 @@ String _writeToFile(
       fileToWrite.createSync();
       fileContent += '// ignore_for_file: public_member_api_docs\n\n';
       fileContent += "import 'package:fhir_ant/object_box/object_box.dart';\n";
+      if (filePath.contains('condition')) {
+        fileContent += "import 'package:fhir_r4/fhir_r4.dart' as fhir;\n";
+      } else {
+        fileContent += "import 'package:fhir_r4/fhir_r4.dart';\n";
+      }
       fileContent += "import 'package:objectbox/objectbox.dart';\n";
     } catch (e) {
       print('Error: Failed to create file for class $className. Error: $e');
@@ -332,3 +545,73 @@ String _writeToFile(
   }
   return '$baseFilePath.dart';
 }
+
+const String elementFile = '''
+// ignore_for_file: public_member_api_docs
+
+import 'package:fhir_ant/object_box/object_box.dart';
+import 'package:fhir_r4/fhir_r4.dart';
+import 'package:objectbox/objectbox.dart';
+
+@Entity()
+class ObjectBoxElement {
+  ObjectBoxElement({
+    this.id,
+    List<ObjectBoxFhirExtension>? extension_,
+  }) {
+    this.extension_.addAll(extension_ ?? []);
+  }
+
+  @Id()
+  int? dbId;
+  String? id;
+  ToMany<ObjectBoxFhirExtension> extension_ = ToMany<ObjectBoxFhirExtension>();
+
+  Element toFhir() {
+    return Element(
+      id: id?.toFhirString,
+      extension_: extension_.map((e) => e.toFhir()).toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'extension_': extension_.map((e) => e.toJson()).toList(),
+    };
+  }
+}
+
+extension ElementToObjectBox on Element {
+  ObjectBoxElement toObjectBox() {
+    return ObjectBoxElement(
+      id: id?.toString(),
+      extension_: extension_?.map((e) => e.toObjectBox()).toList(),
+    );
+  }
+}
+''';
+
+const String resourceFile = '''
+// ignore_for_file: public_member_api_docs
+
+import 'package:fhir_r4/fhir_r4.dart';
+import 'package:objectbox/objectbox.dart';
+
+@Entity()
+class ObjectBoxResource {
+  @Id()
+  int? dbId;
+
+  @Transient()
+  R4ResourceType? get resourceType => null;
+
+  Resource toFhir() => throw UnimplementedError();
+
+  Map<String, dynamic> toJson() => throw UnimplementedError();
+}
+
+extension ResourceToObjectBox on Resource {
+  ObjectBoxResource toObjectBox() => ObjectBoxResource();
+}
+''';
