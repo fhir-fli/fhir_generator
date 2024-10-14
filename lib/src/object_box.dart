@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:fhir_generator/fhir_generator.dart';
 
 void prepareObjectBox() {
-  final objectBoxDir = Directory('$fhirAntDirectory/object_box');
+  final objectBoxDir = Directory('$fhirAntDirectory/lib/object_box');
   if (!objectBoxDir.existsSync()) {
     objectBoxDir.createSync();
   } else {
@@ -13,13 +13,12 @@ void prepareObjectBox() {
       ..deleteSync(recursive: true)
       ..createSync();
   }
-  final dataTypes = Directory('$fhirAntDirectory/object_box/data_types');
+  final dataTypes = Directory('$fhirAntDirectory/lib/object_box/data_types');
   if (!dataTypes.existsSync()) {
     dataTypes.createSync();
   }
 
-  final resourceTypes =
-      Directory('$fhirAntDirectory/object_box/resource_types');
+  final resourceTypes = Directory('$objectBoxDirectory/resource_types');
   if (!resourceTypes.existsSync()) {
     resourceTypes.createSync();
   }
@@ -38,7 +37,7 @@ class ObjectBoxResource {
   File('$objectBoxDirectory/element.dart').writeAsStringSync('''
 // ignore_for_file: public_member_api_docs
 
-import 'object_box.dart';
+import 'package:fhir_ant/object_box/object_box.dart';
 import 'package:objectbox/objectbox.dart';
 
 @Entity()
@@ -97,7 +96,7 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
 
     // Write class header
     buffer
-      ..writeln('@Entity()')
+      ..writeln('\n@Entity()')
       ..writeln('class $officialClassName $extended {')
       ..writeln('\n  $officialClassName({');
 
@@ -232,6 +231,9 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
       }
     }
 
+    // 5. Call the Generate Transformation Functions Here
+    _generateTransformFunctions(buffer, writableClass);
+
     // Close class
     buffer.writeln('}');
 
@@ -241,6 +243,40 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
       exportFile.add("export '$fileName';\n");
     }
   });
+}
+
+void _generateTransformFunctions(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  final className = writableClass.className;
+
+  // Extension from FHIR to ObjectBox
+  buffer
+    ..writeln('extension FhirToObjectBox on $className {')
+    ..writeln('  ObjectBox$className toObjectBox() {')
+    ..writeln('    return ObjectBox$className(');
+  for (final field in writableClass.fields) {
+    final fieldName = field.name.fhirFieldToDartName;
+    buffer.writeln('      $fieldName: $fieldName,');
+  }
+  buffer
+    ..writeln('    );')
+    ..writeln('  }')
+    ..writeln('}')
+
+    // Extension from ObjectBox to FHIR
+    ..writeln('extension ObjectBoxToFhir on ObjectBox$className {')
+    ..writeln('  $className toFhir() {')
+    ..writeln('    return $className(');
+  for (final field in writableClass.fields) {
+    final fieldName = field.name.fhirFieldToDartName;
+    buffer.writeln('      $fieldName: $fieldName,');
+  }
+  buffer
+    ..writeln('    );')
+    ..writeln('  }')
+    ..writeln('}');
 }
 
 /// Normalizes the field name to generate the corresponding element field name.
@@ -276,8 +312,8 @@ String _writeToFile(
     try {
       fileToWrite.createSync();
       fileContent += '// ignore_for_file: public_member_api_docs\n\n';
+      fileContent += "import 'package:fhir_ant/object_box/object_box.dart';\n";
       fileContent += "import 'package:objectbox/objectbox.dart';\n";
-      fileContent += "import '../object_box.dart';\n\n";
     } catch (e) {
       print('Error: Failed to create file for class $className. Error: $e');
       return '';

@@ -6,7 +6,7 @@ const bool objectBox = true;
 const bool isar = false;
 const String writeDirectory = '../fhir_r4';
 const String fhirAntDirectory = '../fhir_ant';
-const String objectBoxDirectory = '$fhirAntDirectory/object_box';
+const String objectBoxDirectory = '$fhirAntDirectory/lib/object_box';
 
 Future<void> main() async {
   final generator = Generator();
