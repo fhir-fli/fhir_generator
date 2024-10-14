@@ -16,21 +16,19 @@ const String codeDirectory = '$writeDirectory/lib/src';
 const String fhirDirectory = '$codeDirectory/fhir';
 const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
 
-// Lists
-const List<String> classNamesAdjusted = <String>['List', 'Endpoint', 'Group'];
-const List<String> ignoredClasses = <String>['ExampleScenario_Instance'];
-const List<String> enumNameOverlaps = <String>['propertytype'];
-const List<String> directories = <String>[
-  'data_types',
-  'resource_types',
-  'enums',
-];
-const List<String> noParameters = <String>[
+// Lists for Configuration
+const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
+const List<String> ignoredClasses = ['ExampleScenario_Instance'];
+const List<String> enumNameOverlaps = ['propertytype'];
+const List<String> directories = ['data_types', 'resource_types', 'enums'];
+const List<String> noParameters = [
   'LinkageSearch',
   'VerificationResultSearch',
   'SearchLinkage',
   'SearchVerificationResult',
 ];
+const List<String> moveTests = ['fivews.json', 'request.json'];
+
 const List<String> badValueSets = <String>[
   'AccountTypes',
   'JurisdictionValueSet',
@@ -136,11 +134,6 @@ const List<String> badValueSets = <String>[
   'ContextOfUseValueSet',
   'ResourceType',
   'ElementTypes',
-];
-
-const List<String> moveTests = <String>[
-  'fivews.json',
-  'request.json',
 ];
 
 const Map<String, String> primitiveTypeToDartType = <String, String>{

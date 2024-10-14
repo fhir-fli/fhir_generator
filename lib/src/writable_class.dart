@@ -1,7 +1,7 @@
 class Generator {
-  final nameMap = <String, String>{};
-  final codesAndVS = <String, Map<String, dynamic>>{};
-  final valueSets = <String>{};
+  final Map<String, String> nameMap = {};
+  final Map<String, Map<String, dynamic>> codesAndVS = {};
+  final Set<String> valueSets = {};
 
   void addCodesAndVs(Map<String, Map<String, dynamic>> newCodesAndVs) {
     codesAndVS.addAll(newCodesAndVs);
@@ -29,6 +29,7 @@ class WritableClass {
   final String className;
   final String classPath;
   final String comment;
+  final List<Field> fields = [];
   bool isResource;
   bool isDomainResource;
   bool isDataType;
@@ -36,7 +37,6 @@ class WritableClass {
   bool isBackboneType;
   bool isBackboneElement;
   bool isElement;
-  final List<Field> fields = <Field>[];
 
   void addField(Field field) {
     field.setSuperField(this);
