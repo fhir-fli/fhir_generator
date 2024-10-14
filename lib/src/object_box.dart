@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:fhir_generator/fhir_generator.dart';
 
 void prepareObjectBox() {
-  final objectBoxDir = Directory('$fhirDirectory/object_box');
+  final objectBoxDir = Directory('$fhirAntDirectory/object_box');
   if (!objectBoxDir.existsSync()) {
     objectBoxDir.createSync();
   } else {
@@ -13,17 +13,18 @@ void prepareObjectBox() {
       ..deleteSync(recursive: true)
       ..createSync();
   }
-  final dataTypes = Directory('$fhirDirectory/object_box/data_types');
+  final dataTypes = Directory('$fhirAntDirectory/object_box/data_types');
   if (!dataTypes.existsSync()) {
     dataTypes.createSync();
   }
 
-  final resourceTypes = Directory('$fhirDirectory/object_box/resource_types');
+  final resourceTypes =
+      Directory('$fhirAntDirectory/object_box/resource_types');
   if (!resourceTypes.existsSync()) {
     resourceTypes.createSync();
   }
 
-  File('$fhirDirectory/object_box/resource.dart').writeAsStringSync("""
+  File('$objectBoxDirectory/resource.dart').writeAsStringSync("""
 // ignore_for_file: public_member_api_docs
 
 import 'package:objectbox/objectbox.dart';
@@ -34,10 +35,10 @@ class ObjectBoxResource {
   int? dbId;
 }""");
 
-  File('$fhirDirectory/object_box/element.dart').writeAsStringSync('''
+  File('$objectBoxDirectory/element.dart').writeAsStringSync('''
 // ignore_for_file: public_member_api_docs
 
-import 'package:fhir_r4/src/fhir/object_box/object_box.dart';
+import 'object_box.dart';
 import 'package:objectbox/objectbox.dart';
 
 @Entity()
@@ -65,7 +66,7 @@ void exportObjectBoxFiles() {
     exportFiles.add("export 'data_types/$fileName';\n");
   }
   exportFiles.sort();
-  File('$fhirDirectory/object_box/data_types.dart')
+  File('$objectBoxDirectory/data_types.dart')
       .writeAsStringSync(exportFiles.join());
   exportFiles.clear();
   final resourceTypes = Directory('$objectBoxDirectory/resource_types');
@@ -75,9 +76,9 @@ void exportObjectBoxFiles() {
     exportFiles.add("export 'resource_types/$fileName';\n");
   }
   exportFiles.sort();
-  File('$fhirDirectory/object_box/resource_types.dart')
+  File('$objectBoxDirectory/resource_types.dart')
       .writeAsStringSync(exportFiles.join());
-  File('$fhirDirectory/object_box/object_box.dart').writeAsStringSync("""
+  File('$objectBoxDirectory/object_box.dart').writeAsStringSync("""
 export 'data_types.dart';
 export 'element.dart';
 export 'resource.dart';
@@ -256,18 +257,17 @@ String _normalizeElementFieldName(String fieldName) {
 String _writeToFile(
   StringBuffer buffer,
   String className,
-  String targetDirectory, {
-  Map<String, String>? nameMap,
-}) {
+  String targetDirectory,
+) {
   final baseFilePath = className.split('.').first;
 
   final filePath = baseFilePath.isResource || baseFilePath.isDomainResource
-      ? '$fhirDirectory/$targetDirectory/resource_types/${baseFilePath.properFileName}.dart'
+      ? '$objectBoxDirectory/resource_types/${baseFilePath.properFileName}.dart'
       : baseFilePath.isDataType ||
               baseFilePath.isQuantity ||
               baseFilePath.isBackboneType
-          ? '$fhirDirectory/$targetDirectory/data_types/${baseFilePath.properFileName}.dart'
-          : '$fhirDirectory/$targetDirectory/object_box_${baseFilePath.properFileName}.dart';
+          ? '$objectBoxDirectory/data_types/${baseFilePath.properFileName}.dart'
+          : '$objectBoxDirectory/object_box_${baseFilePath.properFileName}.dart';
 
   final fileToWrite = File(filePath);
 
@@ -277,9 +277,8 @@ String _writeToFile(
     try {
       fileToWrite.createSync();
       fileContent += '// ignore_for_file: public_member_api_docs\n\n';
-      fileContent +=
-          "import 'package:fhir_r4/src/fhir/object_box/object_box.dart';";
-      fileContent += "import 'package:objectbox/objectbox.dart';";
+      fileContent += "import 'package:objectbox/objectbox.dart';\n";
+      fileContent += "import '../object_box.dart';\n\n";
     } catch (e) {
       print('Error: Failed to create file for class $className. Error: $e');
       return '';
