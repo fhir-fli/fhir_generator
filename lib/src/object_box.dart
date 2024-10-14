@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print, lines_longer_than_80_chars
+// ignore_for_file: avoid_print, lines_longer_than_80_chars, missing_whitespace_between_adjacent_strings
 
 import 'dart:io';
 
@@ -9,9 +9,13 @@ void prepareObjectBox() {
   if (!objectBoxDir.existsSync()) {
     objectBoxDir.createSync();
   } else {
+    final fileString =
+        File('${objectBoxDir.path}/object_box_service.dart').readAsStringSync();
     objectBoxDir
       ..deleteSync(recursive: true)
       ..createSync();
+    File('${objectBoxDir.path}/object_box_service.dart')
+        .writeAsStringSync(fileString);
   }
   final dataTypes = Directory('$fhirAntDirectory/lib/object_box/data_types');
   if (!dataTypes.existsSync()) {
@@ -23,7 +27,7 @@ void prepareObjectBox() {
     resourceTypes.createSync();
   }
 
-  File('$objectBoxDirectory/resource.dart').writeAsStringSync(resourceFile);
+  File('$objectBoxDirectory/resource.dart').writeAsStringSync(resourceFile());
 
   File('$objectBoxDirectory/element.dart').writeAsStringSync(elementFile);
 }
@@ -52,6 +56,7 @@ void exportObjectBoxFiles() {
   File('$objectBoxDirectory/object_box.dart').writeAsStringSync("""
 export 'data_types.dart';
 export 'element.dart';
+export 'object_box_service.dart';
 export 'resource.dart';
 export 'resource_types.dart';
 """);
@@ -63,161 +68,28 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
   classes.forEach((String className, WritableClass writableClass) {
     final buffer = StringBuffer();
     final officialClassName = writableClass.className.fhirToObjectBoxTypes;
+    final dartClassName = writableClass.className.fhirToDartTypes;
     final extended =
-        officialClassName.isResource ? 'extends ObjectBoxResource' : '';
+        dartClassName.isResource ? 'extends ObjectBoxResource' : '';
 
     // Write class header
     buffer
       ..writeln('\n@Entity()')
-      ..writeln('class $officialClassName $extended {')
-      ..writeln('\n  $officialClassName({');
+      ..writeln('class $officialClassName $extended {');
 
-    // Loop through the fields and add them to the constructor
-    for (final field in writableClass.fields) {
-      final actualFieldName = field.name.fhirFieldToDartName;
-      final elementFieldName = _normalizeElementFieldName(actualFieldName);
-      var objectBoxType =
-          field.isEnum ? 'String' : field.type.fhirToObjectBoxTypes;
+    // Write the Constructor
+    _generateConstructor(buffer, writableClass, officialClassName);
 
-      objectBoxType = objectBoxType == 'ObjectBoxEvidenceVariable'
-          ? 'ObjectBoxEvidenceModelCharacteristicVariable'
-          : objectBoxType;
+    // Write the FromJson Function
+    _generateFromJson(buffer, officialClassName, writableClass);
 
-      // Handle ToOne or ToMany relationships (complex types)
-      if (!field.type.isPrimitiveType &&
-          !field.isEnum &&
-          field.name != 'id' &&
-          objectBoxType != 'String') {
-        final fieldType =
-            field.isList ? 'List<$objectBoxType>?' : '$objectBoxType?';
-        buffer.writeln('    $fieldType $actualFieldName,');
-      }
-      // Handle primitive or enum fields
-      else {
-        // Add the field to the constructor with required if necessary
-        if (field.isRequired) {
-          buffer.writeln('    required this.$actualFieldName,');
-        } else {
-          buffer.writeln('    this.$actualFieldName,');
-        }
+    // Write all of the fields
+    _generateFields(buffer, writableClass);
 
-        // For primitive fields (except 'id'), add a matching element field
-        if (actualFieldName != 'id') {
-          final elementType =
-              field.isList ? 'List<ObjectBoxElement>?' : 'ObjectBoxElement?';
-          buffer.writeln('    $elementType ${elementFieldName}Element,');
-        }
-      }
-    }
-
-    // Close the constructor and begin the assignment logic
-    buffer.writeln('  }) {');
-
-    // After-constructor assignments for ToOne and ToMany relationships
-    for (final field in writableClass.fields) {
-      final actualFieldName = field.name.fhirFieldToDartName;
-      final elementFieldName = _normalizeElementFieldName(actualFieldName);
-
-      // Handle ToMany relationships
-      if (!field.type.isPrimitiveType && !field.isEnum && field.isList) {
-        buffer.writeln(
-          '    this.$actualFieldName.addAll($actualFieldName ?? []);',
-        );
-      }
-      // Handle ToOne relationships
-      else if (!field.type.isPrimitiveType &&
-          !field.isEnum &&
-          !field.isList &&
-          field.name != 'id' &&
-          field.type.fhirToObjectBoxTypes != 'String') {
-        buffer.writeln('    this.$actualFieldName.target = $actualFieldName;');
-      }
-
-      // Handle matching element fields for primitive values
-      if ((field.isEnum ||
-              field.type.isPrimitiveType ||
-              field.type.fhirToObjectBoxTypes == 'String') &&
-          actualFieldName != 'id') {
-        if (field.isList) {
-          buffer.writeln(
-            '    this.${elementFieldName}Element.addAll(${elementFieldName}Element ?? []);',
-          );
-        } else {
-          buffer.writeln(
-            '    this.${elementFieldName}Element.target = ${elementFieldName}Element;',
-          );
-        }
-      }
-    }
-
-    // Finalize the constructor
-    buffer.writeln('  }\n');
-
-    final thisClassName = writableClass.className;
-    final isObs = thisClassName == 'Condition';
-
-    if (thisClassName.isResource) {
-      buffer
-        ..writeln('  @Transient()')
-        ..writeln(
-          '  ${isObs ? "fhir." : ""}R4ResourceType get resourceType => ${isObs ? "fhir." : ""}R4ResourceType.${writableClass.className.fhirToDartTypes};',
-        );
-    }
-
-    buffer.writeln('  @Id() int? dbId;');
-
-    // Loop through the fields and add them as class variables
-    for (final field in writableClass.fields) {
-      var objectBoxType =
-          field.isEnum ? 'String' : field.type.fhirToObjectBoxTypes;
-      objectBoxType = objectBoxType == 'ObjectBoxEvidenceVariable'
-          ? 'ObjectBoxEvidenceModelCharacteristicVariable'
-          : objectBoxType;
-
-      // Handle complex types (ToOne or ToMany relations)
-      if (!field.type.isPrimitiveType &&
-          !field.isEnum &&
-          field.name != 'id' &&
-          objectBoxType != 'String') {
-        if (field.isList) {
-          buffer.writeln(
-            '  ToMany<$objectBoxType> '
-            '${field.name.fhirFieldToDartName} = ToMany<$objectBoxType>();',
-          );
-        } else {
-          buffer.writeln(
-            '  ToOne<$objectBoxType> '
-            '${field.name.fhirFieldToDartName} = ToOne<$objectBoxType>();',
-          );
-        }
-      } else {
-        // Handle primitive types or enums
-        final fieldType = field.isList ? 'List<$objectBoxType>' : objectBoxType;
-        final actualFieldName = field.name.fhirFieldToDartName;
-        buffer.writeln(
-          '  $fieldType${field.isRequired ? '' : '?'} $actualFieldName;',
-        );
-
-        final finalFieldName = actualFieldName.endsWith('_')
-            ? actualFieldName.substring(0, actualFieldName.length - 1)
-            : actualFieldName;
-
-        if (field.isList) {
-          buffer.writeln(
-            '  ToMany<ObjectBoxElement> ${finalFieldName}Element = ToMany<ObjectBoxElement>();',
-          );
-        } else {
-          buffer.writeln(
-            '  ToOne<ObjectBoxElement> ${finalFieldName}Element = ToOne<ObjectBoxElement>();',
-          );
-        }
-      }
-    }
-
-    // 5. Call the Generate Transformation Functions Here
+    // Call the Generate Transformation Functions Here
     _generateToFhir(buffer, className, writableClass);
 
-    // 6. Call the Generate JSON Functions Here
+    // Call the Generate JSON Functions Here
     _generateToJson(buffer, className, writableClass);
 
     // Close class
@@ -237,11 +109,231 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
       .writeAsStringSync(exportFile.join());
 }
 
+void _generateConstructor(
+  StringBuffer buffer,
+  WritableClass writableClass,
+  String officialClassName,
+) {
+  buffer.writeln('\n  $officialClassName({');
+
+  // Loop through the fields and add them to the constructor
+  for (final field in writableClass.fields) {
+    final actualFieldName = field.name.fhirFieldToDartName;
+    final elementFieldName = _normalizeElementFieldName(actualFieldName);
+    var objectBoxType =
+        field.isEnum ? 'String' : field.type.fhirToObjectBoxTypes;
+
+    objectBoxType = objectBoxType == 'ObjectBoxEvidenceVariable'
+        ? 'ObjectBoxEvidenceModelCharacteristicVariable'
+        : objectBoxType;
+
+    // Handle ToOne or ToMany relationships (complex types)
+    if (!field.type.isPrimitiveType &&
+        !field.isEnum &&
+        field.name != 'id' &&
+        objectBoxType != 'String') {
+      final fieldType =
+          field.isList ? 'List<$objectBoxType>?' : '$objectBoxType?';
+      buffer.writeln('    $fieldType $actualFieldName,');
+    }
+    // Handle primitive or enum fields
+    else {
+      // Add the field to the constructor with required if necessary
+      if (field.isRequired) {
+        buffer.writeln('    required this.$actualFieldName,');
+      } else {
+        buffer.writeln('    this.$actualFieldName,');
+      }
+
+      // For primitive fields (except 'id'), add a matching element field
+      if (actualFieldName != 'id') {
+        final elementType =
+            field.isList ? 'List<ObjectBoxElement>?' : 'ObjectBoxElement?';
+        buffer.writeln('    $elementType ${elementFieldName}Element,');
+      }
+    }
+  }
+
+  // Close the constructor and begin the assignment logic
+  buffer.writeln('  }) {');
+
+  // After-constructor assignments for ToOne and ToMany relationships
+  for (final field in writableClass.fields) {
+    final actualFieldName = field.name.fhirFieldToDartName;
+    final elementFieldName = _normalizeElementFieldName(actualFieldName);
+
+    // Handle ToMany relationships
+    if (!field.type.isPrimitiveType && !field.isEnum && field.isList) {
+      buffer.writeln(
+        '    this.$actualFieldName.addAll($actualFieldName ?? []);',
+      );
+    }
+    // Handle ToOne relationships
+    else if (!field.type.isPrimitiveType &&
+        !field.isEnum &&
+        !field.isList &&
+        field.name != 'id' &&
+        field.type.fhirToObjectBoxTypes != 'String') {
+      buffer.writeln('    this.$actualFieldName.target = $actualFieldName;');
+    }
+
+    // Handle matching element fields for primitive values
+    if ((field.isEnum ||
+            field.type.isPrimitiveType ||
+            field.type.fhirToObjectBoxTypes == 'String') &&
+        actualFieldName != 'id') {
+      if (field.isList) {
+        buffer.writeln(
+          '    this.${elementFieldName}Element.addAll(${elementFieldName}Element ?? []);',
+        );
+      } else {
+        buffer.writeln(
+          '    this.${elementFieldName}Element.target = ${elementFieldName}Element;',
+        );
+      }
+    }
+  }
+
+  // Finalize the constructor
+  buffer.writeln('  }\n');
+}
+
+void _generateFromJson(
+  StringBuffer buffer,
+  String className,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln('\n  factory $className.fromJson(Map<String, dynamic> json) =>')
+    ..writeln('    $className(');
+
+  for (final field in writableClass.fields) {
+    final fieldName = field.name.fhirFieldToDartName;
+    if (fieldName == 'id') {
+      buffer.writeln(
+        "      id: json['id'] != null ? json['id'] as String : null,",
+      );
+    } else if (field.isList) {
+      final required = field.isRequired;
+      buffer.writeln(
+          "      $fieldName: (json['$fieldName'] as List<dynamic>${required ? "" : "?"})"
+          '${required ? "" : "?"}.map((e) => ${_handleListFromJson(field)},).toList(),');
+    } else if (field.isEnum) {
+      if (field.isRequired) {
+        buffer.writeln(
+          "      $fieldName: json['$fieldName'] as String,",
+        );
+      } else {
+        buffer.writeln("      $fieldName: json['$fieldName'] != null"
+            " ? json['$fieldName'] as String"
+            ' : null,');
+      }
+    } else if (field.type.isPrimitiveType ||
+        field.type == 'String' ||
+        field.type == 'FhirString' ||
+        field.type.fhirToObjectBoxTypes == 'String') {
+      buffer.writeln(
+        "      $fieldName: json['$fieldName'] as ${field.type.fhirToObjectBoxTypes}${field.isRequired ? "" : "?"},",
+      );
+    } else {
+      buffer.writeln("      $fieldName: json['$fieldName'] != null"
+          " ? ${field.type.fhirToObjectBoxTypes}.fromJson(json['$fieldName'] as Map<String, dynamic>,)"
+          ' : null,');
+    }
+  }
+
+  buffer.writeln('    );');
+}
+
+String _handleListFromJson(Field field) {
+  if (field.isEnum) {
+    return 'e as String';
+  } else if (field.type.isPrimitiveType || field.type == 'String') {
+    return 'e as ${field.type.fhirToObjectBoxTypes}';
+  } else {
+    final type = field.type.fhirToObjectBoxTypes == 'ObjectBoxEvidenceVariable'
+        ? 'ObjectBoxEvidenceModelCharacteristicVariable'
+        : field.type.fhirToObjectBoxTypes;
+    return '$type.fromJson(e as Map<String, dynamic>,)';
+  }
+}
+
+void _generateFields(StringBuffer buffer, WritableClass writableClass) {
+  final thisClassName = writableClass.className;
+  final isObs = thisClassName == 'Condition';
+
+  if (thisClassName.isResource) {
+    buffer
+      ..writeln('  @override @Transient()')
+      ..writeln(
+        '  ${isObs ? "fhir." : ""}R4ResourceType get resourceType => ${isObs ? "fhir." : ""}R4ResourceType.${writableClass.className.fhirToDartTypes};',
+      )
+      ..writeln('  @override');
+  }
+
+  buffer.writeln('  @Id() int? dbId;');
+
+  if (thisClassName.isResource) {
+    buffer.writeln('  @override');
+  }
+
+  // Loop through the fields and add them as class variables
+  for (final field in writableClass.fields) {
+    var objectBoxType =
+        field.isEnum ? 'String' : field.type.fhirToObjectBoxTypes;
+    objectBoxType = objectBoxType == 'ObjectBoxEvidenceVariable'
+        ? 'ObjectBoxEvidenceModelCharacteristicVariable'
+        : objectBoxType;
+
+    // Handle complex types (ToOne or ToMany relations)
+    if (!field.type.isPrimitiveType &&
+        !field.isEnum &&
+        field.name != 'id' &&
+        objectBoxType != 'String') {
+      if (field.isList) {
+        buffer.writeln(
+          '  ToMany<$objectBoxType> '
+          '${field.name.fhirFieldToDartName} = ToMany<$objectBoxType>();',
+        );
+      } else {
+        buffer.writeln(
+          '  ToOne<$objectBoxType> '
+          '${field.name.fhirFieldToDartName} = ToOne<$objectBoxType>();',
+        );
+      }
+    } else {
+      // Handle primitive types or enums
+      final fieldType = field.isList ? 'List<$objectBoxType>' : objectBoxType;
+      final actualFieldName = field.name.fhirFieldToDartName;
+      buffer.writeln(
+        '  $fieldType${field.isRequired ? '' : '?'} $actualFieldName;',
+      );
+
+      final finalFieldName = actualFieldName.endsWith('_')
+          ? actualFieldName.substring(0, actualFieldName.length - 1)
+          : actualFieldName;
+
+      if (field.isList) {
+        buffer.writeln(
+          '  ToMany<ObjectBoxElement> ${finalFieldName}Element = ToMany<ObjectBoxElement>();',
+        );
+      } else {
+        buffer.writeln(
+          '  ToOne<ObjectBoxElement> ${finalFieldName}Element = ToOne<ObjectBoxElement>();',
+        );
+      }
+    }
+  }
+}
+
 void _generateToFhir(
   StringBuffer buffer,
   String className,
   WritableClass writableClass,
 ) {
+  if (writableClass.isResource) {
+    buffer.writeln('  @override');
+  }
   var officialClassName = writableClass.className.fhirToObjectBoxTypes
       .replaceFirst('ObjectBox', '');
   if (officialClassName.startsWith('Condition')) {
@@ -439,6 +531,9 @@ void _generateToJson(
   String className,
   WritableClass writableClass,
 ) {
+  if (writableClass.isResource) {
+    buffer.writeln('  @override');
+  }
   buffer
     ..writeln('\n  Map<String, dynamic> toJson() {')
     ..writeln('    return {');
@@ -523,7 +618,8 @@ String _writeToFile(
   if (!fileToWrite.existsSync()) {
     try {
       fileToWrite.createSync();
-      fileContent += '// ignore_for_file: public_member_api_docs\n\n';
+      fileContent +=
+          '// ignore_for_file: public_member_api_docs, always_put_required_named_parameters_first, lines_longer_than_80_chars, overridden_fields\n';
       fileContent += "import 'package:fhir_ant/object_box/object_box.dart';\n";
       if (filePath.contains('condition')) {
         fileContent += "import 'package:fhir_r4/fhir_r4.dart' as fhir;\n";
@@ -596,10 +692,12 @@ extension ElementToObjectBox on Element {
 }
 ''';
 
-const String resourceFile = '''
+String resourceFile() {
+  final buffer = StringBuffer()..writeln('''
 // ignore_for_file: public_member_api_docs
 
-import 'package:fhir_r4/fhir_r4.dart';
+import 'package:fhir_ant/object_box/object_box.dart';
+import 'package:fhir_r4/fhir_r4.dart' as fhir;
 import 'package:objectbox/objectbox.dart';
 
 @Entity()
@@ -607,15 +705,46 @@ class ObjectBoxResource {
   @Id()
   int? dbId;
 
-  @Transient()
-  R4ResourceType? get resourceType => null;
+  final String? id = null;
 
-  Resource toFhir() => throw UnimplementedError();
+  @Transient()
+  fhir.R4ResourceType? get resourceType => null;
+
+  fhir.Resource toFhir() => throw UnimplementedError();
 
   Map<String, dynamic> toJson() => throw UnimplementedError();
+
+  /// Acts like a constructor, returns an [ObjectBoxResource], accepts a
+  /// [Map<String, Dynamic>] as an argument
+  static ObjectBoxResource fromJson(Map<String, dynamic> json) {
+    final dynamic resourceType = json['resourceType'];
+    switch (resourceType) {''');
+  // Parse the schema and get the resource types
+  final resourceTypes = extractResourceTypes();
+  ignoredClasses.forEach(resourceTypes.remove);
+  resourceTypes
+    ..removeWhere((String element) => classNamesAdjusted.contains(element))
+    ..addAll(classNamesAdjusted.map((String e) => 'Fhir$e'))
+    ..sort();
+
+  for (final resourceType in resourceTypes) {
+    buffer.writeln('''
+      case '${resourceType.fhirToDartTypes}':
+        return ObjectBox${resourceType.fhirToDartTypes}.fromJson(json);''');
+  }
+
+  buffer.writeln(r'''
+      default:
+        throw UnsupportedError(
+          'You have passed Resource.fromJson a type which does not exist or is '
+          'null. In this case, the resourceType is $resourceType.');
+    }
+  }
 }
 
-extension ResourceToObjectBox on Resource {
+extension ResourceToObjectBox on fhir.Resource {
   ObjectBoxResource toObjectBox() => ObjectBoxResource();
+}''');
+
+  return buffer.toString();
 }
-''';
