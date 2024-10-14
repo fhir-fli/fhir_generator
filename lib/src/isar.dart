@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print
+// ignore_for_file: avoid_print, lines_longer_than_80_chars
 
 import 'dart:io';
 import 'package:fhir_generator/src/consts.dart';

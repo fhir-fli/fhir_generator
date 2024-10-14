@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print
+// ignore_for_file: avoid_print, lines_longer_than_80_chars
 
 import 'dart:io';
 
@@ -180,10 +180,9 @@ void generateObjectBoxClasses(Map<String, WritableClass> classes) {
     }
 
 // Finalize the constructor
-    buffer.writeln('  }\n');
-
-// Add the @Id annotation for the ObjectBox class
-    buffer.writeln('  @Id() int? dbId;');
+    buffer
+      ..writeln('  }\n')
+      ..writeln('  @Id() int? dbId;');
 
     // Loop through the fields and add them as class variables
     for (final field in writableClass.fields) {
