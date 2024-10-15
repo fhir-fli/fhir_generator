@@ -211,22 +211,28 @@ void _generateFromJson(
     ..writeln('\n  factory $className.fromJson(Map<String, dynamic> json) =>')
     ..writeln('    $className(');
 
-  // Iterate through all fields and generate JSON mapping logic
+  // Loop through fields to map JSON values to class fields
   for (final field in writableClass.fields) {
     final fieldName = field.name.fhirFieldToDartName;
+    final elementFieldName = '${fieldName}Element';
+    final jsonKey = _removeTrailingUnderscore(field.name);
 
     if (fieldName == 'id') {
-      buffer.writeln("      id: json['id'] as String?,");
+      // Handle ID separately since it doesn't have an associated Element
+      buffer.writeln("      id: json['$jsonKey'] as String?,");
     } else if (field.isList) {
-      buffer.writeln(_generateListFieldFromJson(field));
+      buffer.writeln(_generateListFieldFromJson(field, fieldName, jsonKey));
     } else if (field.isEnum) {
-      buffer.writeln(_generateEnumFieldFromJson(field));
+      buffer.writeln(_generateEnumFieldFromJson(field, fieldName, jsonKey));
     } else if (_isPrimitiveOrStringField(field)) {
-      buffer.writeln(
-        "      $fieldName: json['$fieldName'] as ${field.type.fhirToObjectBoxTypes}${field.isRequired ? '' : '?'},",
-      );
+      // Include both the primitive field and its corresponding Element
+      buffer
+        ..writeln(
+          "      $fieldName: json['$jsonKey'] as ${field.type.fhirToObjectBoxTypes}${field.isRequired ? '' : '?'},",
+        )
+        ..writeln(_generateElementFieldFromJson(elementFieldName, jsonKey));
     } else {
-      buffer.writeln(_generateComplexFieldFromJson(field));
+      buffer.writeln(_generateComplexFieldFromJson(field, fieldName, jsonKey));
     }
   }
 
@@ -234,45 +240,57 @@ void _generateFromJson(
 }
 
 /// Helper function to generate JSON mapping logic for list fields.
-String _generateListFieldFromJson(Field field) {
-  final fieldName = field.name.fhirFieldToDartName;
+String _generateListFieldFromJson(
+  Field field,
+  String fieldName,
+  String jsonKey,
+) {
   final required = field.isRequired;
   return '''
-      $fieldName: (json['$fieldName'] as List<dynamic>${required ? '' : '?'})
+      $fieldName: (json['$jsonKey'] as List<dynamic>${required ? '' : '?'})
           ${required ? '' : '?'}.map((e) => ${_handleListFromJson(field)},).toList(),''';
 }
 
 /// Helper function to generate JSON mapping logic for enum fields.
-String _generateEnumFieldFromJson(Field field) {
-  final fieldName = field.name.fhirFieldToDartName;
-  if (field.isRequired) {
-    return "      $fieldName: json['$fieldName'] as String,";
-  } else {
-    return '''
-      $fieldName: json['$fieldName'] != null 
-          ? json['$fieldName'] as String 
+String _generateEnumFieldFromJson(
+  Field field,
+  String fieldName,
+  String jsonKey,
+) {
+  return field.isRequired
+      ? "      $fieldName: json['$jsonKey'] as String,"
+      : '''
+      $fieldName: json['$jsonKey'] != null 
+          ? json['$jsonKey'] as String 
           : null,''';
-  }
 }
 
 /// Helper function to generate JSON mapping logic for complex fields.
-String _generateComplexFieldFromJson(Field field) {
-  final fieldName = field.name.fhirFieldToDartName;
+String _generateComplexFieldFromJson(
+  Field field,
+  String fieldName,
+  String jsonKey,
+) {
   final fieldType = field.type.fhirToObjectBoxTypes;
   return '''
-      $fieldName: json['$fieldName'] != null 
-          ? $fieldType.fromJson(json['$fieldName'] as Map<String, dynamic>,) 
+      $fieldName: json['$jsonKey'] != null 
+          ? $fieldType.fromJson(json['$jsonKey'] as Map<String, dynamic>,) 
           : null,''';
 }
 
-/// Determines if a field is a primitive or string type.
-bool _isPrimitiveOrStringField(Field field) {
-  return field.type.isPrimitiveType ||
-      field.type == 'String' ||
-      field.type == 'FhirString' ||
-      field.type.fhirToObjectBoxTypes == 'String';
+/// Generates logic for mapping Element objects from JSON.
+String _generateElementFieldFromJson(
+  String elementFieldName,
+  String jsonKey,
+) {
+  final normalizedElementKey = '_$jsonKey';
+  return '''
+      ${elementFieldName.replaceAll('_', '')}: json['$normalizedElementKey'] != null 
+          ? ObjectBoxElement.fromJson(json['$normalizedElementKey'] as Map<String, dynamic>,) 
+          : null,''';
 }
 
+/// Helper function to handle lists when generating from JSON.
 String _handleListFromJson(Field field) {
   if (field.isEnum) {
     return 'e as String';
@@ -284,6 +302,21 @@ String _handleListFromJson(Field field) {
         : field.type.fhirToObjectBoxTypes;
     return '$type.fromJson(e as Map<String, dynamic>,)';
   }
+}
+
+/// Helper function to remove trailing underscores from keys.
+String _removeTrailingUnderscore(String fieldName) {
+  return fieldName.endsWith('_')
+      ? fieldName.substring(0, fieldName.length - 1)
+      : fieldName;
+}
+
+/// Determines if a field is a primitive or string type.
+bool _isPrimitiveOrStringField(Field field) {
+  return field.type.isPrimitiveType ||
+      field.type == 'String' ||
+      field.type == 'FhirString' ||
+      field.type.fhirToObjectBoxTypes == 'String';
 }
 
 void _generateFields(StringBuffer buffer, WritableClass writableClass) {
@@ -380,46 +413,41 @@ void _generateToFhir(
   if (writableClass.isResource) {
     buffer.writeln('  @override');
   }
+
   var officialClassName = writableClass.className.fhirToObjectBoxTypes
       .replaceFirst('ObjectBox', '');
+
   if (officialClassName.startsWith('Condition')) {
     officialClassName = 'fhir.$officialClassName';
   }
+
   buffer
     ..writeln('\n  $officialClassName toFhir() {')
     ..writeln('    return $officialClassName(');
 
+  // Iterate through each field to generate transformation logic
   for (final field in writableClass.fields) {
     final fieldName = field.name.fhirFieldToDartName;
     final fieldType = field.type.fhirToDartTypes;
 
     if (fieldName == 'id') {
       // Special handling for `id` field, converting to FhirString
-      buffer.writeln(
-        '      id: id?.toFhirString,',
-      );
+      buffer.writeln('      id: id?.toFhirString,');
     } else if (field.isList) {
-      final nullable =
+      // Determine if the list needs null safety
+      final requiresNullCheck =
           !field.isRequired && (field.type.isPrimitiveType || field.isEnum);
 
-      // Handle lists with proper null handling
       buffer.writeln(
-        '      $fieldName: $fieldName${nullable ? "?" : ""}.map((e) => ${_handleToFhir(field)}).toList(),',
+        '      $fieldName: $fieldName${requiresNullCheck ? "?" : ""}'
+        '.map((e) => ${_handleToFhir(field)}).toList(),',
       );
     } else if (field.isEnum) {
-      if (field.isRequired) {
-        buffer.writeln(
-          '      $fieldName: $fieldType.fromString($fieldName),',
-        );
-      } else {
-        final isCondition = className == 'Condition';
-        buffer.writeln(
-          '      $fieldName: $fieldName != null ? ${isCondition ? "fhir." : ""}$fieldType.fromString($fieldName!) : null,',
-        );
-      }
-    } else if (field.type.isPrimitiveType ||
-        field.name == 'id' ||
-        field.type == 'http://hl7.org/fhirpath/System.String') {
+      // Handle enum fields with required and optional logic
+      buffer.writeln(
+        _generateEnumFieldToFhir(className, field, fieldName, fieldType),
+      );
+    } else if (_isPrimitiveOrStringField(field)) {
       // Handle primitive types with appropriate extension usage
       buffer.writeln(
         '      $fieldName: $fieldName${_nullableHandling(field)}${_getPrimitiveExtension(fieldType)},',
@@ -437,12 +465,20 @@ void _generateToFhir(
     ..writeln('  }');
 }
 
-/// Helper function for handling nullable fields properly.
-String _nullableHandling(Field field) {
-  return field.isRequired ? '' : '?';
+/// Generates transformation logic for enum fields.
+String _generateEnumFieldToFhir(
+  String className,
+  Field field,
+  String fieldName,
+  String fieldType,
+) {
+  final isCondition = className == 'Condition';
+  return field.isRequired
+      ? '      $fieldName: $fieldType.fromString($fieldName),'
+      : "      $fieldName: $fieldName != null ? ${isCondition ? 'fhir.' : ''}$fieldType.fromString($fieldName!) : null,";
 }
 
-/// Generates transformation logic for individual list elements.
+/// Helper function to transform individual list elements.
 String _handleToFhir(Field field) {
   if (field.isEnum) {
     return '${field.type.fhirToDartTypes}.fromString(e)';
@@ -453,7 +489,12 @@ String _handleToFhir(Field field) {
   }
 }
 
-/// Returns the correct extension for FHIR primitive types.
+/// Helper function for nullable handling.
+String _nullableHandling(Field field) {
+  return field.isRequired ? '' : '?';
+}
+
+/// Returns the appropriate FHIR extension for primitive types.
 String _getPrimitiveExtension(String fieldType) {
   switch (fieldType) {
     case 'FhirBase64Binary':
@@ -510,66 +551,103 @@ void generateExtensions(
   WritableClass writableClass,
 ) {
   final writableName = writableClass.className.fhirToDartTypes;
+
+  // Write extension header
   buffer
-    // Write extension header
     ..writeln('extension ${writableName}ToObjectBox on '
         '${writableName.toLowerCase().startsWith("condition") ? "fhir.$writableName" : writableName} {')
 
     // Generate the toObjectBox method
-    ..writeln(
-      '  ObjectBox$writableName toObjectBox() {',
-    )
+    ..writeln('  ObjectBox$writableName toObjectBox() {')
     ..writeln('    return ObjectBox$writableName(');
 
   // Loop through fields to map FHIR fields to ObjectBox fields
   for (final field in writableClass.fields) {
-    if (field.name == 'id') {
-      buffer.writeln('      id: id?.toString(),');
-    } else {
-      final fieldName = field.name.fhirFieldToDartName;
-      final isRequired = field.isRequired;
-
-      if (field.type.isPrimitiveType ||
-          field.type == 'http://hl7.org/fhirpath/System.String' ||
-          field.type == 'String' ||
-          field.type == 'FhirString') {
-        if (field.isList) {
-          buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => '
-            'e${field.type == "decimal" ? ".value" : ".toJson()"}).toList(),',
-          );
-        } else {
-          buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}'
-            '${field.type == "decimal" ? ".value" : ".toJson()"},',
-          );
-        }
-      } else if (field.isEnum) {
-        if (field.isList) {
-          buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toString()).toList(),',
-          );
-        } else {
-          buffer.writeln('      $fieldName: $fieldName.toString(),');
-        }
-      } else {
-        if (field.isList) {
-          buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toObjectBox()).toList(),',
-          );
-        } else {
-          buffer.writeln(
-            '      $fieldName: $fieldName${isRequired ? "" : "?"}.toObjectBox(),',
-          );
-        }
-      }
-    }
+    _generateFieldMapping(buffer, field);
   }
 
   buffer
     ..writeln('    );')
     ..writeln('  }')
     ..writeln('}');
+}
+
+/// Generates the mapping logic for individual fields.
+void _generateFieldMapping(StringBuffer buffer, Field field) {
+  final fieldName = field.name.fhirFieldToDartName;
+  final isRequired = field.isRequired;
+
+  if (field.name == 'id') {
+    buffer.writeln('      id: id?.toString(),');
+  } else if (_isPrimitiveOrString(field)) {
+    _generatePrimitiveOrStringMapping(buffer, field, fieldName, isRequired);
+  } else if (field.isEnum) {
+    _generateEnumMapping(buffer, field, fieldName, isRequired);
+  } else {
+    _generateComplexTypeMapping(buffer, field, fieldName, isRequired);
+  }
+}
+
+/// Checks if a field is a primitive or string type.
+bool _isPrimitiveOrString(Field field) {
+  return field.type.isPrimitiveType ||
+      field.type == 'http://hl7.org/fhirpath/System.String' ||
+      field.type == 'String' ||
+      field.type == 'FhirString';
+}
+
+/// Generates the mapping logic for primitive or string fields.
+void _generatePrimitiveOrStringMapping(
+  StringBuffer buffer,
+  Field field,
+  String fieldName,
+  bool isRequired,
+) {
+  if (field.isList) {
+    buffer.writeln(
+      '      $fieldName: $fieldName${isRequired ? "" : "?"}'
+      '.map((e) => e${field.type == "decimal" ? ".value" : ".toJson()"}).toList(),',
+    );
+  } else {
+    buffer.writeln(
+      '      $fieldName: $fieldName${isRequired ? "" : "?"}'
+      '${field.type == "decimal" ? ".value" : ".toJson()"},',
+    );
+  }
+}
+
+/// Generates the mapping logic for enum fields.
+void _generateEnumMapping(
+  StringBuffer buffer,
+  Field field,
+  String fieldName,
+  bool isRequired,
+) {
+  if (field.isList) {
+    buffer.writeln(
+      '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toString()).toList(),',
+    );
+  } else {
+    buffer.writeln('      $fieldName: $fieldName.toString(),');
+  }
+}
+
+/// Generates the mapping logic for complex types.
+void _generateComplexTypeMapping(
+  StringBuffer buffer,
+  Field field,
+  String fieldName,
+  bool isRequired,
+) {
+  if (field.isList) {
+    buffer.writeln(
+      '      $fieldName: $fieldName${isRequired ? "" : "?"}.map((e) => e.toObjectBox()).toList(),',
+    );
+  } else {
+    buffer.writeln(
+      '      $fieldName: $fieldName${isRequired ? "" : "?"}.toObjectBox(),',
+    );
+  }
 }
 
 void _generateToJson(
@@ -580,55 +658,111 @@ void _generateToJson(
   if (writableClass.isResource) {
     buffer.writeln('  @override');
   }
+
   buffer
     ..writeln('\n  Map<String, dynamic> toJson() {')
-    ..writeln('    return {');
+    ..writeln('    final Map<String, dynamic> json = {};');
 
+  // Add resourceType if it's a resource
+  if (writableClass.isResource) {
+    buffer.writeln(
+      "    json['resourceType'] = '${className.fhirToDartTypes}';",
+    );
+  }
+
+  // Loop through fields and add to JSON
   for (final field in writableClass.fields) {
     final fieldName = field.name.fhirFieldToDartName;
+    final elementFieldName = '${fieldName}Element'; // For Element fields
+    final jsonKey = _removeTrailingUnderscore(field.name);
 
     if (field.isList) {
-      final required = field.isRequired ||
-          (!field.type.isPrimitiveType &&
-              field.type != 'http://hl7.org/fhirpath/System.String' &&
-              !field.isEnum);
-      // Handle list fields with null check
-      buffer.writeln(
-        "      '$fieldName': $fieldName${required ? "" : "?"}.map((e) => ${_handleToJson(field)}).toList(),",
-      );
+      buffer.writeln(_generateListFieldToJson(field, fieldName, jsonKey));
     } else if (field.isEnum) {
-      // Handle enums by converting to string
-      buffer.writeln(
-        "      '$fieldName': $fieldName${field.isRequired ? "" : "?"}.toString(),",
-      );
-    } else if (field.type.isPrimitiveType ||
-        field.name == 'id' ||
-        field.type == 'http://hl7.org/fhirpath/System.String') {
-      // Handle primitive fields directly
-      buffer.writeln(
-        "      '$fieldName': $fieldName,",
-      );
+      buffer.writeln(_generateEnumFieldToJson(field, fieldName, jsonKey));
+    } else if (_isPrimitiveOrStringField(field) && fieldName != 'id') {
+      // Only add Element objects for non-ID primitive fields
+      buffer
+        ..writeln(
+          _generatePrimitiveOrStringFieldToJson(field, fieldName, jsonKey),
+        )
+        ..writeln(_generateElementFieldToJson(elementFieldName, jsonKey));
     } else {
-      // Handle nested objects with optional access
-      buffer.writeln(
-        "      '$fieldName': $fieldName.target?.toJson(),",
-      );
+      buffer.writeln(_generateNestedObjectFieldToJson(fieldName, jsonKey));
     }
   }
 
   buffer
-    ..writeln('    };')
+    ..writeln('    return json;')
     ..writeln('  }');
+}
+
+/// Generates JSON mapping logic for primitive or string fields.
+String _generatePrimitiveOrStringFieldToJson(
+  Field field,
+  String fieldName,
+  String jsonKey,
+) {
+  if (field.isRequired) {
+    return '''
+    json['$jsonKey'] = $fieldName;''';
+  }
+  return '''
+    if ($fieldName != null) {
+      json['$jsonKey'] = $fieldName;
+    }''';
+}
+
+/// Generates JSON mapping logic for Element fields associated with primitives.
+String _generateElementFieldToJson(String elementFieldName, String jsonKey) {
+  final elementFieldNameNormalized = elementFieldName.replaceAll('_', '');
+  return '''
+    if ($elementFieldNameNormalized.target != null) {
+      json['_$jsonKey'] = $elementFieldNameNormalized.target!.toJson();
+    }''';
+}
+
+/// Generates JSON logic for nested object fields.
+String _generateNestedObjectFieldToJson(String fieldName, String jsonKey) {
+  if (fieldName == 'id') {
+    return '''
+    if (id != null) {
+      json['$jsonKey'] = id;
+    }''';
+  }
+  return '''
+    if ($fieldName.target != null) {
+      json['$jsonKey'] = $fieldName.target!.toJson();
+    }''';
+}
+
+/// Generates JSON logic for enum fields.
+String _generateEnumFieldToJson(Field field, String fieldName, String jsonKey) {
+  return field.isRequired
+      ? "    json['$jsonKey'] = $fieldName;"
+      : '''
+    if ($fieldName != null) {
+      json['$jsonKey'] = $fieldName;
+    }''';
+}
+
+/// Generates JSON logic for list fields.
+String _generateListFieldToJson(Field field, String fieldName, String jsonKey) {
+  final isNullable = !field.isRequired &&
+      (field.isEnum || field.type.isPrimitiveType || field.type == 'String');
+
+  return '''
+    if (${isNullable ? '$fieldName?.isNotEmpty ?? false' : '$fieldName.isNotEmpty'}) {
+      json['$jsonKey'] = $fieldName${isNullable ? "!" : ""}.map((e) => ${_handleToJson(field)}).toList();
+    }''';
 }
 
 /// Helper function to handle lists when generating JSON.
 String _handleToJson(Field field) {
-  if (field.isEnum) {
-    return 'e.toString()';
-  } else if (field.type.isPrimitiveType) {
-    return 'e';
+  if (field.type.isPrimitiveType || field.isEnum) {
+    return 'e'; // Handle primitive types directly.
   } else {
-    return 'e.toJson()';
+    return 'e.toJson()'; // Use `toJson` for nested objects.
   }
 }
 
@@ -706,6 +840,17 @@ class ObjectBoxElement {
     List<ObjectBoxFhirExtension>? extension_,
   }) {
     this.extension_.addAll(extension_ ?? []);
+  }
+
+  factory ObjectBoxElement.fromJson(Map<String, dynamic> json) {
+    return ObjectBoxElement(
+      id: json['id'] as String?,
+      extension_: (json['extension_'] as List)
+          .map(
+            (e) => ObjectBoxFhirExtension.fromJson(e as Map<String, dynamic>),
+          )
+          .toList(),
+    );
   }
 
   @Id()
