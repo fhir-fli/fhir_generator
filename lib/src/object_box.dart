@@ -582,15 +582,26 @@ void generateExtensions(
 /// Generates the mapping logic for individual fields.
 void _generateFieldMapping(StringBuffer buffer, Field field) {
   final fieldName = field.name.fhirFieldToDartName;
+  final elementFieldName = '${fieldName.replaceAll("_", "")}Element';
   final isRequired = field.isRequired;
 
   if (field.name == 'id') {
+    // Handle the ID field
     buffer.writeln('      id: id?.toString(),');
   } else if (_isPrimitiveOrString(field)) {
-    _generatePrimitiveOrStringMapping(buffer, field, fieldName, isRequired);
+    // Handle primitive or string types and their Element objects
+    _generatePrimitiveOrStringMapping(
+      buffer,
+      field,
+      fieldName,
+      elementFieldName,
+      isRequired,
+    );
   } else if (field.isEnum) {
+    // Handle enums
     _generateEnumMapping(buffer, field, fieldName, isRequired);
   } else {
+    // Handle complex/nested types
     _generateComplexTypeMapping(buffer, field, fieldName, isRequired);
   }
 }
@@ -603,23 +614,33 @@ bool _isPrimitiveOrString(Field field) {
       field.type == 'FhirString';
 }
 
-/// Generates the mapping logic for primitive or string fields.
+/// Generates the mapping logic for primitive or string fields and their associated Elements.
 void _generatePrimitiveOrStringMapping(
   StringBuffer buffer,
   Field field,
   String fieldName,
+  String elementFieldName,
   bool isRequired,
 ) {
   if (field.isList) {
-    buffer.writeln(
-      '      $fieldName: $fieldName${isRequired ? "" : "?"}'
-      '.map((e) => e${field.type == "decimal" ? ".value" : ".toJson()"}).toList(),',
-    );
+    // Map lists of primitive values and their corresponding Elements
+    buffer
+      ..writeln(
+        '      $fieldName: $fieldName${isRequired ? "" : "?"}'
+        '.map((e) => e${field.type == "decimal" ? ".value" : ".toJson()"}).toList(),',
+      )
+      ..writeln(
+        '      $elementFieldName: $elementFieldName?.map((e) => e.toObjectBox()).toList(),',
+      );
   } else {
-    buffer.writeln(
-      '      $fieldName: $fieldName${isRequired ? "" : "?"}'
-      '${field.type == "decimal" ? ".value" : ".toJson()"},',
-    );
+    // Map a single primitive value and its corresponding Element
+    buffer
+      ..writeln(
+        '      $fieldName: $fieldName${isRequired ? "" : "?"}${field.type == "decimal" ? ".value" : ".toJson()"},',
+      )
+      ..writeln(
+        '      $elementFieldName: $elementFieldName?.toObjectBox(),',
+      );
   }
 }
 
