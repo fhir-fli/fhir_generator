@@ -77,16 +77,18 @@ void _writeFields(
   for (final field in writableClass.fields) {
     // Add field details to fhirFieldMapBuffer
     final isList = field.isList;
-    final fieldType = field.type.fhirToDartTypes;
-    fhirFieldMapBuffer
-        .writeln("'${field.name}': const FhirField($isList, '$fieldType'),");
-    if (field.needsElement && field.name != 'id') {
-      fhirFieldMapBuffer
-          .writeln("'_${field.name}': const FhirField($isList, 'Element'),");
+    final fieldType = field.dartType;
+    fhirFieldMapBuffer.writeln(
+      "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
+    );
+    if (field.needsElement && field.fhirName != 'id') {
+      fhirFieldMapBuffer.writeln(
+        "'_${field.fhirName}': const FhirField($isList, 'Element'),",
+      );
     }
     // Handle fields that are not super fields
     if (!field.isSuper) {
-      var thisType = field.type.fhirToDartTypes;
+      var thisType = field.dartType;
       if (thisType == 'EvidenceVariable' &&
           writableClass.className == 'EvidenceModelCharacteristic') {
         thisType = 'EvidenceModelCharacteristicVariable';
@@ -100,29 +102,29 @@ void _writeFields(
       final formattedComment = formatComment(field.comment);
 
       buffer.writeln(
-        '/// [${field.name.fhirFieldToDartName}] \n$formattedComment',
+        '/// [${field.dartName}] \n$formattedComment',
       );
 
       // Add @JsonKey annotation with the original field name
       var originalFieldName = field.path.split('.').last;
       originalFieldName = originalFieldName.contains('[x]')
-          ? field.name.fhirFieldToDartName
+          ? field.dartName
           : originalFieldName;
       // buffer.writeln("@JsonKey(name: '$originalFieldName')");
       buffer.writeln(
-        '  final $fieldDeclaration ${field.name.fhirFieldToDartName};',
+        '  final $fieldDeclaration ${field.dartName};',
       );
 
       // Handle associated Element fields with '_primitiveFieldName'
-      if (field.needsElement && field.name != 'id') {
+      if (field.needsElement && field.fhirName != 'id') {
         // final String elementFieldName = '_$originalFieldName';
         // buffer.writeln("@JsonKey(name: '$elementFieldName')");
         buffer
-          ..writeln(' /// Extensions for [${field.name}]')
+          ..writeln(' /// Extensions for [${field.fhirName}]')
           ..writeln(
             field.isList
-                ? '  final List<Element>? ${field.name}Element;'
-                : '  final Element? ${field.name}Element;',
+                ? '  final List<Element>? ${field.fhirName}Element;'
+                : '  final Element? ${field.fhirName}Element;',
           );
       }
     }
@@ -139,14 +141,14 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('/// Primary constructor for [${writableName.fhirToDartTypes}]')
     ..writeln('\n  ${writableName.fhirToDartTypes}({');
   for (final field in writableClass.fields) {
-    if (field.name != writableName) {
+    if (field.fhirName != writableName) {
       buffer.writeln('    ${field.isRequired ? 'required ' : ''}'
-          '${field.isSuper ? 'super' : 'this'}.${field.name.fhirFieldToDartName},');
-      if (field.needsElement && field.name != 'id') {
+          '${field.isSuper ? 'super' : 'this'}.${field.dartName},');
+      if (field.needsElement && field.fhirName != 'id') {
         buffer
-          ..writeln(' /// Extensions for [${field.name}]')
+          ..writeln(' /// Extensions for [${field.fhirName}]')
           ..writeln(
-            '    ${field.isSuper ? 'super' : 'this'}.${field.name}Element,',
+            '    ${field.isSuper ? 'super' : 'this'}.${field.fhirName}Element,',
           );
       }
     }
@@ -185,13 +187,13 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
   }
 
   for (final field in writableClass.fields) {
-    var fieldType = field.type.fhirToDartTypes;
+    var fieldType = field.dartType;
     if (fieldType == 'EvidenceVariable' &&
         writableClass.className == 'EvidenceModelCharacteristic') {
       fieldType = 'EvidenceModelCharacteristicVariable';
     }
 
-    final fieldName = field.name.fhirFieldToDartName;
+    final fieldName = field.dartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
@@ -203,7 +205,7 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     if (field.isList) {
       buffer.writeln(
         field.isRequired
-            ? field.type.isPrimitiveType
+            ? field.isPrimitiveType
                 ? "    json['$jsonFieldName'] = $fieldName.map("
                     '($fieldType v) => v.toJson()).toList();'
                 : "    json['$jsonFieldName'] = $fieldName.map<dynamic>("
@@ -214,7 +216,7 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
                 '  }',
       );
 
-      if (field.type.isPrimitiveType && field.needsElement) {
+      if (field.isPrimitiveType && field.needsElement) {
         buffer
           ..writeln(
             field.isRequired
@@ -233,7 +235,7 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
       buffer.writeln(
         field.isRequired
             ? "    json['$jsonFieldName'] = $fieldName.toJson();"
-            : field.type.isPrimitiveType
+            : field.isPrimitiveType
                 ? '  if ($fieldName?.value != null) {'
                     "    json['$jsonFieldName'] = $fieldName!.toJson();"
                     '  }'
@@ -242,7 +244,7 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
                     '  }',
       );
 
-      if (field.type.isPrimitiveType && field.needsElement) {
+      if (field.isPrimitiveType && field.needsElement) {
         buffer
           ..writeln(
             field.isRequired
@@ -275,13 +277,13 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  return ${writableName.fhirToDartTypes}(');
 
   for (final field in writableClass.fields) {
-    var fieldType = field.type.fhirToDartTypes;
+    var fieldType = field.dartType;
     if (fieldType == 'EvidenceVariable' &&
         writableName == 'EvidenceModelCharacteristic') {
       fieldType = 'EvidenceModelCharacteristicVariable';
     }
 
-    final fieldName = field.name.fhirFieldToDartName;
+    final fieldName = field.dartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
@@ -296,13 +298,13 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
             ? "    $fieldName: (json['$jsonFieldName'] as List<dynamic>)"
                 '.map<$fieldType>((dynamic v) => '
                 '$fieldType.fromJson(v as '
-                "${field.type.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>'})).toList(),"
+                "${field.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>'})).toList(),"
             : "    $fieldName: json['$jsonFieldName'] != null ? "
                 "(json['$jsonFieldName'] as List<dynamic>).map<$fieldType>((dynamic v) => "
-                "$fieldType.fromJson(v as ${field.type.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>,'}),).toList() : null,",
+                "$fieldType.fromJson(v as ${field.isPrimitiveType || field.isEnum ? 'dynamic' : 'Map<String, dynamic>,'}),).toList() : null,",
       );
 
-      if ((field.type.isPrimitiveType || field.isEnum) &&
+      if ((field.isPrimitiveType || field.isEnum) &&
           field.needsElement &&
           fieldName != 'id') {
         buffer.writeln(
@@ -314,25 +316,25 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     } else {
       buffer.writeln(
         field.isRequired
-            ? (field.type.isPrimitiveType ||
-                    field.type == 'http://hl7.org/fhirpath/System.String' ||
+            ? (field.isPrimitiveType ||
+                    field.fhirType == 'http://hl7.org/fhirpath/System.String' ||
                     field.isEnum)
-                ? '    $fieldName: ${field.type.fhirToDartTypes}.fromJson('
+                ? '    $fieldName: ${field.dartType}.fromJson('
                     "json['$jsonFieldName']),"
-                : '    $fieldName: ${field.type.fhirToDartTypes}.fromJson('
+                : '    $fieldName: ${field.dartType}.fromJson('
                     "json['$jsonFieldName'] as Map<String, dynamic>,),"
-            : (field.type.isPrimitiveType ||
-                    field.type == 'http://hl7.org/fhirpath/System.String' ||
+            : (field.isPrimitiveType ||
+                    field.fhirType == 'http://hl7.org/fhirpath/System.String' ||
                     field.isEnum)
                 ? "    $fieldName: json['$jsonFieldName'] != null ? "
-                    '${field.type.fhirToDartTypes}.fromJson('
+                    '${field.dartType}.fromJson('
                     "json['$jsonFieldName']) : null,"
                 : "    $fieldName: json['$jsonFieldName'] != null ? "
-                    '${field.type.fhirToDartTypes}.fromJson('
+                    '${field.dartType}.fromJson('
                     "json['$jsonFieldName'] as Map<String, dynamic>,) : null,",
       );
 
-      if ((field.type.isPrimitiveType || field.isEnum) &&
+      if ((field.isPrimitiveType || field.isEnum) &&
           field.needsElement &&
           fieldName != 'id') {
         buffer.writeln(
@@ -409,7 +411,7 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Add each field as an optional parameter
   for (final field in writableClass.fields) {
-    var fieldType = field.type.fhirToDartTypes;
+    var fieldType = field.dartType;
     if (fieldType == 'EvidenceVariable' &&
         writableName == 'EvidenceModelCharacteristic') {
       fieldType = 'EvidenceModelCharacteristicVariable';
@@ -417,11 +419,11 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
 
     buffer
-      ..writeln('    $fieldDeclaration ${field.name.fhirFieldToDartName},')
+      ..writeln('    $fieldDeclaration ${field.dartName},')
       ..writelnIf(
-        condition: field.needsElement && field.name != 'id',
+        condition: field.needsElement && field.fhirName != 'id',
         content: '    ${field.isList ? 'List<Element>?' : 'Element?'} '
-            '${field.name}Element,',
+            '${field.fhirName}Element,',
       );
   }
 
@@ -439,12 +441,12 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
   // Assign each field in the constructor
   for (final field in writableClass.fields) {
     buffer
-      ..writeln('      ${field.name.fhirFieldToDartName}:'
-          ' ${field.name.fhirFieldToDartName} ?? this.${field.name.fhirFieldToDartName},')
+      ..writeln('      ${field.dartName}:'
+          ' ${field.dartName} ?? this.${field.dartName},')
       ..writelnIf(
-        condition: field.needsElement && field.name != 'id',
+        condition: field.needsElement && field.fhirName != 'id',
         content:
-            '      ${field.name}Element: ${field.name}Element ?? this.${field.name}Element,',
+            '      ${field.fhirName}Element: ${field.fhirName}Element ?? this.${field.fhirName}Element,',
       );
   }
 

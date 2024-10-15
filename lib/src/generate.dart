@@ -114,11 +114,6 @@ Map<String, WritableClass> _buildWritableClasses(
     classPath: className,
     className: className,
     comment: rootElement?['definition'] as String? ?? '',
-    isResource: className.isResource,
-    isDomainResource: className.isDomainResource,
-    isDataType: className.isDataType,
-    isQuantity: className.isQuantity,
-    isBackboneType: className.isBackboneType,
   );
 
   for (final dynamic elementDefinition in elements) {
@@ -195,10 +190,8 @@ Map<String, WritableClass> _buildWritableClasses(
         for (final writableClass in classes.values) {
           referenceFieldType = writableClass.fields
               .firstWhereOrNull((Field field) => field.path == contentReference)
-              ?.type;
-          if (referenceFieldType != null) {
-            break;
-          }
+              ?.fhirType;
+          break;
         }
 
         if (referenceFieldType == null) {
@@ -213,8 +206,8 @@ Map<String, WritableClass> _buildWritableClasses(
             : referenceFieldType;
         classes[classPath]!.addField(
           Field(
-            name: fieldName,
-            type: newTypeString,
+            fhirName: fieldName,
+            fhirType: newTypeString,
             comment: element['definition'] as String? ?? '',
             needsElement: referenceFieldType.isPrimitiveType,
             isEnum: newTypeString == enumName,
@@ -231,8 +224,8 @@ Map<String, WritableClass> _buildWritableClasses(
             actualType.isPrimitiveType ? enumName ?? actualType : actualType;
         classes[classPath]!.addField(
           Field(
-            name: fieldName.replaceAll('[x]', actualType.capitalize),
-            type: newTypeString,
+            fhirName: fieldName.replaceAll('[x]', actualType.capitalize),
+            fhirType: newTypeString,
             comment: element['definition'] as String? ?? '',
             needsElement: actualType.isPrimitiveType,
             isEnum: newTypeString == enumName,
@@ -255,8 +248,8 @@ Map<String, WritableClass> _buildWritableClasses(
           fieldType.isPrimitiveType ? enumName ?? fieldType : fieldType;
       classes[classPath]!.addField(
         Field(
-          name: fieldName,
-          type: newTypeString,
+          fhirName: fieldName,
+          fhirType: newTypeString,
           comment: element['definition'] as String? ?? '',
           needsElement: fieldType.isPrimitiveType,
           isEnum: newTypeString == enumName,
@@ -299,8 +292,6 @@ void _generateBackboneOrElementTypeClass(
         : newClassName,
     classPath: path,
     comment: element['definition'] as String? ?? '',
-    isBackboneElement: isBackboneElement,
-    isElement: !isBackboneElement,
   );
 }
 

@@ -1,3 +1,5 @@
+import 'package:fhir_generator/fhir_generator.dart';
+
 class Generator {
   final Map<String, String> nameMap = {};
   final Map<String, Map<String, dynamic>> codesAndVS = {};
@@ -17,26 +19,29 @@ class WritableClass {
     required this.className,
     required this.classPath,
     required this.comment,
-    this.isResource = false,
-    this.isDomainResource = false,
-    this.isDataType = false,
-    this.isQuantity = false,
-    this.isBackboneType = false,
-    this.isBackboneElement = false,
-    this.isElement = false,
   });
 
   final String className;
+
+  String get objectBoxName => 'ObjectBox$className';
+  String get isarName => 'Isar$className';
   final String classPath;
+  bool get isBaseClass => classPath.split('.').length == 1;
+  String get baseClass => classPath.split('.').first;
   final String comment;
   final List<Field> fields = [];
-  bool isResource;
-  bool isDomainResource;
-  bool isDataType;
-  bool isQuantity;
-  bool isBackboneType;
-  bool isBackboneElement;
-  bool isElement;
+  bool get isResource => baseClass.isResource && isBaseClass;
+  bool get isDomainResource => baseClass.isDomainResource && isBaseClass;
+  bool get isDataType => baseClass.isDataType && isBaseClass;
+  bool get isQuantity => baseClass.isQuantity && isBaseClass;
+  bool get isBackboneType => baseClass.isBackboneType && isBaseClass;
+  bool get isBackboneElement =>
+      (baseClass.isResource || baseClass.isDomainResource) && !isBaseClass;
+  bool get isElement =>
+      (baseClass.isDataType ||
+          baseClass.isQuantity ||
+          baseClass.isBackboneType) &&
+      !isBaseClass;
 
   void addField(Field field) {
     field.setSuperField(this);
@@ -62,8 +67,8 @@ class WritableClass {
 
 class Field {
   Field({
-    required this.name,
-    required this.type,
+    required this.fhirName,
+    required this.fhirType,
     required this.path,
     required this.comment,
     required this.isList,
@@ -72,14 +77,19 @@ class Field {
     required this.isEnum,
   });
 
-  final String name;
-  final String type;
+  final String fhirName;
+  String get dartName => fhirName.fhirFieldToDartName;
+  final String fhirType;
+  String get dartType => fhirType.fhirToDartTypes;
+  String get objectBoxType => fhirType.fhirToObjectBoxTypes;
+  String get isarType => fhirType.fhirToIsarTypes;
   final String comment;
   final String path;
-  final bool needsElement;
+  bool needsElement;
   final bool isList;
   final bool isRequired;
   final bool isEnum;
+  bool get isPrimitiveType => fhirType.isPrimitiveType;
   bool isSuper = false;
 
   void setSuperField(WritableClass writableClass) {
@@ -100,7 +110,7 @@ class Field {
         'contained',
         'extension',
         'modifierextension',
-      ].contains(name.toLowerCase());
+      ].contains(dartName.toLowerCase());
     } else if (writableClass.isResource) {
       // Super fields for Resource
       return <String>[
@@ -110,7 +120,7 @@ class Field {
         'implicitruleselement',
         'language',
         'languageelement',
-      ].contains(name.toLowerCase());
+      ].contains(dartName.toLowerCase());
     } else if (writableClass.isBackboneType ||
         writableClass.isBackboneElement) {
       // Super fields for BackboneType && BackboneElement
@@ -118,13 +128,13 @@ class Field {
         'id',
         'extension',
         'modifierextension',
-      ].contains(name.toLowerCase());
+      ].contains(dartName.toLowerCase());
     } else if (writableClass.isDataType || writableClass.isElement) {
       // Super fields for DataType
       return <String>[
         'id',
         'extension',
-      ].contains(name.toLowerCase());
+      ].contains(dartName.toLowerCase());
     } else if (writableClass.isQuantity) {
       // Super fields for Quantity
       return <String>[
@@ -140,7 +150,7 @@ class Field {
         'systemelement',
         'code',
         'codeelement',
-      ].contains(name.toLowerCase());
+      ].contains(dartName.toLowerCase());
     }
     return false;
   }

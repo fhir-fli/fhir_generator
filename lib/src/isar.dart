@@ -106,13 +106,13 @@ void generateIsarClasses(Map<String, WritableClass> classes) {
 
     // Loop through the fields and add them to the constructor
     for (final field in writableClass.fields) {
-      final actualFieldName = field.name.fhirFieldToDartName;
+      final actualFieldName = field.dartName;
       if (field.isRequired) {
         buffer.writeln('    required this.$actualFieldName,');
       } else {
         buffer.writeln('    this.$actualFieldName,');
       }
-      if ((field.isEnum || field.type.isPrimitiveType) &&
+      if ((field.isEnum || field.isPrimitiveType) &&
           (actualFieldName != 'id')) {
         buffer.writeln(
           '    this.${actualFieldName.endsWith('_') ? actualFieldName.substring(0, actualFieldName.length - 1) : actualFieldName}Element,',
@@ -130,28 +130,28 @@ void generateIsarClasses(Map<String, WritableClass> classes) {
 
       var isarType = field.isEnum
           ? 'String'
-          : field.type.fhirToIsarTypes.isPrimitiveType
-              ? field.type.fhirToIsarTypes
-              : 'Isar${field.type.fhirToDartTypes}';
+          : field.isPrimitiveType
+              ? field.isarType
+              : 'Isar${field.dartType}';
       isarType = isarType == 'IsarEvidenceVariable'
           ? 'IsarEvidenceModelCharacteristicVariable'
           : isarType;
 
       // Handle complex types (IsarLinks or IsarLists)
-      if (!field.type.isPrimitiveType && !field.isEnum) {
+      if (!field.isPrimitiveType && !field.isEnum) {
         if (field.isList) {
           buffer.writeln(
-            '  final IsarLinks<$isarType>${field.isRequired ? "" : "?"} ${field.name.fhirFieldToDartName};',
+            '  final IsarLinks<$isarType>${field.isRequired ? "" : "?"} ${field.dartName};',
           );
         } else {
           buffer.writeln(
-            '  final IsarLink<$isarType>${field.isRequired ? "" : "?"} ${field.name.fhirFieldToDartName};',
+            '  final IsarLink<$isarType>${field.isRequired ? "" : "?"} ${field.dartName};',
           );
         }
       } else {
         // Handle primitive types or enums
         final fieldType = field.isList ? 'List<$isarType>' : isarType;
-        final actualFieldName = field.name.fhirFieldToDartName;
+        final actualFieldName = field.dartName;
         buffer.writeln(
           '  final $fieldType? $actualFieldName;',
         );
