@@ -425,35 +425,48 @@ void _generateToFhir(
     ..writeln('\n  $officialClassName toFhir() {')
     ..writeln('    return $officialClassName(');
 
-  // Iterate through each field to generate transformation logic
+  // Iterate through fields and generate the transformation logic
   for (final field in writableClass.fields) {
     final fieldName = field.name.fhirFieldToDartName;
+    final elementFieldName = '${fieldName.replaceAll("_", "")}Element';
     final fieldType = field.type.fhirToDartTypes;
 
     if (fieldName == 'id') {
-      // Special handling for `id` field, converting to FhirString
       buffer.writeln('      id: id?.toFhirString,');
     } else if (field.isList) {
-      // Determine if the list needs null safety
+      // Handle list fields with optional null safety
       final requiresNullCheck =
           !field.isRequired && (field.type.isPrimitiveType || field.isEnum);
-
       buffer.writeln(
         '      $fieldName: $fieldName${requiresNullCheck ? "?" : ""}'
         '.map((e) => ${_handleToFhir(field)}).toList(),',
       );
+
+      // Handle associated Element list
+      if (_isPrimitiveOrStringField(field)) {
+        buffer.writeln(
+          '      $elementFieldName: $elementFieldName.map((e) => e.toFhir()).toList(),',
+        );
+      }
     } else if (field.isEnum) {
-      // Handle enum fields with required and optional logic
       buffer.writeln(
         _generateEnumFieldToFhir(className, field, fieldName, fieldType),
       );
     } else if (_isPrimitiveOrStringField(field)) {
-      // Handle primitive types with appropriate extension usage
+      // Handle primitive fields with their Element object
       buffer.writeln(
         '      $fieldName: $fieldName${_nullableHandling(field)}${_getPrimitiveExtension(fieldType)},',
       );
+
+      if (!(className == 'Extension' &&
+          elementFieldName == 'urlElement' &&
+          field.type == 'http://hl7.org/fhirpath/System.String')) {
+        buffer.writeln(
+          '      $elementFieldName: $elementFieldName.target?.toFhir(),',
+        );
+      }
     } else {
-      // Handle nested objects with optional access
+      // Handle complex or nested fields
       buffer.writeln(
         '      $fieldName: $fieldName.target${field.isRequired ? "!" : "?"}.toFhir(),',
       );
@@ -478,7 +491,7 @@ String _generateEnumFieldToFhir(
       : "      $fieldName: $fieldName != null ? ${isCondition ? 'fhir.' : ''}$fieldType.fromString($fieldName!) : null,";
 }
 
-/// Helper function to transform individual list elements.
+/// Helper function to handle list elements.
 String _handleToFhir(Field field) {
   if (field.isEnum) {
     return '${field.type.fhirToDartTypes}.fromString(e)';
@@ -489,12 +502,12 @@ String _handleToFhir(Field field) {
   }
 }
 
-/// Helper function for nullable handling.
+/// Adds optional handling based on field requirements.
 String _nullableHandling(Field field) {
   return field.isRequired ? '' : '?';
 }
 
-/// Returns the appropriate FHIR extension for primitive types.
+/// Maps primitive types to their respective FHIR extensions.
 String _getPrimitiveExtension(String fieldType) {
   switch (fieldType) {
     case 'FhirBase64Binary':
@@ -517,8 +530,6 @@ String _getPrimitiveExtension(String fieldType) {
       return '.toFhirInstant';
     case 'FhirInteger':
       return '.toFhirInteger';
-    case 'FhirInteger64':
-      return '.toFhirInteger64';
     case 'FhirMarkdown':
       return '.toFhirMarkdown';
     case 'FhirOid':
@@ -537,10 +548,6 @@ String _getPrimitiveExtension(String fieldType) {
       return '.toFhirUrl';
     case 'FhirUuid':
       return '.toFhirUuid';
-    case 'FhirXhtml':
-      return '.toFhirXhtml';
-    case 'String':
-      return '.toFhirString';
     default:
       return '';
   }
