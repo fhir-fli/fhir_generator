@@ -99,7 +99,7 @@ String _buildResourceNewId(List<String> resourceTypes) {
   final buffer = StringBuffer()
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
     ..writeln("/// Creates a new [id] for the Resources that's passed")
-    ..writeln('Resource newId(Resource resource) {')
+    ..writeln('Resource resourceWithNewId(Resource resource) {')
     ..writeln('  final newId = generateNewUuidFhirString();')
     ..writeln('  switch (resource.resourceType) {');
 

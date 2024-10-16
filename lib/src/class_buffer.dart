@@ -149,73 +149,46 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};');
 
+  // If the class represents a FHIR resource, add the resourceType.
   if (writableClass.isResource) {
     buffer.writeln("  json['resourceType'] = resourceType.toJson();");
   }
 
   for (final field in writableClass.fields) {
-    final fieldType = field.dartType;
-
     final fieldName = field.dartName;
+
+    // Handle FHIR field names with "_" suffix.
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
+    final jsonElementFieldName = '_$jsonFieldName';
 
+    // Handle lists of primitives or complex types.
     if (field.isList) {
       buffer.writeln(
-        field.isRequired
-            ? field.isPrimitiveType
-                ? "    json['$jsonFieldName'] = $fieldName.map("
-                    '($fieldType v) => v.toJson()).toList();'
-                : "    json['$jsonFieldName'] = $fieldName.map<dynamic>("
-                    '($fieldType v) => v.toJson()).toList();'
-            : '  if ($fieldName != null && $fieldName!.isNotEmpty) {'
-                "    json['$jsonFieldName'] = $fieldName!.map("
-                '($fieldType v) => v.toJson()).toList();'
-                '  }',
+        '''
+    if ($fieldName != null && $fieldName!.isNotEmpty) {
+      final primitiveList = $fieldName!.map((e) => e.toJson()).toList();
+      json['$jsonFieldName'] = primitiveList.map((e) => e['value']).toList();
+      if (primitiveList.any((e) => e['_value'] != null)) {
+        json['$jsonElementFieldName'] = primitiveList.map((e) => e['_value']).toList();
+      }
+    }
+    ''',
       );
-
-      // if (field.isPrimitiveType && field.needsElement) {
-      //   buffer
-      //     ..writeln(
-      //       field.isRequired
-      //           ? '   if (${jsonFieldName}Element != null && '
-      //               '${jsonFieldName}Element!.isNotEmpty) {'
-      //           : '  if (${jsonFieldName}Element != null && '
-      //               '${jsonFieldName}Element!.isNotEmpty) {',
-      //     )
-      //     ..writeln(
-      //       "    json['$jsonElementFieldName'] = ${jsonFieldName}Element!.map("
-      //       '(Element v) => v.toJson()).toList();'
-      //       '  }',
-      //     );
-      // }
     } else {
+      // Handle single primitive or complex type.
       buffer.writeln(
-        field.isRequired
-            ? "    json['$jsonFieldName'] = $fieldName.toJson();"
-            : field.isPrimitiveType
-                ? '  if ($fieldName?.value != null) {'
-                    "    json['$jsonFieldName'] = $fieldName!.toJson();"
-                    '  }'
-                : '  if ($fieldName != null) {'
-                    "    json['$jsonFieldName'] = $fieldName!.toJson();"
-                    '  }',
+        '''
+    if ($fieldName != null) {
+      final primitiveJson = $fieldName!.toJson();
+      json['$jsonFieldName'] = primitiveJson['value'];
+      if (primitiveJson['_value'] != null) {
+        json['$jsonElementFieldName'] = primitiveJson['_value'];
+      }
+    }
+    ''',
       );
-
-      // if (field.isPrimitiveType && field.needsElement) {
-      //   buffer
-      //     ..writeln(
-      //       field.isRequired
-      //           ? '    if(${jsonFieldName}Element != null){'
-      //           : '  if (${jsonFieldName}Element != null) {',
-      //     )
-      //     ..writeln(
-      //       "    json['$jsonElementFieldName'] = "
-      //       '${jsonFieldName}Element!.toJson();'
-      //       '  }',
-      //     );
-      // }
     }
   }
 
