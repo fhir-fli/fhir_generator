@@ -977,7 +977,7 @@ void simpleObjectBox() {
     buffer.writeln(objectBoxResourceClass(key.resourceTypesToDart));
   }
 
-  File('$objectBoxDirectory/object_box_resource.dart')
+  File('$objectBoxDirectory/object_box/object_box_resource.dart')
       .writeAsStringSync(buffer.toString());
 }
 
@@ -1025,9 +1025,6 @@ class ObjectBox$className extends ObjectBoxResource {
   // ignore: overridden_fields
   final String resource;
 
-  /// Serialize the ObjectBox$className back into JSON.
-  Map<String, dynamic> toJson() => jsonDecode(resource) as Map<String, dynamic>;
-
   /// Convert the ObjectBox$className into a 
   /// FHIR $className.
   fhir.$className toFhir$className() => toFhirResource<fhir.$className>();
@@ -1041,7 +1038,7 @@ extension ObjectBox${className}Fhir on fhir.$className {
   ObjectBox$className toObjectBox$className() {
     final updated$className = ObjectBoxResource.ensureResourceFields(this);
     return ObjectBox$className(
-      id: updated$className.id!.value,
+      id: updated$className.id!.value!,
       lastUpdated: updated$className.meta!.lastUpdated!.value,
       resource: updated$className.toJsonString(),
     );
@@ -1078,7 +1075,7 @@ class ObjectBoxResource {
   factory ObjectBoxResource.fromFhir(fhir.Resource resource) {
     final updatedResource = ensureResourceFields(resource);
     return ObjectBoxResource(
-      id: updatedResource.id!.value,
+      id: updatedResource.id!.value!,
       lastUpdated: updatedResource.meta!.lastUpdated!.value,
       resource: updatedResource.toJsonString(),
     );
@@ -1138,4 +1135,24 @@ class ObjectBoxResource {
     final decodedJson = jsonDecode(resource) as Map<String, dynamic>;
     return fhir.Resource.fromJson(decodedJson) as T;
   }
-}''';
+
+  /// Serialize the ObjectBoxResource back into JSON.
+  Map<String, dynamic> toJson() => jsonDecode(resource) as Map<String, dynamic>;
+
+}
+
+/// Extension to convert FHIR Resource resources to
+/// ObjectBoxResource.
+extension ObjectBoxResourceFhir on fhir.Resource {
+  /// Convert a FHIR Resource to an
+  /// ObjectBoxResource.
+  ObjectBoxResource toObjectBoxAccount() {
+    final updatedResource = ObjectBoxResource.ensureResourceFields(this);
+    return ObjectBoxResource(
+      id: updatedResource.id!.value!,
+      lastUpdated: updatedResource.meta!.lastUpdated!.value,
+      resource: updatedResource.toJsonString(),
+    );
+  }
+}
+''';

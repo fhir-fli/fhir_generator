@@ -22,6 +22,9 @@ class WritableClass {
   });
 
   final String className;
+  String get dartName => className == 'EvidenceVariable' && isResource
+      ? 'EvidenceVariable'
+      : className.fhirToDartTypes;
 
   String get objectBoxName => 'ObjectBox$className';
   String get isarName => 'Isar$className';
