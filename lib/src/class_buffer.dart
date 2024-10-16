@@ -154,6 +154,9 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     buffer.writeln("  json['resourceType'] = resourceType.toJson();");
   }
 
+  // Counter to generate unique variable names for each field.
+  var fieldCounter = 0;
+
   for (final field in writableClass.fields) {
     final fieldName = field.dartName;
 
@@ -163,32 +166,55 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
         : fieldName;
     final jsonElementFieldName = '_$jsonFieldName';
 
+    // Generate a unique variable name for each field using a counter
+    final variableName = 'fieldJson$fieldCounter';
+    fieldCounter++;
+
     // Handle lists of primitives or complex types.
     if (field.isList) {
-      buffer.writeln(
-        '''
-    if ($fieldName != null && $fieldName!.isNotEmpty) {
-      final primitiveList = $fieldName!.map((e) => e.toJson()).toList();
-      json['$jsonFieldName'] = primitiveList.map((e) => e['value']).toList();
-      if (primitiveList.any((e) => e['_value'] != null)) {
-        json['$jsonElementFieldName'] = primitiveList.map((e) => e['_value']).toList();
+      if (field.isRequired) {
+        // Required list field - no null check
+        buffer.writeln('''
+      final $variableName = $fieldName.map((e) => e.toJson()).toList();
+      json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
+      if ($variableName.any((e) => e['_value'] != null)) {
+        json['$jsonElementFieldName'] = $variableName.map((e) => e['_value']).toList();
       }
-    }
-    ''',
-      );
+      ''');
+      } else {
+        // Optional list field - include null check
+        buffer.writeln('''
+      if ($fieldName != null && $fieldName!.isNotEmpty) {
+        final $variableName = $fieldName!.map((e) => e.toJson()).toList();
+        json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
+        if ($variableName.any((e) => e['_value'] != null)) {
+          json['$jsonElementFieldName'] = $variableName.map((e) => e['_value']).toList();
+        }
+      }
+      ''');
+      }
     } else {
-      // Handle single primitive or complex type.
-      buffer.writeln(
-        '''
-    if ($fieldName != null) {
-      final primitiveJson = $fieldName!.toJson();
-      json['$jsonFieldName'] = primitiveJson['value'];
-      if (primitiveJson['_value'] != null) {
-        json['$jsonElementFieldName'] = primitiveJson['_value'];
+      if (field.isRequired) {
+        // Required single field - no null check
+        buffer.writeln('''
+      final $variableName = $fieldName.toJson();
+      json['$jsonFieldName'] = $variableName['value'];
+      if ($variableName['_value'] != null) {
+        json['$jsonElementFieldName'] = $variableName['_value'];
       }
-    }
-    ''',
-      );
+      ''');
+      } else {
+        // Optional single field - include null check
+        buffer.writeln('''
+      if ($fieldName != null) {
+        final $variableName = $fieldName!.toJson();
+        json['$jsonFieldName'] = $variableName['value'];
+        if ($variableName['_value'] != null) {
+          json['$jsonElementFieldName'] = $variableName['_value'];
+        }
+      }
+      ''');
+      }
     }
   }
 

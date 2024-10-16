@@ -1146,7 +1146,7 @@ class ObjectBoxResource {
 extension ObjectBoxResourceFhir on fhir.Resource {
   /// Convert a FHIR Resource to an
   /// ObjectBoxResource.
-  ObjectBoxResource toObjectBoxAccount() {
+  ObjectBoxResource toObjectBoxResource() {
     final updatedResource = ObjectBoxResource.ensureResourceFields(this);
     return ObjectBoxResource(
       id: updatedResource.id!.value!,
