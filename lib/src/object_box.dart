@@ -968,23 +968,58 @@ extension ResourceToObjectBox on fhir.Resource {
 }
 
 void simpleObjectBox() {
-  final buffer = StringBuffer()..writeln(objectBoxResource);
+  // Buffer for the base ObjectBoxResource class
+  final objectBoxResourceBuffer = StringBuffer()..writeln(objectBoxResource);
+
+  // Read and parse the FHIR schema JSON
   final jsonSchema = jsonDecode(File(fhirSchemaPath).readAsStringSync()) as Map;
   final resources = (jsonSchema['discriminator']
       as Map<String, dynamic>)['mapping'] as Map<String, dynamic>;
-  for (final key in resources.keys) {
-    print(key);
-    buffer.writeln(objectBoxResourceClass(key.resourceTypesToDart));
+
+  // Create the resources directory
+  final resourcesDirectory =
+      Directory('$objectBoxDirectory/object_box/resources');
+  if (!resourcesDirectory.existsSync()) {
+    resourcesDirectory.createSync(recursive: true);
   }
 
+  // Buffer for the `resources.dart` export file
+  final resourcesExportBuffer = StringBuffer();
+
+  // Generate a file for each resource
+  for (final key in resources.keys) {
+    final className = key.resourceTypesToDart;
+    final resourceBuffer = StringBuffer()
+
+      // Generate the class and extension for the resource
+      ..writeln(objectBoxResourceClass(className));
+
+    // Write the resource to its respective file
+    File('${resourcesDirectory.path}/object_box_${className.toLowerCase()}.dart')
+        .writeAsStringSync(resourceBuffer.toString());
+
+    // Add the export statement for this resource in the `resources.dart` file
+    resourcesExportBuffer
+        .writeln("export 'object_box_${className.toLowerCase()}.dart';");
+  }
+
+  // Write the `resources.dart` file to export all resource files
+  File('${resourcesDirectory.path}/resources.dart')
+      .writeAsStringSync(resourcesExportBuffer.toString());
+
+  // Write the base ObjectBoxResource class to `object_box_resource.dart`
   File('$objectBoxDirectory/object_box/object_box_resource.dart')
-      .writeAsStringSync(buffer.toString());
+      .writeAsStringSync(objectBoxResourceBuffer.toString());
 }
 
 String objectBoxResourceClass(String className) => '''
+import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
+import 'package:fhir_r4/fhir_r4.dart' as fhir;
+import 'package:objectbox/objectbox.dart';
+
 /// ObjectBox entity for storing FHIR $className resources.
 @Entity()
-class ObjectBox$className extends ObjectBoxResource {
+class ObjectBox$className extends fhir_ant.ObjectBoxResource {
   /// Default constructor for ObjectBox$className.
   ObjectBox$className({
     required this.id,
@@ -993,8 +1028,8 @@ class ObjectBox$className extends ObjectBoxResource {
   }) : super(id: id, lastUpdated: lastUpdated, resource: resource);
 
   /// Factory to create an ObjectBox$className from JSON.
-  factory ObjectBox$className.fromJson(Map<String, dynamic> json,) {
-    return ObjectBoxResource.fromJson(json, (resource) {
+  factory ObjectBox$className.fromJson(Map<String, dynamic> json) {
+    return fhir_ant.ObjectBoxResource.fromJson(json, (resource) {
       return ObjectBox$className(
         id: resource.id,
         lastUpdated: resource.lastUpdated,
@@ -1025,25 +1060,23 @@ class ObjectBox$className extends ObjectBoxResource {
   // ignore: overridden_fields
   final String resource;
 
-  /// Convert the ObjectBox$className into a 
-  /// FHIR $className.
+  /// Convert the ObjectBox$className into a FHIR $className.
   fhir.$className toFhir$className() => toFhirResource<fhir.$className>();
 }
 
-/// Extension to convert FHIR $className resources to 
-/// ObjectBox$className.
+/// Extension to convert FHIR $className resources to ObjectBox$className.
 extension ObjectBox${className}Fhir on fhir.$className {
-  /// Convert a FHIR $className to an 
-  /// ObjectBox$className.
-  ObjectBox$className toObjectBox$className() {
-    final updated$className = ObjectBoxResource.ensureResourceFields(this);
+  /// Convert a FHIR $className to an ObjectBox$className.
+  ObjectBox$className toObjectBoxResource() {
+    final updated$className = fhir_ant.ObjectBoxResource.ensureResourceFields(this);
     return ObjectBox$className(
       id: updated$className.id!.value!,
-      lastUpdated: updated$className.meta!.lastUpdated!.value,
+      lastUpdated: updated$className.meta!.lastUpdated!.value!,
       resource: updated$className.toJsonString(),
     );
   }
-}''';
+}
+''';
 
 const String objectBoxResource = '''
 import 'dart:convert';
@@ -1076,7 +1109,7 @@ class ObjectBoxResource {
     final updatedResource = ensureResourceFields(resource);
     return ObjectBoxResource(
       id: updatedResource.id!.value!,
-      lastUpdated: updatedResource.meta!.lastUpdated!.value,
+      lastUpdated: updatedResource.meta!.lastUpdated!.value!,
       resource: updatedResource.toJsonString(),
     );
   }
@@ -1127,6 +1160,7 @@ class ObjectBoxResource {
   /// Date the resource was last updated.
   @Property(type: PropertyType.date)
   final DateTime lastUpdated; // Date the resource was last updated.
+  
   /// JSON string of the FHIR resource.
   final String resource;
 
@@ -1138,21 +1172,5 @@ class ObjectBoxResource {
 
   /// Serialize the ObjectBoxResource back into JSON.
   Map<String, dynamic> toJson() => jsonDecode(resource) as Map<String, dynamic>;
-
-}
-
-/// Extension to convert FHIR Resource resources to
-/// ObjectBoxResource.
-extension ObjectBoxResourceFhir on fhir.Resource {
-  /// Convert a FHIR Resource to an
-  /// ObjectBoxResource.
-  ObjectBoxResource toObjectBoxResource() {
-    final updatedResource = ObjectBoxResource.ensureResourceFields(this);
-    return ObjectBoxResource(
-      id: updatedResource.id!.value!,
-      lastUpdated: updatedResource.meta!.lastUpdated!.value,
-      resource: updatedResource.toJsonString(),
-    );
-  }
 }
 ''';

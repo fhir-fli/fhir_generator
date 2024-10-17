@@ -164,56 +164,102 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
-    final jsonElementFieldName = '_$jsonFieldName';
+
+    // Special handling for the `id` field
+    if (fieldName == 'id') {
+      if (field.isRequired) {
+        // Required `id` field - no null check
+        buffer.writeln('''
+        json['id'] = $fieldName.toJson()['value'];
+        ''');
+      } else {
+        // Optional `id` field - include null check
+        buffer.writeln('''
+        if ($fieldName != null) {
+          json['id'] = $fieldName!.toJson()['value'];
+        }
+        ''');
+      }
+      continue; // Skip the rest of the logic for `id`
+    }
 
     // Generate a unique variable name for each field using a counter
     final variableName = 'fieldJson$fieldCounter';
     fieldCounter++;
 
-    // Handle lists of primitives or complex types.
-    if (field.isList) {
-      if (field.isRequired) {
-        // Required list field - no null check
-        buffer.writeln('''
-      final $variableName = $fieldName.map((e) => e.toJson()).toList();
-      json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
-      if ($variableName.any((e) => e['_value'] != null)) {
-        json['$jsonElementFieldName'] = $variableName.map((e) => e['_value']).toList();
-      }
-      ''');
-      } else {
-        // Optional list field - include null check
-        buffer.writeln('''
-      if ($fieldName != null && $fieldName!.isNotEmpty) {
-        final $variableName = $fieldName!.map((e) => e.toJson()).toList();
-        json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
-        if ($variableName.any((e) => e['_value'] != null)) {
-          json['$jsonElementFieldName'] = $variableName.map((e) => e['_value']).toList();
+    if (field.isPrimitiveType) {
+      // Handle primitives with `value` and `_value`
+      if (field.isList) {
+        // Handle list of primitives
+        if (field.isRequired) {
+          buffer.writeln('''
+          final $variableName = $fieldName.map((e) => e.toJson()).toList();
+          json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
+          if ($variableName.any((e) => e['_value'] != null)) {
+            json['_$jsonFieldName'] = $variableName.map((e) => e['_value']).toList();
+          }
+          ''');
+        } else {
+          buffer.writeln('''
+          if ($fieldName != null && $fieldName!.isNotEmpty) {
+            final $variableName = $fieldName!.map((e) => e.toJson()).toList();
+            json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
+            if ($variableName.any((e) => e['_value'] != null)) {
+              json['_$jsonFieldName'] = $variableName.map((e) => e['_value']).toList();
+            }
+          }
+          ''');
         }
-      }
-      ''');
+      } else {
+        // Handle single primitive
+        if (field.isRequired) {
+          buffer.writeln('''
+          final $variableName = $fieldName.toJson();
+          json['$jsonFieldName'] = $variableName['value'];
+          if ($variableName['_value'] != null) {
+            json['_$jsonFieldName'] = $variableName['_value'];
+          }
+          ''');
+        } else {
+          buffer.writeln('''
+          if ($fieldName != null) {
+            final $variableName = $fieldName!.toJson();
+            json['$jsonFieldName'] = $variableName['value'];
+            if ($variableName['_value'] != null) {
+              json['_$jsonFieldName'] = $variableName['_value'];
+            }
+          }
+          ''');
+        }
       }
     } else {
-      if (field.isRequired) {
-        // Required single field - no null check
-        buffer.writeln('''
-      final $variableName = $fieldName.toJson();
-      json['$jsonFieldName'] = $variableName['value'];
-      if ($variableName['_value'] != null) {
-        json['$jsonElementFieldName'] = $variableName['_value'];
-      }
-      ''');
-      } else {
-        // Optional single field - include null check
-        buffer.writeln('''
-      if ($fieldName != null) {
-        final $variableName = $fieldName!.toJson();
-        json['$jsonFieldName'] = $variableName['value'];
-        if ($variableName['_value'] != null) {
-          json['$jsonElementFieldName'] = $variableName['_value'];
+      // Handle non-primitive fields (complex types)
+      if (field.isList) {
+        // Handle list of complex types
+        if (field.isRequired) {
+          buffer.writeln('''
+          json['$jsonFieldName'] = $fieldName.map((e) => e.toJson()).toList();
+          ''');
+        } else {
+          buffer.writeln('''
+          if ($fieldName != null && $fieldName!.isNotEmpty) {
+            json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
+          }
+          ''');
         }
-      }
-      ''');
+      } else {
+        // Handle single complex type
+        if (field.isRequired) {
+          buffer.writeln('''
+          json['$jsonFieldName'] = $fieldName.toJson();
+          ''');
+        } else {
+          buffer.writeln('''
+          if ($fieldName != null) {
+            json['$jsonFieldName'] = $fieldName!.toJson();
+          }
+          ''');
+        }
       }
     }
   }
