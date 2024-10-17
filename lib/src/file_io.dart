@@ -51,10 +51,10 @@ void deleteDirectories() {
       try {
         directory.deleteSync(recursive: true);
       } catch (e) {
-        print('Error deleting $dir: $e');
+        // print('Error deleting $dir: $e');
       }
     } else {
-      print('Directory $dir does not exist.');
+      // print('Directory $dir does not exist.');
     }
   }
 }

@@ -137,7 +137,7 @@ Map<String, WritableClass> _buildWritableClasses(
           enumName = newEnumName;
         }
       } else {
-        print('Error: $valueSetUrl');
+        // print('Error: $valueSetUrl');
       }
     }
 
@@ -195,15 +195,19 @@ Map<String, WritableClass> _buildWritableClasses(
         }
 
         if (referenceFieldType == null) {
-          print(
-            'Warning: No type found for $path '
-            '${elementDefinition['contentReference']}',
-          );
+          // print(
+          //   'Warning: No type found for $path '
+          //   '${elementDefinition['contentReference']}',
+          // );
           continue; // Skip adding this field if type not found.
         }
-        final newTypeString = referenceFieldType.isPrimitiveType
+        var newTypeString = referenceFieldType.isPrimitiveType
             ? enumName ?? referenceFieldType
             : referenceFieldType;
+        if (newTypeString == 'CodeSystemProperty' &&
+            classPath == 'CodeSystem.concept') {
+          newTypeString = 'CodeSystemProperty1';
+        }
         classes[classPath]!.addField(
           Field(
             fhirName: fieldName,
@@ -220,8 +224,12 @@ Map<String, WritableClass> _buildWritableClasses(
     } else if (types.length != 1) {
       for (final dynamic type in types) {
         final actualType = (type as Map<String, dynamic>)['code'] as String;
-        final newTypeString =
+        var newTypeString =
             actualType.isPrimitiveType ? enumName ?? actualType : actualType;
+        if (newTypeString == 'CodeSystemProperty' &&
+            classPath == 'CodeSystem.concept') {
+          newTypeString = 'CodeSystemProperty1';
+        }
         classes[classPath]!.addField(
           Field(
             fhirName: fieldName.replaceAll('[x]', actualType.capitalize),
@@ -244,8 +252,12 @@ Map<String, WritableClass> _buildWritableClasses(
               fieldType == 'Element')) {
         fieldType = path.split('.').first + path.split('.').last.capitalize;
       }
-      final newTypeString =
+      var newTypeString =
           fieldType.isPrimitiveType ? enumName ?? fieldType : fieldType;
+      if (newTypeString == 'CodeSystemProperty' &&
+          classPath == 'CodeSystem.concept') {
+        newTypeString = 'CodeSystemProperty1';
+      }
       classes[classPath]!.addField(
         Field(
           fhirName: fieldName,

@@ -5,7 +5,7 @@ void writeEnums(Generator generator) {
   for (final valueSetUrl in generator.valueSets) {
     final valueSet = generator.codesAndVS[valueSetUrl];
     if (valueSet == null) {
-      print('ValueSetUrl not Found: $valueSetUrl');
+      // print('ValueSetUrl not Found: $valueSetUrl');
       continue;
     }
 
@@ -21,7 +21,7 @@ void writeEnums(Generator generator) {
     final needsElementOnly = _needsElementOnly(enumValuesWithComments);
 
     if (enumValuesWithComments.isEmpty) {
-      print('No enum values found for ValueSet: $valueSetUrl');
+      // print('No enum values found for ValueSet: $valueSetUrl');
       continue;
     }
 
@@ -98,7 +98,7 @@ List<Map<String, String>> _extractEnumValuesWithComments(
           _extractEnumValuesFromCodeSystemWithComments(newCodings),
         );
       } else {
-        print('System URL $systemUrl not found in local data.');
+        // print('System URL $systemUrl not found in local data.');
       }
     }
 

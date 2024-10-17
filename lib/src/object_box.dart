@@ -850,7 +850,7 @@ String _writeToFile(
       }
       fileContent += "import 'package:objectbox/objectbox.dart';\n";
     } catch (e) {
-      print('Error: Failed to create file for class $className. Error: $e');
+      // print('Error: Failed to create file for class $className. Error: $e');
       return '';
     }
   } else {
@@ -863,7 +863,7 @@ String _writeToFile(
     File(filePath).writeAsStringSync(fileContent);
     // print('Successfully wrote to: $filePath');
   } catch (e) {
-    print('Error: Failed to write file for class $className. Error: $e');
+    // print('Error: Failed to write file for class $className. Error: $e');
   }
   return '$baseFilePath.dart';
 }

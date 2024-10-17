@@ -77,8 +77,8 @@ void writeToFile(
   try {
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(buffer.toString());
-    print('Successfully wrote to: $filePath');
+    // print('Successfully wrote to: $filePath');
   } catch (e) {
-    print('Error: Failed to write file for class $className. Error: $e');
+    // print('Error: Failed to write file for class $className. Error: $e');
   }
 }

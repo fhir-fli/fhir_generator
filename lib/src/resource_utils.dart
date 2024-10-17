@@ -32,7 +32,7 @@ void generateResourceUtils() {
     'resource_types_enum.dart',
   );
 
-  print('Files generated successfully.');
+  // print('Files generated successfully.');
 }
 
 // Function to parse the fhir.schema.json and extract all resource types
