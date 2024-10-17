@@ -11,28 +11,29 @@ const String objectBoxDirectory = '$fhirAntDirectory/lib';
 
 Future<void> main() async {
   await processSnomedGps();
-  // final generator = Generator();
-  // await extract();
-  // if (objectBox) {
-  //   prepareObjectBox();
-  // }
-  // if (isar) {
-  //   prepareIsar();
-  // }
-  // generator
-  //   ..addCodesAndVs(codesAndValueSets(valueSetPath))
-  //   ..addNames(populateNameMap(fhirSchemaPath));
-  // classesFromStructureDefinitions(generator);
-  // exportFiles();
-  // writeEnums(generator);
-  // generateResourceUtils();
-  // parseSearchParameters();
-  // if (objectBox) {
-  //   exportObjectBoxFiles();
-  // }
-  // simpleObjectBox();
-  // if (isar) {
-  //   exportIsarFiles();
-  // }
-  // deleteDirectories();
+  final generator = Generator();
+  await extract();
+  moveTerminologies();
+  if (objectBox) {
+    prepareObjectBox();
+  }
+  if (isar) {
+    prepareIsar();
+  }
+  generator
+    ..addCodesAndVs(codesAndValueSets(valueSetPath))
+    ..addNames(populateNameMap(fhirSchemaPath));
+  classesFromStructureDefinitions(generator);
+  exportFiles();
+  writeEnums(generator);
+  generateResourceUtils();
+  parseSearchParameters();
+  if (objectBox) {
+    exportObjectBoxFiles();
+  }
+  simpleObjectBox();
+  if (isar) {
+    exportIsarFiles();
+  }
+  deleteDirectories();
 }

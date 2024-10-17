@@ -10,6 +10,8 @@ dependencies:
   archive: ^3.6.1
   collection: ^1.19.0
   csv: ^6.0.0
+  fhir_r4: 
+    path: ../fhir_r4
 
 dev_dependencies:
   mocktail: ^1.0.4

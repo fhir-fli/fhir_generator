@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:fhir_r4/fhir_r4.dart' as fhir;
 
 // Define the correct file paths for GPS and US edition
 const extractPath = 'lib/terminologies';
@@ -39,6 +40,13 @@ Future<void> processSnomedGps() async {
 
   // Step 3: Write the enriched data to CSV
   await _writeToCsv(enrichedData, outputCsvPath);
+
+  // Step 4: Create FHIR CodeSystem from enriched data
+  final codeSystem = _createFhirCodeSystem(enrichedData);
+
+  // Step 5: Write the CodeSystem to JSON file
+  await _writeCodeSystemToJson(codeSystem, 'output/snomed_codesystem.json');
+
   _removeDirectories();
 }
 
@@ -186,6 +194,41 @@ Future<void> _writeToCsv(
   await sink.close(); // Ensure file is properly closed after writing
 }
 
-void main() async {
-  await processSnomedGps();
+fhir.CodeSystem _createFhirCodeSystem(Set<Map<String, String>> enrichedData) {
+  final concepts = enrichedData.map((data) {
+    return fhir.CodeSystemConcept(
+      code: fhir.FhirCode(data['conceptId'] ?? ''),
+      display: fhir.FhirString(data['term']),
+      property: [
+        fhir.CodeSystemProperty(
+          code: fhir.FhirCode('active'),
+          valueBoolean: fhir.FhirBoolean(data['active'] == 'true'),
+        ),
+        fhir.CodeSystemProperty(
+          code: fhir.FhirCode('definitionStatus'),
+          valueString: fhir.FhirString(data['definitionStatus']),
+        ),
+      ],
+    );
+  }).toList();
+
+  return fhir.CodeSystem(
+    resourceType: 'CodeSystem',
+    id: fhir.Id('snomed-ct'),
+    url: fhir.FhirUri('http://snomed.info/sct'),
+    version: '20240901', // Version based on your SNOMED data release
+    name: fhir.FhirString('SNOMED CT US Edition'),
+    status: fhir.Code(fhir.PublicationStatus.active),
+    content: fhir.Code(fhir.CodeSystemContentMode.complete),
+    concept: concepts,
+  );
+}
+
+Future<void> _writeCodeSystemToJson(
+  fhir.CodeSystem codeSystem,
+  String outputFilePath,
+) async {
+  final jsonString = jsonEncode(codeSystem.toJson());
+  final file = File(outputFilePath);
+  await file.writeAsString(jsonString);
 }
