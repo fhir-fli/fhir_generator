@@ -1,5 +1,6 @@
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:fhir_generator/terminologies/etl_terminology.dart';
+import 'package:fhir_generator/terminologies/loinc.dart';
+import 'package:fhir_generator/terminologies/snomed.dart';
 
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
@@ -9,8 +10,14 @@ const String writeDirectory = '../fhir_r4';
 const String fhirAntDirectory = '../fhir_ant';
 const String objectBoxDirectory = '$fhirAntDirectory/lib';
 
+/// Snomed GPS: https://www.snomed.org/gps
+/// Snomed CT US: https://uts.nlm.nih.gov/uts/
+/// Loinc: https://loinc.org/downloads/
+/// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
+
 Future<void> main() async {
-  // await processSnomedGps();
+  await processSnomedGps();
+  await processLoincData();
   final generator = Generator();
   await extract();
   moveTerminologies();
@@ -31,7 +38,7 @@ Future<void> main() async {
   if (objectBox) {
     exportObjectBoxFiles();
   }
-  simpleObjectBox();
+  // simpleObjectBox();
   if (isar) {
     exportIsarFiles();
   }
