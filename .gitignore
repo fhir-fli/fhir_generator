@@ -5,3 +5,6 @@
 .packages
 build/
 pubspec.lock
+
+# Zip files for terminologies (and anything else)
+*.zip
