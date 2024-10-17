@@ -10,7 +10,7 @@ const String fhirAntDirectory = '../fhir_ant';
 const String objectBoxDirectory = '$fhirAntDirectory/lib';
 
 Future<void> main() async {
-  await etlTerminology();
+  await processSnomedGps();
   // final generator = Generator();
   // await extract();
   // if (objectBox) {

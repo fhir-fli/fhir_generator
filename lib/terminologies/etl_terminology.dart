@@ -3,88 +3,189 @@ import 'dart:io';
 
 import 'package:archive/archive_io.dart';
 
-const termPath = 'lib/terminologies';
-const snomedPath = '$termPath/SnomedCT_GPS_PRODUCTION_20231130T120000Z';
-const snomedFullPath = '$snomedPath/Full';
-const snomedTermPath = '$snomedFullPath/Terminology';
-const conceptFilePath = '$snomedTermPath/sct2_Concept_GPSFull_INT_20230731.txt';
-const descriptionFilePath =
-    '$snomedTermPath/sct2_Description_GPSFull-en_INT_20230731.txt';
-const outputCsvPath = 'snomed_subset.csv';
+// Define the correct file paths for GPS and US edition
+const extractPath = 'lib/terminologies';
+const gpsPath = 'lib/terminologies/SnomedCT_GPS_PRODUCTION_20231130T120000Z';
+const usPath =
+    'lib/terminologies/SnomedCT_ManagedServiceUS_PRODUCTION_US1000124_20240901T120000Z';
 
-Future<void> etlTerminology() async {
-  await extractFileToDisk(
-    '$snomedPath.zip',
-    termPath,
-  );
+// File paths for GPS and US Edition data
+const gpsConceptFilePath =
+    '$gpsPath/Snapshot/Refset/Content/der2_Refset_GPSSimpleSnapshot_INT_20230731.txt';
+const usConceptFilePath =
+    '$usPath/Snapshot/Terminology/sct2_Concept_Snapshot_US1000124_20240901.txt';
+const usDescriptionFilePath =
+    '$usPath/Snapshot/Terminology/sct2_Description_Snapshot-en_US1000124_20240901.txt';
+const outputCsvPath = 'lib/terminologies/snomed_gps_with_us_descriptions.csv';
 
-  // Load active concepts from RF2 concept file
-  final activeConcepts = await loadActiveConcepts(conceptFilePath);
-
-  // Load descriptions for active concepts and write to CSV
-  await loadDescriptionsAndWriteCsv(
-    descriptionFilePath,
-    activeConcepts,
-    outputCsvPath,
-  );
-
-  print('Conversion complete. Output written to $outputCsvPath');
-}
-
-Future<Set<String>> loadActiveConcepts(String filePath) async {
-  final file = File(filePath);
-  final activeConcepts = <String>{};
-
-  // Read the file line by line
-  final lines =
-      file.openRead().transform(utf8.decoder).transform(const LineSplitter());
-
-  await for (final line in lines) {
-    final fields = line.split('\t');
-    final conceptId = fields[0]; // First field is the conceptId
-    final active = fields[2]; // Third field is the active status
-
-    if (active == '1') {
-      activeConcepts.add(conceptId);
-    }
+Future<void> processSnomedGps() async {
+  await _extractFiles();
+  // Step 1: Extract the GPS concepts
+  final gpsConcepts = await _extractGpsConcepts(gpsConceptFilePath);
+  if (gpsConcepts.isEmpty) {
+    return;
   }
 
-  return activeConcepts;
+  // Step 2: Cross-reference the GPS concepts with US descriptions and other
+  // details
+  final enrichedData = await _enrichGpsWithUsDescriptions(
+    gpsConcepts,
+    usConceptFilePath,
+    usDescriptionFilePath,
+  );
+  if (enrichedData.isEmpty) {
+    return;
+  }
+
+  // Step 3: Write the enriched data to CSV
+  await _writeToCsv(enrichedData, outputCsvPath);
+  _removeDirectories();
 }
 
-Future<void> loadDescriptionsAndWriteCsv(
-  String descriptionFilePath,
-  Set<String> activeConcepts,
-  String outputCsvPath,
-) async {
-  final descriptionFile = File(descriptionFilePath);
-  final outputCsvFile = File(outputCsvPath);
-  final sink = outputCsvFile.openWrite()
+Future<void> _extractFiles() async {
+  final usFile = File('$usPath.zip');
+  final gpsFile = File('$gpsPath.zip');
+  if (usFile.existsSync()) {
+    await extractFileToDisk('$usPath.zip', extractPath);
+  }
+  if (gpsFile.existsSync()) {
+    await extractFileToDisk('$gpsPath.zip', extractPath);
+  }
+}
 
-    // Write CSV header
-    ..write('conceptId,term,definitionStatus\n');
+void _removeDirectories() {
+  final usDir = Directory(usPath);
+  if (usDir.existsSync()) {
+    usDir.deleteSync(recursive: true);
+  }
+  final gpsDir = Directory(gpsPath);
+  if (gpsDir.existsSync()) {
+    gpsDir.deleteSync(recursive: true);
+  }
+}
 
-  // Read the description file line by line
-  final lines = descriptionFile
+// Extract GPS concept IDs
+Future<Set<String>> _extractGpsConcepts(String filePath) async {
+  final file = File(filePath);
+  final gpsConcepts = <String>{};
+
+  await file
       .openRead()
       .transform(utf8.decoder)
-      .transform(const LineSplitter());
-
-  await for (final line in lines) {
+      .transform(const LineSplitter())
+      .skip(1) // Skip header
+      .forEach((line) {
     final fields = line.split('\t');
-    final conceptId = fields[4]; // Fifth field is the conceptId
-    final term = fields[7]; // Eighth field is the term
-    final active = fields[2]; // Third field is the active status
-    final typeId = fields[6]; // Seventh field is the description typeId
-
-    // Only use active descriptions and preferred terms
-    if (activeConcepts.contains(conceptId) &&
-        active == '1' &&
-        typeId == '900000000000013009') {
-      sink.write('$conceptId,$term,Defined\n');
+    if (fields.length >= 6) {
+      gpsConcepts.add(fields[5].trim()); // Add referencedComponentId
     }
+  });
+
+  return gpsConcepts;
+}
+
+// Cross-reference GPS concepts with US SNOMED CT descriptions and extract
+// other details
+Future<Set<Map<String, String>>> _enrichGpsWithUsDescriptions(
+  Set<String> gpsConcepts,
+  String conceptFilePath,
+  String descriptionFilePath,
+) async {
+  final conceptFile = File(conceptFilePath);
+  final descriptionFile = File(descriptionFilePath);
+  final enrichedData = <Map<String, String>>{};
+
+  // Map concept ID to its details (active status, moduleId, effectiveTime,
+  // definitionStatus)
+  final conceptDetails = <String, Map<String, String>>{};
+
+  // Load the concept details (active, moduleId, effectiveTime,
+  // definitionStatus)
+  await conceptFile
+      .openRead()
+      .transform(utf8.decoder)
+      .transform(const LineSplitter())
+      .skip(1) // Skip header
+      .forEach((line) {
+    final fields = line.split('\t');
+    if (fields.length >= 5) {
+      final conceptId = fields[0].trim(); // First column is conceptId
+      final effectiveTime = fields[1].trim(); // Second column is effectiveTime
+      final active = fields[2].trim(); // Third column is active
+      final moduleId = fields[3].trim(); // Fourth column is moduleId
+      final definitionStatusId =
+          fields[4].trim(); // Fifth column is definitionStatusId
+
+      if (gpsConcepts.contains(conceptId)) {
+        conceptDetails[conceptId] = {
+          'effectiveTime': effectiveTime,
+          'active': active == '1' ? 'true' : 'false',
+          'moduleId': moduleId,
+          'definitionStatus': definitionStatusId == '900000000000073002'
+              ? 'Fully Defined'
+              : 'Primitive',
+        };
+      }
+    }
+  });
+
+  // Cross-reference the descriptions with the GPS concepts
+  await descriptionFile
+      .openRead()
+      .transform(utf8.decoder)
+      .transform(const LineSplitter())
+      .skip(1) // Skip header
+      .forEach((line) {
+    final fields = line.split('\t');
+    if (fields.length >= 8) {
+      final conceptId = fields[4].trim(); // Fifth field is conceptId
+      final term = fields[7].trim(); // Eighth field is the term
+      final active = fields[2]; // Third field is the active status
+      final typeId = fields[6]; // Seventh field is the description typeId
+
+      // Only include active preferred terms
+      if (conceptDetails.containsKey(conceptId) &&
+          active == '1' &&
+          typeId == '900000000000013009') {
+        enrichedData.add({
+          'conceptId': conceptId,
+          'term': term,
+          'effectiveTime': conceptDetails[conceptId]?['effectiveTime'] ?? '',
+          'active': conceptDetails[conceptId]?['active'] ?? '',
+          'moduleId': conceptDetails[conceptId]?['moduleId'] ?? '',
+          'definitionStatus':
+              conceptDetails[conceptId]?['definitionStatus'] ?? '',
+        });
+      }
+    }
+  });
+
+  return enrichedData;
+}
+
+// Write the enriched data to a CSV
+Future<void> _writeToCsv(
+  Set<Map<String, String>> enrichedData,
+  String outputCsvPath,
+) async {
+  final outputFile = File(outputCsvPath);
+  final sink = outputFile.openWrite()
+
+    // Write CSV header
+    ..write('conceptId,term,effectiveTime,active,moduleId,definitionStatus\n');
+
+  // Write each enriched row
+  for (final data in enrichedData) {
+    sink.write(
+      '${data['conceptId']},${data['term']},${data['effectiveTime']},'
+      '${data['active']},${data['moduleId']},${data['definitionStatus']}\n',
+    );
   }
 
   await sink.flush();
-  await sink.close();
+  await sink.close(); // Ensure file is properly closed after writing
+}
+
+void main() async {
+  await processSnomedGps();
 }
