@@ -8,6 +8,8 @@ import 'package:fhir_generator/fhir_generator.dart';
 
 Future<void> extract() async {
   await extractFileToDisk(definitionsPathZip, fhirPath);
+  await extractFileToDisk(examplesPathZip, fhirPath);
+  await extractFileToDisk(ndJsonExamplesPathZip, fhirPath);
   await extractFileToDisk(schemaPathZip, definitionsPath);
 }
 
@@ -43,7 +45,12 @@ void writeEnumToFile(String enumName, String enumString) {
 }
 
 void deleteDirectories() {
-  final directories = <String>['$fhirPath/__MACOSX', definitionsPath];
+  final directories = <String>[
+    '$fhirPath/__MACOSX',
+    definitionsPath,
+    examplesPath,
+    ndJsonExamplesPath,
+  ];
 
   for (final dir in directories) {
     final directory = Directory('./$dir');

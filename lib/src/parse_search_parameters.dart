@@ -109,7 +109,7 @@ void _generateSearchFiles(
 
       buffer
         ..writeln('/// A class to build query parameters for RESTful '
-            'requests for the ${className.replaceFirst('Search', '')} '
+            'requests for \n/// the [${className.replaceFirst('Search', '')}] '
             'resource.')
         ..writeln('class $className $extendClause{');
 
@@ -145,7 +145,7 @@ void _writeSearchParameterMethod(
     case 'date':
       buffer
         ..writeln(
-          '/// a date search for [$functionName] in the reosurce $resourceType',
+          '/// a date search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirDateTime value, '
             '{SearchModifier? modifier,}) {')
@@ -156,7 +156,7 @@ void _writeSearchParameterMethod(
     case 'token':
       buffer
         ..writeln(
-          '/// a token search for [$functionName] in the reosurce $resourceType',
+          '/// a token search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirString value, '
             '{FhirUri? system, SearchModifier? modifier,}) {')
@@ -167,7 +167,7 @@ void _writeSearchParameterMethod(
     case 'string':
       buffer
         ..writeln(
-          '/// a string search for [$functionName] in the reosurce $resourceType',
+          '/// a string search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirString value, '
             '{SearchModifier? modifier,}) {')
@@ -183,7 +183,7 @@ void _writeSearchParameterMethod(
     case 'number':
       buffer
         ..writeln(
-          '/// a numerical search for [$functionName] in the reosurce $resourceType',
+          '/// a numerical search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
@@ -201,7 +201,7 @@ void _writeSearchParameterMethod(
     case 'quantity':
       buffer
         ..writeln(
-          '/// a quantity search for [$functionName] in the reosurce $resourceType',
+          '/// a quantity search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
@@ -218,10 +218,10 @@ void _writeSearchParameterMethod(
     case 'uri':
       buffer
         ..writeln(
-          '/// a uri search for [$functionName] in the reosurce $resourceType',
+          '/// a uri search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirUri value, '
-            '{SearchModifier? modifier}) {')
+            '{SearchModifier? modifier,}) {')
         ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
             "$paramCode'] = value.toString();")
         ..writeln('    return this;')

@@ -309,6 +309,8 @@ void _generateBackboneOrElementTypeClass(
 
 Map<String, Map<String, dynamic>> codesAndValueSets(
   String valueSetPath,
+  String examplesPath,
+  String ndJsonExamplesPath,
 ) {
   final codesAndVS = <String, Map<String, dynamic>>{};
 
@@ -326,6 +328,50 @@ Map<String, Map<String, dynamic>> codesAndValueSets(
           entry['resource'] as Map<String, dynamic>;
       codesAndVS[(entry['fullUrl'] as String).splitOffVersion] =
           entry['resource'] as Map<String, dynamic>;
+    }
+  }
+
+  final files = Directory(examplesPath)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where(
+        (File file) =>
+            file.path.endsWith('.json') &&
+            (file.path.toLowerCase().contains('valueset') ||
+                file.path.toLowerCase().contains('codesystem')),
+      )
+      .toList();
+  for (final file in files) {
+    final examplesString = file.readAsStringSync();
+    final entry = jsonDecode(examplesString) as Map<String, dynamic>;
+    if ((entry['resourceType'] == 'ValueSet' ||
+            entry['resourceType'] == 'CodeSystem') &&
+        !codesAndVS.containsKey(entry['url'] as String)) {
+      codesAndVS[entry['url'] as String] = entry;
+    }
+  }
+
+  final ndfiles = Directory(ndJsonExamplesPath)
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where(
+        (File file) =>
+            file.path.endsWith('.ndjson') &&
+            (file.path.toLowerCase().contains('valueset') ||
+                file.path.toLowerCase().contains('codesystem')),
+      )
+      .toList();
+  for (final file in ndfiles) {
+    final examplesString = file.readAsStringSync();
+    final entries = examplesString.split('\n');
+    for (final entryString in entries) {
+      final entry = jsonDecode(entryString) as Map<String, dynamic>;
+      if ((entry['resourceType'] == 'ValueSet' ||
+              entry['resourceType'] == 'CodeSystem') &&
+          (entry['url'] is String) &&
+          !codesAndVS.containsKey(entry['url'] as String)) {
+        codesAndVS[entry['url'] as String] = entry;
+      }
     }
   }
 

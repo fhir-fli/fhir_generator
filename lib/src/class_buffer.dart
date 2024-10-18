@@ -112,7 +112,8 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
   buffer
-    ..writeln('/// Primary constructor for [$writableName]')
+    ..writeln('/// Primary constructor for ')
+    ..writeln('/// [$writableName]')
     ..writeln('\n  $writableName({');
   for (final field in writableClass.fields) {
     if (field.fhirName != writableName) {
@@ -296,7 +297,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
               ? '    $fieldName: ensureNonNullList(parsePrimitiveList<${field.dartType}>('
                   "json['$jsonFieldName'] as List<dynamic>?, "
                   "json['_$jsonFieldName'] as List<dynamic>?, "
-                  'fromJson: ${field.dartType}.fromJson,)),'
+                  'fromJson: ${field.dartType}.fromJson,),),'
               : '    $fieldName: parsePrimitiveList<${field.dartType}>('
                   "json['$jsonFieldName'] as List<dynamic>?, "
                   "json['_$jsonFieldName'] as List<dynamic>?, "
@@ -307,7 +308,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         buffer.writeln(
           field.isRequired
               ? "    $fieldName: ensureNonNullList((json['$jsonFieldName'] as List<dynamic>)"
-                  '.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList()),'
+                  '.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),),'
               : "    $fieldName: json['$jsonFieldName'] != null ? "
                   "(json['$jsonFieldName'] as List<dynamic>).map<$fieldType>((v) => "
                   '$fieldType.fromJson(v as Map<String, dynamic>,),).toList() : null,',
@@ -361,8 +362,8 @@ void _writeFromYamlFactory(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
   buffer.writeln('''
-  /// Deserialize [$writableName] from a [String] 
-  /// or [YamlMap] object
+  /// Deserialize [$writableName] 
+  /// from a [String] or [YamlMap] object
   factory $writableName.fromYaml(dynamic yaml,) => yaml is String
       ? $writableName.fromJson(
           jsonDecode(jsonEncode(loadYaml(yaml))) as Map<String, Object?>,)
@@ -370,7 +371,7 @@ void _writeFromYamlFactory(StringBuffer buffer, WritableClass writableClass) {
           ? $writableName.fromJson(
               jsonDecode(jsonEncode(yaml)) as Map<String, Object?>,)
           : throw ArgumentError(
-              '$writableName cannot be constructed from ''input provided, it is neither a yaml string nor a yaml map.',);
+              '$writableName ''cannot be constructed from input provided, ''it is neither a yaml string nor a yaml map.',);
   ''');
 }
 

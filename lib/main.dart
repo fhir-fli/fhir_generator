@@ -35,7 +35,13 @@ Future<void> main() async {
   }
   print('Prepared');
   generator
-    ..addCodesAndVs(codesAndValueSets(valueSetPath))
+    ..addCodesAndVs(
+      codesAndValueSets(
+        valueSetPath,
+        examplesPath,
+        ndJsonExamplesPath,
+      ),
+    )
     ..addNames(populateNameMap(fhirSchemaPath));
   print('Codes and ValueSets added');
   classesFromStructureDefinitions(generator);
