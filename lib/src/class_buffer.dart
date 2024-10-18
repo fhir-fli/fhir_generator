@@ -188,7 +188,7 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     final variableName = 'fieldJson$fieldCounter';
     fieldCounter++;
 
-    if (field.isPrimitiveType) {
+    if (field.isPrimitiveType || field.isEnum) {
       // Handle primitives with `value` and `_value`
       if (field.isList) {
         // Handle list of primitives
@@ -289,6 +289,15 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
 
+    // Special handling for the `id` field (assuming it's a FHIR primitive like FhirString)
+    if (fieldName == 'id') {
+      buffer.writeln(
+        "    $fieldName: json['$jsonFieldName'] != null ? "
+        "${field.dartType}.fromJson({'value': json['$jsonFieldName']}) : null,",
+      );
+      continue;
+    }
+
     if (field.isList) {
       if (field.isPrimitiveType || field.isEnum) {
         // Handle lists of primitives with matching elements
@@ -322,7 +331,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
                 "'value': json['$jsonFieldName'], "
                 "'_value': json['_$jsonFieldName'],"
                 '}),'
-            : "    $fieldName: json['$jsonFieldName'] != null ? "
+            : "    $fieldName: (json['$jsonFieldName'] != null || json['_$jsonFieldName'] != null) ? "
                 '${field.dartType}.fromJson({'
                 "'value': json['$jsonFieldName'], "
                 "'_value': json['_$jsonFieldName'],"
