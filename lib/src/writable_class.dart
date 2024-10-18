@@ -112,6 +112,7 @@ class Field {
         'text',
         'contained',
         'extension',
+        'extension_',
         'modifierextension',
       ].contains(dartName.toLowerCase());
     } else if (writableClass.isResource) {
@@ -130,6 +131,7 @@ class Field {
       return <String>[
         'id',
         'extension',
+        'extension_',
         'modifierextension',
       ].contains(dartName.toLowerCase());
     } else if (writableClass.isDataType || writableClass.isElement) {
@@ -137,12 +139,14 @@ class Field {
       return <String>[
         'id',
         'extension',
+        'extension_',
       ].contains(dartName.toLowerCase());
     } else if (writableClass.isQuantity) {
       // Super fields for Quantity
       return <String>[
         'id',
         'extension',
+        'extension_',
         'value',
         'valueelement',
         'comparator',

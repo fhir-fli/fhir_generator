@@ -167,6 +167,9 @@ String _buildEnumStringWithComments(
   bool needsElementOnly,
 ) {
   final buffer = StringBuffer()
+    ..writeln(
+      '// ignore_for_file: constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
+    )
     ..writeln("import 'package:fhir_r4/fhir_r4.dart';");
 
   if (valueSet.containsKey('description')) {
@@ -203,32 +206,43 @@ String _buildEnumStringWithComments(
   }
 
   if (needsElementOnly) {
-    buffer.writeln("  elementOnly('', null),");
+    buffer
+      ..writeln(
+        '  /// For instances where an Element is present but not value\n',
+      )
+      ..writeln("  elementOnly(''),");
   }
 
   buffer
     ..writeln(';\n')
-    ..writeln('  final String fhirCode;')
-    ..writeln('  final Element? element;\n')
     ..writeln('  const $enumName(this.fhirCode, [this.element]);\n')
+    ..writeln('  /// The String value of this enum')
+    ..writeln('  final String fhirCode;')
+    ..writeln('  /// The Element value of this enum')
+    ..writeln('  final Element? element;\n')
+    ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  Map<String, dynamic> toJson() => {')
     ..writeln("    'value': fhirCode.isEmpty ? null : fhirCode,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
-    ..writeln('  static $enumName fromJson(Map<String, dynamic> json) {')
-    ..writeln("    final String? value = json['value'] as String?;")
-    ..writeln('    final Map<String, dynamic>? elementJson =')
+    ..writeln(
+      '  /// Converts a list of JSON values to a list of [$enumName] instances.',
+    )
+    ..writeln('  static $enumName fromJson(Map<String, dynamic> json,) {')
+    ..writeln("    final value = json['value'] as String?;")
+    ..writeln('    final elementJson =')
     ..writeln("        json['_value'] as Map<String, dynamic>?;")
-    ..writeln('    final Element? element = elementJson != null')
+    ..writeln('    final element = elementJson != null')
     ..writeln('        ? Element.fromJson(elementJson)')
     ..writeln('        : null;')
     ..writeln('    if (value == null && element != null) {')
-    ..writeln('      return $enumName.elementOnly.withElement(element);')
+    ..writeln('      return $enumName.elementOnly.withElement(element,);')
     ..writeln('    }')
     ..writeln('    return $enumName.values.firstWhere(')
     ..writeln('      (e) => e.fhirCode == value,')
     ..writeln('    );')
     ..writeln('  }\n')
+    ..writeln('  /// Returns the enum value with an element')
     ..writeln('  $enumName withElement(Element? newElement) {')
     ..writeln('    return $enumName.fromJson({')
     ..writeln("      'value': fhirCode,")
@@ -241,7 +255,8 @@ String _buildEnumStringWithComments(
 }
 
 String _toValidEnumValue(String value) {
-  // Handle specific symbols by replacing them with the corresponding abbreviations
+  // Handle specific symbols by replacing them with the corresponding
+  // abbreviations
   switch (value) {
     case '=':
       return 'eq';

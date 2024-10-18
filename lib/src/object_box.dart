@@ -223,7 +223,7 @@ void _generateFromJson(
   WritableClass writableClass,
 ) {
   buffer
-    ..writeln('\n  factory $className.fromJson(Map<String, dynamic> json) =>')
+    ..writeln('\n  factory $className.fromJson(Map<String, dynamic> json,) =>')
     ..writeln('    $className(');
 
   // Loop through fields to map JSON values to class fields
@@ -884,12 +884,12 @@ class ObjectBoxElement {
     this.extension_.addAll(extension_ ?? []);
   }
 
-  factory ObjectBoxElement.fromJson(Map<String, dynamic> json) {
+  factory ObjectBoxElement.fromJson(Map<String, dynamic> json,) {
     return ObjectBoxElement(
       id: json['id'] as String?,
       extension_: (json['extension_'] as List)
           .map(
-            (e) => ObjectBoxFhirExtension.fromJson(e as Map<String, dynamic>),
+            (e) => ObjectBoxFhirExtension.fromJson(e as Map<String, dynamic>,),
           )
           .toList(),
     );
@@ -949,7 +949,7 @@ class ObjectBoxResource {
 
   /// Acts like a constructor, returns an [ObjectBoxResource], accepts a
   /// [Map<String, Dynamic>] as an argument
-  static ObjectBoxResource fromJson(Map<String, dynamic> json) {
+  static ObjectBoxResource fromJson(Map<String, dynamic> json,) {
     final dynamic resourceType = json['resourceType'];
     switch (resourceType) {''');
   // Parse the schema and get the resource types
@@ -1009,9 +1009,13 @@ void simpleObjectBox() {
       // Generate the class and extension for the resource
       ..writeln(objectBoxResourceClass(className));
 
+    final classesNotToOverwrite = ['codesystem'];
+
     // Write the resource to its respective file
-    File('${resourcesDirectory.path}/object_box_${className.toLowerCase()}.dart')
-        .writeAsStringSync(resourceBuffer.toString());
+    if (!classesNotToOverwrite.contains(className.toLowerCase())) {
+      File('${resourcesDirectory.path}/object_box_${className.toLowerCase()}.dart')
+          .writeAsStringSync(resourceBuffer.toString());
+    }
 
     // Add the export statement for this resource in the `resources.dart` file
     resourcesExportBuffer
@@ -1032,7 +1036,7 @@ import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
 import 'package:fhir_r4/fhir_r4.dart' as fhir;
 import 'package:objectbox/objectbox.dart';
 
-/// ObjectBox entity for storing FHIR $className resources.
+/// ObjectBox entity for storing FHIR \n/// $className resources.
 @Entity()
 class ObjectBox$className extends fhir_ant.ObjectBoxResource {
   /// Default constructor for ObjectBox$className.
@@ -1043,7 +1047,7 @@ class ObjectBox$className extends fhir_ant.ObjectBoxResource {
   }) : super(id: id, lastUpdated: lastUpdated, resource: resource);
 
   /// Factory to create an ObjectBox$className from JSON.
-  factory ObjectBox$className.fromJson(Map<String, dynamic> json) {
+  factory ObjectBox$className.fromJson(Map<String, dynamic> json,) {
     return fhir_ant.ObjectBoxResource.fromJson(json, (resource) {
       return ObjectBox$className(
         id: resource.id,
@@ -1075,13 +1079,13 @@ class ObjectBox$className extends fhir_ant.ObjectBoxResource {
   // ignore: overridden_fields
   final String resource;
 
-  /// Convert the ObjectBox$className into a FHIR $className.
+  /// Convert the ObjectBox$className into a \n/// FHIR $className.
   fhir.$className toFhir$className() => toFhirResource<fhir.$className>();
 }
 
-/// Extension to convert FHIR $className resources to ObjectBox$className.
+/// Extension to convert FHIR $className resources to \n/// ObjectBox$className.
 extension ObjectBox${className}Fhir on fhir.$className {
-  /// Convert a FHIR $className to an ObjectBox$className.
+  /// Convert a FHIR $className to an \n/// ObjectBox$className.
   ObjectBox$className toObjectBoxResource() {
     final updated$className = fhir_ant.ObjectBoxResource.ensureResourceFields(this);
     return ObjectBox$className(
@@ -1109,7 +1113,7 @@ class ObjectBoxResource {
   });
 
   /// Internal method to handle common JSON parsing logic.
-  factory ObjectBoxResource.fromJsonInternal(Map<String, dynamic> json) {
+  factory ObjectBoxResource.fromJsonInternal(Map<String, dynamic> json,) {
     final id = ensureId(json);
     final meta = ensureMeta(json);
     return ObjectBoxResource(
