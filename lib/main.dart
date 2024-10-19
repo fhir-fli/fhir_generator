@@ -18,9 +18,9 @@ const String objectBoxDirectory = '$fhirAntDirectory/lib';
 /// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
 
 Future<void> main() async {
-  await processSnomedGps();
+  // await processSnomedGps();
   print('Snomed GPS processed');
-  await processLoincData();
+  // await processLoincData();
   print('Loinc processed');
   final generator = Generator();
   await extract();
