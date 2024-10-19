@@ -9,6 +9,7 @@ StringBuffer generateClassBuffer(
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+    ..writeln("import 'package:objectbox/objectbox.dart';")
     ..writeln("import 'package:yaml/yaml.dart';"); // Import helper
 
   for (final writableClass in classes.values) {
@@ -33,12 +34,13 @@ void _writeClassHeader(
   final writableName = writableClass.dartName;
 
   final formattedComment = formatComment(writableClass.comment);
-  buffer.writeln('/// [$writableName]\n$formattedComment');
-  // ..writeln('@Collection()');
-  // buffer.writeln('@JsonCodable()');
-  // buffer.writeln('@Data()');
-  // buffer.writeln('@JsonSerializable()');
-  // buffer.writeln('@Entity()');
+  buffer
+    ..writeln('/// [$writableName]\n$formattedComment')
+    // ..writeln('@Collection()');
+    // buffer.writeln('@JsonCodable()');
+    // buffer.writeln('@Data()');
+    // buffer.writeln('@JsonSerializable()');
+    ..writeln('@Entity()');
 
   final extendsClause = writableClass.extendsClause;
   buffer.writeln('class $writableName $extendsClause {');
@@ -53,6 +55,13 @@ void _writeFields(
   StringBuffer fhirFieldMapBuffer,
 ) {
   final writableName = writableClass.dartName;
+
+  buffer
+    ..writeln('/// Auto-incrementing ID for ObjectBox.')
+    ..writeln('  @Id(assignable: true)')
+    ..writeln('  @override')
+    ..writeln('  // ignore: overridden_fields')
+    ..writeln('  int dbId;\n');
 
   // Close constructor
   if (writableClass.isResource) {
@@ -114,7 +123,8 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('/// Primary constructor for ')
     ..writeln('/// [$writableName]')
-    ..writeln('\n  $writableName({');
+    ..writeln('\n  $writableName({')
+    ..writeln('    this.dbId = 0,');
   for (final field in writableClass.fields) {
     if (field.fhirName != writableName) {
       buffer.writeln('    ${field.isRequired ? 'required ' : ''}'

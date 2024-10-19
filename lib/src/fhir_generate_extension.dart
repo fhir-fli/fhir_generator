@@ -151,6 +151,7 @@ extension FhirGenerate on String {
         'fhiruuid',
         'xhtml',
         'fhirxhtml',
+        'http://hl7.org/fhirpath/system.string',
       ].contains(toLowerCase());
 
   bool get isDataType {

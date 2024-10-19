@@ -168,9 +168,10 @@ String _buildEnumStringWithComments(
 ) {
   final buffer = StringBuffer()
     ..writeln(
-      '// ignore_for_file: constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
+      '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
     )
-    ..writeln("import 'package:fhir_r4/fhir_r4.dart';");
+    ..writeln("import 'package:fhir_r4/fhir_r4.dart';")
+    ..writeln("import 'package:objectbox/objectbox.dart';\n");
 
   if (valueSet.containsKey('description')) {
     final description = _sanitizeComment(
@@ -179,56 +180,76 @@ String _buildEnumStringWithComments(
     buffer.writeln('/// $description');
   }
 
-  buffer.writeln('enum $enumName {');
+  buffer
+    ..writeln('@Entity()')
+    ..writeln('class $enumName {')
+    ..writeln('  // Private constructor for internal use (like enum)')
+    ..writeln('  $enumName._(this.fhirCode, {this.element});\n')
+    ..writeln('  /// Auto-incrementing ID for ObjectBox.')
+    ..writeln('  @Id(assignable: true)')
+    ..writeln('  int dbId = 0;\n')
+    ..writeln(' /// The String value of this enum (FHIR code)')
+    ..writeln('  final String fhirCode;\n')
+    ..writeln('  /// The Element value of this enum')
+    ..writeln('  final Element? element;\n')
+    ..writeln('  /// $enumName values');
 
-  final addedEnumValues = <String>{};
+  final addedEnumValues = <EnumValue>[];
 
   for (final value in enumValuesWithComments) {
     final code = value['code']!;
     final display = value['display']!;
     final definition = value['definition']!;
-
-    var validEnumValue = _toValidEnumValue(code);
-
-    // Ensure uniqueness by checking if the value already exists
-    var duplicateCounter = 1;
-    while (addedEnumValues.contains(validEnumValue)) {
-      validEnumValue = '${_toValidEnumValue(code)}_${duplicateCounter++}';
+    final validEnumValue = _toValidEnumValue(code);
+    final index = addedEnumValues.indexWhere(
+      (e) => e.value == validEnumValue,
+    );
+    if (index == -1) {
+      addedEnumValues.add(
+        EnumValue(
+          code: code,
+          display: display,
+          definition: definition,
+          value: validEnumValue,
+        ),
+      );
     }
-
-    // Add the valid enum value to the set of added values
-    addedEnumValues.add(validEnumValue);
-
-    buffer
-      ..writeln('  /// Display: $display')
-      ..writeln('  /// Definition: $definition')
-      ..writeln("  $validEnumValue('$code'),");
   }
-
-  if (needsElementOnly) {
+  for (final value in addedEnumValues) {
     buffer
-      ..writeln(
-        '  /// For instances where an Element is present but not value\n',
-      )
-      ..writeln("  elementOnly(''),");
+      ..writeln('    /// ${value.value}')
+      ..writeln('    /// $value.display')
+      ..writeln('    /// $value.definition')
+      ..writeln('  static final $enumName ${value.value} = $enumName._(')
+      ..writeln("    '${value.code}',")
+      ..writeln('  );');
   }
 
   buffer
-    ..writeln(';\n')
-    ..writeln('  const $enumName(this.fhirCode, [this.element]);\n')
-    ..writeln('  /// The String value of this enum')
-    ..writeln('  final String fhirCode;')
-    ..writeln('  /// The Element value of this enum')
-    ..writeln('  final Element? element;\n')
+    ..writeln(
+      '  /// For instances where an Element is present but not value\n',
+    )
+    ..writeln("  static final $enumName elementOnly = $enumName._('');\n")
+    ..writeln('  /// List of all enum-like values')
+    ..writeln('  static final List<$enumName> values = [');
+
+  for (final value in addedEnumValues) {
+    buffer.writeln('    ${value.value},');
+  }
+
+  buffer
+    ..writeln('];\n')
+    ..writeln('  /// Returns the enum value with an element attached')
+    ..writeln('  $enumName withElement(Element? newElement) {')
+    ..writeln('    return $enumName._(fhirCode, element: newElement);')
+    ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  Map<String, dynamic> toJson() => {')
     ..writeln("    'value': fhirCode.isEmpty ? null : fhirCode,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
-    ..writeln(
-      '  /// Converts a list of JSON values to a list of [$enumName] instances.',
-    )
-    ..writeln('  static $enumName fromJson(Map<String, dynamic> json,) {')
+    ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
+    ..writeln('  static $enumName fromJson(Map<String, dynamic> json) {')
     ..writeln("    final value = json['value'] as String?;")
     ..writeln('    final elementJson =')
     ..writeln("        json['_value'] as Map<String, dynamic>?;")
@@ -236,19 +257,15 @@ String _buildEnumStringWithComments(
     ..writeln('        ? Element.fromJson(elementJson)')
     ..writeln('        : null;')
     ..writeln('    if (value == null && element != null) {')
-    ..writeln('      return $enumName.elementOnly.withElement(element,);')
+    ..writeln('      return $enumName.elementOnly.withElement(element);')
     ..writeln('    }')
     ..writeln('    return $enumName.values.firstWhere(')
     ..writeln('      (e) => e.fhirCode == value,')
     ..writeln('    );')
     ..writeln('  }\n')
-    ..writeln('  /// Returns the enum value with an element')
-    ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln('    return $enumName.fromJson({')
-    ..writeln("      'value': fhirCode,")
-    ..writeln("      '_value': newElement?.toJson(),")
-    ..writeln('    });')
-    ..writeln('  }')
+    ..writeln('  /// String representation (for debugging purposes)')
+    ..writeln('  @override')
+    ..writeln("  String toString() => '$enumName.\$fhirCode';")
     ..writeln('}\n');
 
   return buffer.toString();
@@ -276,15 +293,28 @@ String _toValidEnumValue(String value) {
 
   // Process general cases: replace special characters with underscores
   var modifiedValue = value
-      .replaceAll('-', '_')
       .replaceAll(' ', '_')
       .replaceAll('/', '_')
       .replaceAll('.', '_')
-      .replaceAll('+', '_')
       .replaceAll(':', '_');
 
+  if (modifiedValue == '-') {
+    modifiedValue = 'minus';
+  } else if (modifiedValue == '+') {
+    modifiedValue = 'plus';
+  } else {
+    modifiedValue = modifiedValue.replaceAll('-', '_').replaceAll('+', '_');
+  }
+
+  final requiresUnderscore = <String>[
+    'element',
+    'Element',
+    'List',
+    'int',
+  ];
+
   // Append an underscore to avoid reserved words like `element`
-  if (modifiedValue == 'element' || modifiedValue == 'Element') {
+  if (requiresUnderscore.contains(modifiedValue)) {
     modifiedValue = '${modifiedValue}_';
   }
 

@@ -162,3 +162,17 @@ class Field {
     return false;
   }
 }
+
+class EnumValue {
+  EnumValue({
+    required this.code,
+    required this.value,
+    required this.display,
+    required this.definition,
+  });
+
+  final String code;
+  final String value;
+  final String display;
+  final String definition;
+}
