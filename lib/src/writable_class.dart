@@ -64,7 +64,7 @@ class WritableClass {
                       : isResource
                           ? 'extends Resource'
                           : isElement
-                              ? 'extends Element'
+                              ? 'extends SimpleElement'
                               : '';
 }
 

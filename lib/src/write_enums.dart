@@ -183,15 +183,19 @@ String _buildEnumStringWithComments(
   }
 
   buffer
-    ..writeln('@embedded')
+    ..writeln('@collection')
     ..writeln('class $enumName {')
-    ..writeln('  // Private constructor for internal use (like enum)')
-    ..writeln('  $enumName._(this.fhirCode, {this.element});\n')
+    ..writeln('  /// Constructor for internal use (like enum)')
+    ..writeln('  $enumName({this.fhirCode, this.element})')
+    ..writeln(' : assert(fhirCode != null || element != null,')
+    ..writeln("     'Either fhirCode or element should be provided',);")
     // ..writeln('  /// Auto-incrementing ID for ObjectBox.')
     // ..writeln('  @Id(assignable: true)')
     // ..writeln('  int dbId = 0;\n')
+    ..writeln('/// The ID of the object in the database.')
+    ..writeln('  Id dbId = Isar.autoIncrement;')
     ..writeln(' /// The String value of this enum (FHIR code)')
-    ..writeln('  final String fhirCode;\n')
+    ..writeln('  final String? fhirCode;\n')
     ..writeln('  /// The Element value of this enum')
     ..writeln('  final Element? element;\n')
     ..writeln('  /// $enumName values');
@@ -222,8 +226,8 @@ String _buildEnumStringWithComments(
       ..writeln('    /// ${value.value}')
       ..writeln('    /// $value.display')
       ..writeln('    /// $value.definition')
-      ..writeln('  static final $enumName ${value.value} = $enumName._(')
-      ..writeln("    '${value.code}',")
+      ..writeln('  static final $enumName ${value.value} = $enumName(')
+      ..writeln("    fhirCode: '${value.code}',")
       ..writeln('  );');
   }
 
@@ -231,7 +235,7 @@ String _buildEnumStringWithComments(
     ..writeln(
       '  /// For instances where an Element is present but not value\n',
     )
-    ..writeln("  static final $enumName elementOnly = $enumName._('');\n")
+    ..writeln('  static final $enumName elementOnly = $enumName();\n')
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static final List<$enumName> values = [');
 
@@ -243,11 +247,13 @@ String _buildEnumStringWithComments(
     ..writeln('];\n')
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln('    return $enumName._(fhirCode, element: newElement);')
+    ..writeln(
+      '    return $enumName(fhirCode: fhirCode, element: newElement,);',
+    )
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  Map<String, dynamic> toJson() => {')
-    ..writeln("    'value': fhirCode.isEmpty ? null : fhirCode,")
+    ..writeln("    if(fhirCode != null) 'value': fhirCode,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')

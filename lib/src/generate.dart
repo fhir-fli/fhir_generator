@@ -91,7 +91,7 @@ void _generateFromSd(
   if (isar) {
     generateIsarClasses(classes);
   }
-  final buffer = generateClassBuffer(classes, fhirFieldMapBuffer);
+  final buffer = generateClassBuffer(classes, fhirFieldMapBuffer, generator);
 
   writeToFile(buffer, className, generator);
 }

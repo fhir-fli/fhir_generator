@@ -5,13 +5,22 @@ import 'package:fhir_generator/fhir_generator.dart';
 StringBuffer generateClassBuffer(
   Map<String, WritableClass> classes,
   StringBuffer fhirFieldMapBuffer,
+  Generator generator,
 ) {
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
     ..writeln("import 'package:isar/isar.dart';")
     // ..writeln("import 'package:objectbox/objectbox.dart';")
-    ..writeln("import 'package:yaml/yaml.dart';"); // Import helper
+    ..writeln("import 'package:yaml/yaml.dart';\n"); // Import helper
+
+  final fileName = classes.keys.first
+      .fileNameFromClassName(generator.nameMap)
+      ?.properFileName;
+
+  if (fileName != null) {
+    buffer.writeln("part '$fileName.g.dart';\n");
+  }
 
   for (final writableClass in classes.values) {
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer);
@@ -43,9 +52,11 @@ void _writeClassHeader(
       // ..writeln('@Entity()')
       ;
 
-  if (writableClass.isResource) {
-    buffer.writeln('@collection');
-  }
+  // if (writableClass.isResource) {
+  buffer.writeln('@collection');
+  // } else {
+  //   buffer.writeln('@embedded');
+  // }
 
   final extendsClause = writableClass.extendsClause;
   buffer.writeln('class $writableName $extendsClause {');
@@ -61,6 +72,7 @@ void _writeFields(
 ) {
   final writableName = writableClass.dartName;
 
+  // if (writableClass.isResource) {
   buffer
     ..writeln('  /// The ID of the object in the database.')
     ..writeln('Id dbId = Isar.autoIncrement;\n');
@@ -69,7 +81,7 @@ void _writeFields(
   //   ..writeln('  @override')
   //   ..writeln('  // ignore: overridden_fields')
   //   ..writeln('  int dbId;\n');
-
+  // }
   // Close constructor
   if (writableClass.isResource) {
     buffer

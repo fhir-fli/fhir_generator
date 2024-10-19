@@ -187,16 +187,21 @@ extension FhirGenerate on String {
       'signature',
       'triggerdefinition',
       'usagecontext',
-    ].contains(toLowerCase());
-  }
-
-  bool get isQuantity {
-    return <String>[
       'age',
       'count',
       'distance',
       'duration',
       'fhirduration',
+    ].contains(toLowerCase());
+  }
+
+  bool get isQuantity {
+    return <String>[
+      //     'age',
+      //     'count',
+      //     'distance',
+      //     'duration',
+      //     'fhirduration',
     ].contains(toLowerCase());
   }
 
