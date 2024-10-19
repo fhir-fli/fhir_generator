@@ -167,11 +167,12 @@ String _buildEnumStringWithComments(
   bool needsElementOnly,
 ) {
   final buffer = StringBuffer()
-    ..writeln(
-      '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
-    )
-    ..writeln("import 'package:fhir_r4/fhir_r4.dart';")
-    ..writeln("import 'package:objectbox/objectbox.dart';\n");
+        ..writeln(
+          '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
+        )
+        ..writeln("import 'package:fhir_r4/fhir_r4.dart';")
+      // ..writeln("import 'package:objectbox/objectbox.dart';\n")
+      ;
 
   if (valueSet.containsKey('description')) {
     final description = _sanitizeComment(
@@ -181,13 +182,13 @@ String _buildEnumStringWithComments(
   }
 
   buffer
-    ..writeln('@Entity()')
+    // ..writeln('@Entity()')
     ..writeln('class $enumName {')
     ..writeln('  // Private constructor for internal use (like enum)')
     ..writeln('  $enumName._(this.fhirCode, {this.element});\n')
-    ..writeln('  /// Auto-incrementing ID for ObjectBox.')
-    ..writeln('  @Id(assignable: true)')
-    ..writeln('  int dbId = 0;\n')
+    // ..writeln('  /// Auto-incrementing ID for ObjectBox.')
+    // ..writeln('  @Id(assignable: true)')
+    // ..writeln('  int dbId = 0;\n')
     ..writeln(' /// The String value of this enum (FHIR code)')
     ..writeln('  final String fhirCode;\n')
     ..writeln('  /// The Element value of this enum')
