@@ -6,7 +6,6 @@ import 'package:fhir_generator/terminologies/snomed.dart';
 
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
-const bool objectBox = false;
 const bool isar = false;
 const String writeDirectory = '../fhir_r4';
 const String fhirAntDirectory = '../fhir_ant';
@@ -27,9 +26,7 @@ Future<void> main() async {
   print('FHIR extracted');
   moveTerminologies();
   print('Terminologies moved');
-  if (objectBox) {
-    prepareObjectBox();
-  }
+
   if (isar) {
     prepareIsar();
   }
@@ -54,9 +51,6 @@ Future<void> main() async {
   print('Resource utils generated');
   parseSearchParameters();
   print('Search parameters parsed');
-  if (objectBox) {
-    exportObjectBoxFiles();
-  }
   simpleObjectBox();
   if (isar) {
     exportIsarFiles();

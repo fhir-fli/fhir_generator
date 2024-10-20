@@ -85,9 +85,6 @@ void _generateFromSd(
     return;
   }
   final classes = _buildWritableClasses(sd, className, generator);
-  if (objectBox) {
-    generateObjectBoxClasses(classes);
-  }
   if (isar) {
     generateIsarClasses(classes);
   }
