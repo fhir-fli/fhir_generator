@@ -10,7 +10,7 @@ const bool objectBox = false;
 const bool isar = false;
 const String writeDirectory = '../fhir_r4';
 const String fhirAntDirectory = '../fhir_ant';
-const String objectBoxDirectory = '$fhirAntDirectory/lib';
+const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
 
 /// Snomed GPS: https://www.snomed.org/gps
 /// Snomed CT US: https://uts.nlm.nih.gov/uts/

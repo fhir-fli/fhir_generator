@@ -984,7 +984,16 @@ extension ResourceToObjectBox on fhir.Resource {
 
 void simpleObjectBox() {
   // Buffer for the base ObjectBoxResource class
-  final objectBoxResourceBuffer = StringBuffer()..writeln(objectBoxResource);
+  final objectBoxResourceBuffer = StringBuffer()
+    ..writeln(objectBoxResource)
+    ..writeln(
+      '/// Extension methods for converting FHIR resources to '
+      'ObjectBox resources.',
+    )
+    ..writeln('extension ObjectBoxResourceFhir on fhir.Resource {')
+    ..writeln('  /// Retrieve the correct Box for the given [resourceType].')
+    ..writeln('  T? toObjectBoxResource<T extends ObjectBoxResource>() {')
+    ..writeln('    final resourceMap = {');
 
   // Read and parse the FHIR schema JSON
   final jsonSchema = jsonDecode(File(fhirSchemaPath).readAsStringSync()) as Map;
@@ -1003,6 +1012,9 @@ void simpleObjectBox() {
 
   // Generate a file for each resource
   for (final key in resources.keys) {
+    objectBoxResourceBuffer.writeln(
+      "'${key.toLowerCase()}': () => ObjectBox${key.resourceTypesToDart}.fromJson(toJson()),",
+    );
     final className = key.resourceTypesToDart;
     final resourceBuffer = StringBuffer()
 
@@ -1025,6 +1037,18 @@ void simpleObjectBox() {
   // Write the `resources.dart` file to export all resource files
   File('${resourcesDirectory.path}/resources.dart')
       .writeAsStringSync(resourcesExportBuffer.toString());
+
+  objectBoxResourceBuffer
+    ..writeln('    };')
+    ..writeln(
+      '    final resource = resourceMap[resourceTypeString.toLowerCase()]?.call();',
+    )
+    ..writeln('    if (resource != null) {')
+    ..writeln('      return resource as T;')
+    ..writeln('    }')
+    ..writeln('    return null;')
+    ..writeln('  }')
+    ..writeln('}');
 
   // Write the base ObjectBoxResource class to `object_box_resource.dart`
   File('$objectBoxDirectory/object_box/object_box_resource.dart')
@@ -1065,6 +1089,7 @@ class ObjectBox$className extends fhir_ant.ObjectBoxResource {
 
   /// FHIR resource ID.
   @override
+  @Index()
   // ignore: overridden_fields
   final String id;
 
@@ -1099,6 +1124,7 @@ extension ObjectBox${className}Fhir on fhir.$className {
 
 const String objectBoxResource = '''
 import 'dart:convert';
+import 'package:fhir_ant/fhir_ant.dart';
 import 'package:fhir_r4/fhir_r4.dart' as fhir;
 import 'package:objectbox/objectbox.dart';
 
@@ -1174,6 +1200,7 @@ class ObjectBoxResource {
   int? dbId;
 
   /// FHIR resource ID.
+  @Index()
   final String id;
 
   /// Date the resource was last updated.
