@@ -5,21 +5,6 @@ import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-void moveTerminologies() {
-  for (final file in [
-    'conceptmaps.json',
-    'dataelements.json',
-    'extension-definitions.json',
-    'profiles-others.json',
-    'profiles-resources.json',
-    'profiles-types.json',
-    'search-parameters.json',
-    // 'valuesets.json',
-  ]) {
-    File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
-  }
-}
-
 void simpleObjectBox() {
   // Buffer for the base ObjectBoxResource class
   final objectBoxResourceBuffer = StringBuffer()
@@ -33,23 +18,7 @@ extension ObjectBoxFhirExtension on fhir.Resource {
 
 /// Extension methods for converting FHIR resources to ObjectBox resources.
 extension ObjectBoxFhirMap on Map<String, dynamic> {
-  /// Helper to ensure an ID exists or generate one if missing.
-  void ensureId() {
-    this['id'] ??= fhir.generateNewUuidString();
-  }
-
-  /// Helper to ensure meta fields are set with `lastUpdated` and `versionId`.
-  void ensureMeta() {
-    final meta = this['meta'] as Map<String, dynamic>? ?? {};
-    if (meta['lastUpdated'] == null) {
-      final now = DateTime.now();
-      meta['lastUpdated'] = now.toIso8601String();
-      meta['versionId'] = now.toVersionId();
-    }
-    this['meta'] = meta;
-  }
-
-  /// Retrieve the correct Box for the given [Map<String, dynamic>].
+   /// Retrieve the correct Box for the given [Map<String, dynamic>].
   T? toObjectBoxResource<T extends ObjectBoxResource>() {
     final resourceMap = {''');
 
@@ -60,7 +29,7 @@ extension ObjectBoxFhirMap on Map<String, dynamic> {
 
   // Create the resources directory
   final resourcesDirectory =
-      Directory('$objectBoxDirectory/object_box/resources');
+      Directory('$objectBoxDirectory/objectbox/resources');
   if (!resourcesDirectory.existsSync()) {
     resourcesDirectory.createSync(recursive: true);
   }
@@ -82,13 +51,13 @@ extension ObjectBoxFhirMap on Map<String, dynamic> {
 
     // Write the resource to its respective file
     if (!classesNotToOverwrite.contains(className.toLowerCase())) {
-      File('${resourcesDirectory.path}/object_box_${className.toLowerCase()}.dart')
+      File('${resourcesDirectory.path}/objectbox_${className.toLowerCase()}.dart')
           .writeAsStringSync(resourceBuffer.toString());
     }
 
     // Add the export statement for this resource in the `resources.dart` file
     resourcesExportBuffer
-        .writeln("export 'object_box_${className.toLowerCase()}.dart';");
+        .writeln("export 'objectbox_${className.toLowerCase()}.dart';");
   }
 
   // Write the `resources.dart` file to export all resource files
@@ -106,8 +75,8 @@ extension ObjectBoxFhirMap on Map<String, dynamic> {
     ..writeln('  }')
     ..writeln('}');
 
-  // Write the base ObjectBoxResource class to `object_box_resource.dart`
-  File('$objectBoxDirectory/object_box/object_box_resource.dart')
+  // Write the base ObjectBoxResource class to `objectbox_resource.dart`
+  File('$objectBoxDirectory/objectbox/objectbox_resource.dart')
       .writeAsStringSync(objectBoxResourceBuffer.toString());
 }
 
@@ -184,11 +153,15 @@ extension ObjectBox${className}Fhir on fhir.$className {
   /// Convert a FHIR $className to an 
   /// ObjectBox$className.
   ObjectBox$className toObjectBoxResource() {
-    final updated$className = fhir_ant.ObjectBoxResource.ensureResourceFields(this);
+    final json = toJson()
+      ..ensureId()
+      ..ensureMeta();
     return ObjectBox$className(
-      id: updated$className.id!.value!,
-      lastUpdated: updated$className.meta!.lastUpdated!.value!,
-      resource: updated$className.toJsonString(),
+      id: json['id']! as String,
+      lastUpdated: DateTime.parse(
+        (json['meta']! as Map<String, dynamic>)['lastUpdated']! as String,
+      ),
+      resource: jsonEncode(json),
     );
   }
 }

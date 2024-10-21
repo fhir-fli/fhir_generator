@@ -4,12 +4,15 @@ import 'package:fhir_generator/fhir_generator.dart';
 import 'package:fhir_generator/terminologies/loinc.dart';
 import 'package:fhir_generator/terminologies/snomed.dart';
 
+import 'package:fhir_generator/src/drift.dart';
+
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
-const bool isar = false;
 const String writeDirectory = '../fhir_r4';
 const String fhirAntDirectory = '../fhir_ant';
 const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
+const String isarDirectory = '$fhirAntDirectory/lib/data';
+const String driftDirectory = '$fhirAntDirectory/lib/data';
 
 /// Snomed GPS: https://www.snomed.org/gps
 /// Snomed CT US: https://uts.nlm.nih.gov/uts/
@@ -27,10 +30,6 @@ Future<void> main() async {
   moveTerminologies();
   print('Terminologies moved');
 
-  if (isar) {
-    prepareIsar();
-  }
-  print('Prepared');
   generator
     ..addCodesAndVs(
       codesAndValueSets(
@@ -52,9 +51,11 @@ Future<void> main() async {
   parseSearchParameters();
   print('Search parameters parsed');
   simpleObjectBox();
-  if (isar) {
-    exportIsarFiles();
-  }
+  print('ObjectBox generated');
+  simpleIsar();
+  print('Isar generated');
+  simpleDrift();
+  print('Drift generated');
   print('Files exported');
   deleteDirectories();
   print('Directories deleted');

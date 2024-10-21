@@ -85,9 +85,7 @@ void _generateFromSd(
     return;
   }
   final classes = _buildWritableClasses(sd, className, generator);
-  if (isar) {
-    generateIsarClasses(classes);
-  }
+
   final buffer = generateClassBuffer(classes, fhirFieldMapBuffer);
 
   writeToFile(buffer, className, generator);

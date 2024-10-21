@@ -1,245 +1,228 @@
-// ignore_for_file: avoid_print, lines_longer_than_80_chars
+// ignore_for_file: avoid_print, lines_longer_than_80_chars, missing_whitespace_between_adjacent_strings
 
+import 'dart:convert';
 import 'dart:io';
-import 'package:fhir_generator/src/consts.dart';
-import 'package:fhir_generator/src/fhir_generate_extension.dart';
-import 'package:fhir_generator/src/writable_class.dart';
 
-void prepareIsar() {
-  final isarDir = Directory('$fhirDirectory/isar');
-  if (!isarDir.existsSync()) {
-    isarDir.createSync();
-  } else {
-    isarDir
-      ..deleteSync(recursive: true)
-      ..createSync();
-  }
-  final dataTypes = Directory('$fhirDirectory/isar/data_types');
-  if (!dataTypes.existsSync()) {
-    dataTypes.createSync();
-  }
+import 'package:fhir_generator/fhir_generator.dart';
 
-  final resourceTypes = Directory('$fhirDirectory/isar/resource_types');
-  if (!resourceTypes.existsSync()) {
-    resourceTypes.createSync();
-  }
-
-  // Base Resource class
-  File('$fhirDirectory/isar/resource.dart').writeAsStringSync("""
-import 'package:isar/isar.dart';
-
-part 'resource.g.dart';
-
-@collection
-  class IsarResource {
-  
-  final Id dbId = Isar.autoIncrement;
-}""");
-
-  // Base Element class
-  File('$fhirDirectory/isar/element.dart').writeAsStringSync('''
-import 'package:isar/isar.dart';
-import 'isar_base.dart';
-
-part 'element.g.dart';
-
-@collection
-class IsarElement {
-  IsarElement({
-    this.id,
-    this.extension_,
-  });
-
-  
-  final Id dbId = Isar.autoIncrement;
-  final String? id;
-  final IsarLinks<IsarFhirExtension>? extension_;
-}''');
+void simpleIsar() {
+  // Buffer for the base IsarResource class
+  final isarResourceBuffer = StringBuffer()
+    ..writeln(isarResource)
+    ..writeln('''
+/// Extension methods for converting FHIR resources to Isar resources.
+extension IsarFhirExtension on fhir.Resource {
+  /// Convert a FHIR resource to an IsarResource.
+  IsarResource? toIsarResource() => toJson().toIsarResource();
 }
 
-void exportIsarFiles() {
-  final exportFiles = <String>[];
-  final dataTypes = Directory('$fhirDirectory/isar/data_types');
-  final files = dataTypes.listSync();
-  for (final file in files) {
-    final fileName = file.path.split('/').last;
-    exportFiles.add("export 'data_types/$fileName';\n");
+/// Extension methods for converting FHIR resources to Isar resources.
+extension IsarFhirMap on Map<String, dynamic> {
+  /// Retrieve the correct Collection for the given [Map<String, dynamic>].
+  T? toIsarResource<T extends IsarResource>() {
+    final resourceMap = _isarResourceMap;
+    final resourceType = this['resourceType'] as String?;
+
+    final resource = resourceType != null
+        // ignore: avoid_dynamic_calls
+        ? resourceMap[resourceType.toLowerCase()]?.call(this)
+        : null;
+
+    if (resource != null) {
+      return resource as T;
+    }
+    return null;
   }
-  exportFiles.sort();
-  File('$fhirDirectory/isar/data_types.dart')
-      .writeAsStringSync(exportFiles.join());
-  exportFiles.clear();
-  final resourceTypes = Directory('$fhirDirectory/isar/resource_types');
-  final resourceFiles = resourceTypes.listSync();
-  for (final file in resourceFiles) {
-    final fileName = file.path.split('/').last;
-    exportFiles.add("export 'resource_types/$fileName';\n");
+
+  static final Map<String, Function> _isarResourceMap = {''');
+
+  // Read and parse the FHIR schema JSON
+  final jsonSchema = jsonDecode(File(fhirSchemaPath).readAsStringSync()) as Map;
+  final resources = (jsonSchema['discriminator']
+      as Map<String, dynamic>)['mapping'] as Map<String, dynamic>;
+
+  // Create the resources directory
+  final resourcesDirectory = Directory('$isarDirectory/isar/resources');
+  if (!resourcesDirectory.existsSync()) {
+    resourcesDirectory.createSync(recursive: true);
   }
-  exportFiles.sort();
-  File('$fhirDirectory/isar/resource_types.dart')
-      .writeAsStringSync(exportFiles.join());
-  File('$fhirDirectory/isar/isar_base.dart').writeAsStringSync("""
-export 'data_types.dart';
-export 'element.dart';
-export 'resource.dart';
-export 'resource_types.dart';
-""");
-}
 
-void generateIsarClasses(Map<String, WritableClass> classes) {
-  final exportFile = <String>{};
+  // Buffer for the `resources.dart` export file
+  final resourcesExportBuffer = StringBuffer();
 
-  classes.forEach((String className, WritableClass writableClass) {
-    final buffer = StringBuffer();
-
-    // Prefix class name with 'Isar'
-    final officialClassName = 'Isar${writableClass.className.fhirToDartTypes}';
-
-    // Prefix 'Isar' to classes that extend Resource
-    final extended = officialClassName.isResource ? 'extends IsarResource' : '';
-
-    // Write class header
-    buffer
-      ..writeln('@collection')
-      ..writeln('class $officialClassName $extended {')
-      ..writeln('\n  $officialClassName({');
-
-    // Loop through the fields and add them to the constructor
-    for (final field in writableClass.fields) {
-      final actualFieldName = field.dartName;
-      if (field.isRequired) {
-        buffer.writeln('    required this.$actualFieldName,');
-      } else {
-        buffer.writeln('    this.$actualFieldName,');
-      }
-      if ((field.isEnum || field.isPrimitiveType) &&
-          (actualFieldName != 'id')) {
-        buffer.writeln(
-          '    this.${actualFieldName.endsWith('_') ? actualFieldName.substring(0, actualFieldName.length - 1) : actualFieldName}Element,',
-        );
-      }
-    }
-
-    buffer
-      ..writeln('  });\n')
-      ..writeln('  final Id dbId = Isar.autoIncrement;');
-
-    // Loop through the fields and add them as class variables
-    for (final field in writableClass.fields) {
-      // Prefix 'Isar' to complex types and enum references
-
-      var isarType = field.isEnum
-          ? 'String'
-          : field.isPrimitiveType
-              ? field.isarType
-              : 'Isar${field.dartType}';
-      isarType = isarType == 'IsarEvidenceVariable'
-          ? 'IsarEvidenceModelCharacteristicVariable'
-          : isarType;
-
-      // Handle complex types (IsarLinks or IsarLists)
-      if (!field.isPrimitiveType && !field.isEnum) {
-        if (field.isList) {
-          buffer.writeln(
-            '  final IsarLinks<$isarType>${field.isRequired ? "" : "?"} ${field.dartName};',
-          );
-        } else {
-          buffer.writeln(
-            '  final IsarLink<$isarType>${field.isRequired ? "" : "?"} ${field.dartName};',
-          );
-        }
-      } else {
-        // Handle primitive types or enums
-        final fieldType = field.isList ? 'List<$isarType>' : isarType;
-        final actualFieldName = field.dartName;
-        buffer.writeln(
-          '  final $fieldType? $actualFieldName;',
-        );
-
-        final finalFieldName = actualFieldName.endsWith('_')
-            ? actualFieldName.substring(0, actualFieldName.length - 1)
-            : actualFieldName;
-
-        if (field.isList) {
-          buffer.writeln(
-            '  final IsarLinks<IsarElement>? ${finalFieldName}Element;',
-          );
-        } else {
-          buffer.writeln(
-            '  final IsarLink<IsarElement>? ${finalFieldName}Element;',
-          );
-        }
-      }
-    }
-
-    // Close class
-    buffer.writeln('}');
-
-    // Write to a separate file per class
-    final fileName = _writeToFile(buffer, 'Isar$className', 'isar');
-    if (fileName.isNotEmpty) {
-      exportFile.add("export '$fileName';\n");
-    }
-  });
-}
-
-String _writeToFile(
-  StringBuffer buffer,
-  String className,
-  String targetDirectory, {
-  Map<String, String>? nameMap,
-}) {
-  final writeFileName = nameMap != null
-      ? className.fileNameFromClassName(nameMap)
-      : className.toLowerCase();
-
-  if (writeFileName == null) {
-    print(
-      'Warning: Skipping file generation for class $className, '
-      'invalid file name.',
+  // Generate a file for each resource
+  for (final key in resources.keys) {
+    isarResourceBuffer.writeln(
+      "'${key.toLowerCase()}': fhir_ant.Isar${key.resourceTypesToDart}.fromJson,",
     );
-    return '';
-  }
 
-  final baseFilePath = writeFileName.properFileName.split('.').first;
-  final withoutIsarPath = baseFilePath.replaceFirst('isar', '');
+    final className = key.resourceTypesToDart;
+    final resourceBuffer = StringBuffer()
+      ..writeln(isarResourceClass(className));
 
-  final filePath =
-      withoutIsarPath.isResource || withoutIsarPath.isDomainResource
-          ? '$fhirDirectory/$targetDirectory/resource_types/$baseFilePath.dart'
-          : withoutIsarPath.isDataType ||
-                  withoutIsarPath.isQuantity ||
-                  withoutIsarPath.isBackboneType
-              ? '$fhirDirectory/$targetDirectory/data_types/$baseFilePath.dart'
-              : '$fhirDirectory/$targetDirectory/$baseFilePath.dart';
+    final classesNotToOverwrite = <String>[];
 
-  final fileToWrite = File(filePath);
-
-  var fileContent = '';
-
-  if (!fileToWrite.existsSync()) {
-    try {
-      fileToWrite.createSync();
-      fileContent += '// ignore_for_file: public_member_api_docs';
-      fileContent += '\n\n';
-      fileContent += "import 'package:fhir_r4/src/fhir/isar/isar_base.dart';";
-      fileContent += "import 'package:isar/isar.dart';\n\n";
-      fileContent +=
-          "part '${filePath.split('/').last.split('.').first}.g.dart';\n\n";
-    } catch (e) {
-      print('Error: Failed to create file for class $className. Error: $e');
-      return '';
+    // Write the resource to its respective file
+    if (!classesNotToOverwrite.contains(className.toLowerCase())) {
+      File('${resourcesDirectory.path}/isar_${className.toLowerCase()}.dart')
+          .writeAsStringSync(resourceBuffer.toString());
     }
-  } else {
-    fileContent = fileToWrite.readAsStringSync();
+
+    // Add the export statement for this resource in the `resources.dart` file
+    resourcesExportBuffer
+        .writeln("export 'isar_${className.toLowerCase()}.dart';");
   }
 
-  fileContent += buffer.toString();
+  // Write the `resources.dart` file to export all resource files
+  File('${resourcesDirectory.path}/resources.dart')
+      .writeAsStringSync(resourcesExportBuffer.toString());
 
-  try {
-    File(filePath).writeAsStringSync(fileContent);
-  } catch (e) {
-    print('Error: Failed to write file for class $className. Error: $e');
-  }
-  return '$baseFilePath.dart';
+  isarResourceBuffer
+    ..writeln('    };')
+    ..writeln('}');
+
+  // Write the base IsarResource class to `isar_resource.dart`
+  File('$isarDirectory/isar/isar_resource.dart')
+      .writeAsStringSync(isarResourceBuffer.toString());
 }
+
+String isarResourceClass(String className) => '''
+import 'dart:convert';
+
+import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
+import 'package:fhir_r4/fhir_r4.dart' as fhir;
+import 'package:isar/isar.dart';
+
+part 'isar_${className.toLowerCase()}.g.dart'; // Isar code generation
+
+/// Isar entity for storing FHIR 
+/// $className resources.
+@Collection()
+class Isar$className extends fhir_ant.IsarResource {
+  /// Default constructor for Isar$className.
+  Isar$className({
+    required this.id,
+    required this.lastUpdated,
+    required this.resource,
+  }) : super(id: id, lastUpdated: lastUpdated, resource: resource);
+
+  /// Factory to create an Isar$className from JSON.
+  factory Isar$className.fromJson(Map<String, dynamic> json) {
+    json
+      ..ensureId()
+      ..ensureMeta();
+    if (json['resourceType'] != null) {
+      return Isar$className(
+        id: json['id'] as String,
+        lastUpdated: DateTime.now(),
+        resource: jsonEncode(json),
+      );
+    } else {
+      throw Exception('Unsupported resource type');
+    }
+  }
+
+  /// FHIR resource type.
+  @override
+  // ignore: overridden_fields
+  String get resourceType => '$className';
+
+  /// Auto-incrementing ID for Isar.
+  Id? dbId;
+
+  /// FHIR resource ID.
+  @override
+  @Index(unique: true)
+  // ignore: overridden_fields
+  final String id;
+
+  /// Date the resource was last updated.
+  @override
+  @Index()
+  // ignore: overridden_fields
+  final DateTime lastUpdated;
+
+  /// JSON string of the FHIR resource.
+  @override
+  // ignore: overridden_fields
+  final String resource;
+
+  /// Convert the Isar$className into a 
+  /// FHIR $className.
+  fhir.$className toFhir$className() => toFhirResource<fhir.$className>();
+}
+
+/// Extension to convert FHIR $className resources to 
+/// Isar$className.
+extension Isar${className}Fhir on fhir.$className {
+  /// Convert a FHIR $className to an 
+  /// Isar$className.
+  Isar$className toIsarResource() {
+    final updated$className = fhir_ant.IsarResource.ensureResourceFields(this);
+    return Isar$className(
+      id: updated$className.id!.value!,
+      lastUpdated: updated$className.meta!.lastUpdated!.value!,
+      resource: updated$className.toJsonString(),
+    );
+  }
+}
+''';
+
+const String isarResource = '''
+import 'dart:convert';
+import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
+import 'package:fhir_r4/fhir_r4.dart' as fhir;
+import 'package:isar/isar.dart';
+
+part 'isar_resource.g.dart';
+
+/// Base class for storing any FHIR resource in Isar.
+class IsarResource {
+  /// Default constructor for IsarResource.
+  IsarResource({
+    required this.id,
+    required this.lastUpdated,
+    required this.resource,
+  });
+
+  /// Factory to create an IsarResource from a FHIR resource.
+  factory IsarResource.fromFhir(fhir.Resource resource) {
+    final updatedResource = ensureResourceFields(resource);
+    return IsarResource(
+      id: updatedResource.id!.value!,
+      lastUpdated: updatedResource.meta!.lastUpdated!.value!,
+      resource: updatedResource.toJsonString(),
+    );
+  }
+
+  /// Helper to ensure ID and meta fields are set.
+  static fhir.Resource ensureResourceFields(fhir.Resource resource) {
+    var updatedResource = resource.id == null ? resource.newId() : resource;
+    if (updatedResource.meta == null || updatedResource.meta!.lastUpdated == null) {
+      updatedResource = updatedResource.updateVersion();
+    }
+    return updatedResource;
+  }
+
+  /// FHIR resource type.
+  String get resourceType => 'Resource';
+
+  /// FHIR resource ID.
+  final String id;
+
+  /// Date the resource was last updated.
+  final DateTime lastUpdated;
+  
+  /// JSON string of the FHIR resource.
+  final String resource;
+
+  /// Deserialize the stored JSON resource back into a FHIR resource.
+  T toFhirResource<T extends fhir.Resource>() {
+    final decodedJson = jsonDecode(resource) as Map<String, dynamic>;
+    return fhir.Resource.fromJson(decodedJson) as T;
+  }
+
+  /// Serialize the IsarResource back into JSON.
+  Map<String, dynamic> toJson() => jsonDecode(resource) as Map<String, dynamic>;
+}
+''';
