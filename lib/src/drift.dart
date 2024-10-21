@@ -40,7 +40,7 @@ extension DriftFhirMap on Map<String, dynamic> {
     if (type != 'Parameters' && type != 'TerminologyCapabilities') {
       type += 'Data';
     } else if (type == 'TerminologyCapabilities') {
-      type = 'TerminologyCapability';
+      type = 'TerminologyCapabilities';
     } else if (type == 'Parameters') {
       type = 'Parameter';
     }
