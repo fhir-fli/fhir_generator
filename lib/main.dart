@@ -1,6 +1,7 @@
 // ignore_for_file: avoid_print
 
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_generator/src/hive.dart';
 import 'package:fhir_generator/terminologies/loinc.dart';
 import 'package:fhir_generator/terminologies/snomed.dart';
 
@@ -13,6 +14,7 @@ const String fhirAntDirectory = '../fhir_ant';
 const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
 const String isarDirectory = '$fhirAntDirectory/lib/data';
 const String driftDirectory = '$fhirAntDirectory/lib/data';
+const String hiveDirectory = '$fhirAntDirectory/lib/data';
 
 /// Snomed GPS: https://www.snomed.org/gps
 /// Snomed CT US: https://uts.nlm.nih.gov/uts/
@@ -52,10 +54,6 @@ Future<void> main() async {
   print('Search parameters parsed');
   simpleObjectBox();
   print('ObjectBox generated');
-  simpleIsar();
-  print('Isar generated');
-  simpleDrift();
-  print('Drift generated');
   print('Files exported');
   deleteDirectories();
   print('Directories deleted');
