@@ -182,18 +182,25 @@ Map<String, WritableClass> _buildWritableClasses(
         final contentReference =
             (elementDefinition['contentReference'] as String?)
                 ?.replaceFirst('#', '');
-        for (final writableClass in classes.values) {
-          referenceFieldType = writableClass.fields
-              .firstWhereOrNull((Field field) => field.path == contentReference)
-              ?.fhirType;
-          break;
+        print('Classes: ${classes.length}');
+        print('Classes: ${classes.keys}');
+        for (final key in classes.keys) {
+          print('Key: $key');
+          print('name: ${classes[key]!.className}');
+          referenceFieldType =
+              classes[key]!.fields.firstWhereOrNull((Field field) {
+            return field.path.toLowerCase() == contentReference?.toLowerCase();
+          })?.fhirType;
+          if (referenceFieldType != null) {
+            break;
+          }
         }
 
         if (referenceFieldType == null) {
-          // print(
-          //   'Warning: No type found for $path '
-          //   '${elementDefinition['contentReference']}',
-          // );
+          print(
+            'Warning: No type found for $path '
+            '${elementDefinition['contentReference']}',
+          );
           continue; // Skip adding this field if type not found.
         }
         var newTypeString = referenceFieldType.isPrimitiveType

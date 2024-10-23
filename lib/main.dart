@@ -18,9 +18,9 @@ const String hiveDirectory = '$fhirAntDirectory/lib/data';
 
 Future<void> main() async {
   // await processSnomedGps();
-  print('Snomed GPS processed');
+  // print('Snomed GPS processed');
   // await processLoincData();
-  print('Loinc processed');
+  // print('Loinc processed');
   final generator = Generator();
   await extract();
   print('FHIR extracted');
