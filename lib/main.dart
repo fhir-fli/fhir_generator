@@ -1,11 +1,6 @@
 // ignore_for_file: avoid_print
 
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:fhir_generator/src/hive.dart';
-import 'package:fhir_generator/terminologies/loinc.dart';
-import 'package:fhir_generator/terminologies/snomed.dart';
-
-import 'package:fhir_generator/src/drift.dart';
 
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
