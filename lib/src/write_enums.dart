@@ -15,6 +15,10 @@ void writeEnums(Generator generator) {
       generator.nameMap,
     );
 
+    if (badValueSets.contains(enumName)) {
+      continue;
+    }
+
     final enumValuesWithComments =
         _extractEnumValuesWithComments(valueSet, generator.codesAndVS);
 

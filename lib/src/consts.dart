@@ -54,6 +54,7 @@ const List<String> badValueSets = <String>[
   'ParticipantRoles',
   'ProcedurePerformerRoleCodes',
   'ICD10Codes',
+  'FHIRDefinedType',
   'FHIRDeviceTypes',
   'ClinicalImpressionPrognosis',
   'DiseaseSymptomProcedure',

@@ -128,6 +128,10 @@ Map<String, WritableClass> _buildWritableClasses(
           generator.codesAndVS[valueSetUrl]!,
           generator.nameMap,
         );
+        if (newEnumName.toLowerCase().contains('define')) {
+          print('DefinedType: $newEnumName');
+          print(badValueSets.contains(newEnumName));
+        }
         if (!badValueSets.contains(newEnumName)) {
           enumName = newEnumName;
         }
@@ -182,11 +186,7 @@ Map<String, WritableClass> _buildWritableClasses(
         final contentReference =
             (elementDefinition['contentReference'] as String?)
                 ?.replaceFirst('#', '');
-        print('Classes: ${classes.length}');
-        print('Classes: ${classes.keys}');
         for (final key in classes.keys) {
-          print('Key: $key');
-          print('name: ${classes[key]!.className}');
           referenceFieldType =
               classes[key]!.fields.firstWhereOrNull((Field field) {
             return field.path.toLowerCase() == contentReference?.toLowerCase();
@@ -210,6 +210,13 @@ Map<String, WritableClass> _buildWritableClasses(
             classPath == 'CodeSystem.concept') {
           newTypeString = 'CodeSystemProperty1';
         }
+
+        if (newTypeString.toLowerCase().contains('define')) {
+          print('DefinedType: $newTypeString');
+          print(badValueSets.contains(newTypeString));
+          print('1newTypeString: $newTypeString');
+        }
+
         classes[classPath]!.addField(
           Field(
             fhirName: fieldName,
@@ -231,6 +238,12 @@ Map<String, WritableClass> _buildWritableClasses(
         if (newTypeString == 'CodeSystemProperty' &&
             classPath == 'CodeSystem.concept') {
           newTypeString = 'CodeSystemProperty1';
+        }
+
+        if (newTypeString.toLowerCase().contains('define')) {
+          print('DefinedType: $newTypeString');
+          print(badValueSets.contains(newTypeString));
+          print('2newTypeString: $newTypeString');
         }
         classes[classPath]!.addField(
           Field(
@@ -260,6 +273,13 @@ Map<String, WritableClass> _buildWritableClasses(
           classPath == 'CodeSystem.concept') {
         newTypeString = 'CodeSystemProperty1';
       }
+
+      if (newTypeString.toLowerCase().contains('define')) {
+        print('DefinedType: $newTypeString');
+        print(badValueSets.contains(newTypeString));
+        print('3newTypeString: $newTypeString');
+      }
+
       classes[classPath]!.addField(
         Field(
           fhirName: fieldName,
