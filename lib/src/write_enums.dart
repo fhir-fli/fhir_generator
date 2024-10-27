@@ -268,9 +268,9 @@ String _buildEnumStringWithComments(
     ..writeln('      (e) => e.fhirCode == value,')
     ..writeln('    );')
     ..writeln('  }\n')
-    ..writeln('  /// String representation (for debugging purposes)')
+    ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => '$enumName.\$fhirCode';")
+    ..writeln('  String toString() => fhirCode;')
     ..writeln('}\n');
 
   return buffer.toString();
