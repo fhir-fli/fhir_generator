@@ -4,7 +4,6 @@ export 'src/consts.dart';
 export 'src/fhir_generate_extension.dart';
 export 'src/file_io.dart';
 export 'src/generate.dart';
-export 'src/isar.dart';
 export 'src/objectbox.dart';
 export 'src/parse_search_parameters.dart';
 export 'src/resource_utils.dart';

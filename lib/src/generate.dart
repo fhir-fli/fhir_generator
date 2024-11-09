@@ -128,10 +128,6 @@ Map<String, WritableClass> _buildWritableClasses(
           generator.codesAndVS[valueSetUrl]!,
           generator.nameMap,
         );
-        if (newEnumName.toLowerCase().contains('define')) {
-          print('DefinedType: $newEnumName');
-          print(badValueSets.contains(newEnumName));
-        }
         if (!badValueSets.contains(newEnumName)) {
           enumName = newEnumName;
         }

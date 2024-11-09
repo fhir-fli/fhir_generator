@@ -3,7 +3,6 @@ export 'consts.dart';
 export 'fhir_generate_extension.dart';
 export 'file_io.dart';
 export 'generate.dart';
-export 'isar.dart';
 export 'objectbox.dart';
 export 'parse_search_parameters.dart';
 export 'resource_utils.dart';

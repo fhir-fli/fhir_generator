@@ -1,6 +1,8 @@
 // ignore_for_file: avoid_print
 
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_generator/terminologies/loinc.dart';
+import 'package:fhir_generator/terminologies/snomed.dart';
 
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
@@ -17,10 +19,10 @@ const String hiveDirectory = '$fhirAntDirectory/lib/data';
 /// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
 
 Future<void> main() async {
-  // await processSnomedGps();
-  // print('Snomed GPS processed');
-  // await processLoincData();
-  // print('Loinc processed');
+  await processSnomedGps();
+  print('Snomed GPS processed');
+  await processLoincData();
+  print('Loinc processed');
   final generator = Generator();
   await extract();
   print('FHIR extracted');
