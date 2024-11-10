@@ -9,7 +9,6 @@ StringBuffer generateClassBuffer(
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    // ..writeln("import 'package:objectbox/objectbox.dart';")
     ..writeln("import 'package:yaml/yaml.dart';"); // Import helper
 
   for (final writableClass in classes.values) {

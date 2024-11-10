@@ -93,9 +93,9 @@ extension FhirGenerate on String {
   String get fhirToDartTypes => _getTypeMapping(this, 0);
   String get fhirToObjectBoxTypes {
     final typeMapObject = _getTypeMapping(this, 1);
-    if(typeMapObject.isResource) {
+    if (!typeMapObject.isPrimitiveType) {
       return 'ObjectBox$typeMapObject';
-    }else {
+    } else {
       return typeMapObject;
     }
   }
@@ -508,7 +508,9 @@ extension FhirGenerate on String {
   String findLongestMatch(List<String> classes) {
     var longestMatch = '';
     for (final key in classes) {
-      if (startsWith(key) && key.length > longestMatch.length) {
+      if (startsWith(key) &&
+          key.length > longestMatch.length &&
+          key.split('.').length < split('.').length) {
         longestMatch = key;
       }
     }

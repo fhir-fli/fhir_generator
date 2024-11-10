@@ -41,6 +41,8 @@ Future<void> main() async {
   print('Codes and ValueSets added');
   classesFromStructureDefinitions(generator);
   print('Classes from StructureDefinitions added');
+  // exportObjectboxFiles();
+  print('Objectbox files exported');
   exportFiles();
   print('Files exported');
   writeEnums(generator);
