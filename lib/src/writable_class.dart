@@ -51,6 +51,9 @@ class WritableClass {
     fields.add(field);
   }
 
+  String get extendsObClause =>
+      isResource ? 'extends fhir_ant.ObjectBoxResource' : '';
+
   String get extendsClause => isDataType
       ? 'extends DataType'
       : isQuantity
@@ -78,6 +81,7 @@ class Field {
     required this.isRequired,
     required this.needsElement,
     required this.isEnum,
+    this.isComplex = false,
   });
 
   final String fhirName;
@@ -94,6 +98,7 @@ class Field {
   final bool isEnum;
   bool get isPrimitiveType => fhirType.isPrimitiveType;
   bool isSuper = false;
+  final bool isComplex;
 
   void setSuperField(WritableClass writableClass) {
     isSuper = isSuperField(writableClass);

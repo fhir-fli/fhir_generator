@@ -91,7 +91,15 @@ extension FhirGenerate on String {
       ['List', 'Group', 'Endpoint'].contains(this) ? 'Fhir$this' : this;
 
   String get fhirToDartTypes => _getTypeMapping(this, 0);
-  String get fhirToObjectBoxTypes => 'ObjectBox${_getTypeMapping(this, 1)}';
+  String get fhirToObjectBoxTypes {
+    final typeMapObject = _getTypeMapping(this, 1);
+    if(typeMapObject.isResource) {
+      return 'ObjectBox$typeMapObject';
+    }else {
+      return typeMapObject;
+    }
+  }
+
   String get fhirToIsarTypes => _getTypeMapping(this, 2);
 
   bool get isPrimitiveType => <String>[

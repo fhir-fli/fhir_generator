@@ -1,248 +1,310 @@
-// ignore_for_file: avoid_print, lines_longer_than_80_chars, missing_whitespace_between_adjacent_strings
+// ignore_for_file: lines_longer_than_80_chars, missing_whitespace_between_adjacent_strings
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_r4/fhir_r4.dart';
 
-void simpleObjectBox() {
-  // Buffer for the base ObjectBoxResource class
-  final objectBoxResourceBuffer = StringBuffer()
-    ..writeln(objectBoxResource)
-    ..writeln('''
-/// Extension methods for converting FHIR resources to ObjectBox resources.
-extension ObjectBoxFhirExtension on fhir.Resource {
-  /// Convert a FHIR resource to an ObjectBoxResource.
-  ObjectBoxResource? toObjectBoxResource() => toJson().toObjectBoxResource();
-}
-
-/// Extension methods for converting FHIR resources to ObjectBox resources.
-extension ObjectBoxFhirMap on Map<String, dynamic> {
-   /// Retrieve the correct Box for the given [Map<String, dynamic>].
-  T? toObjectBoxResource<T extends ObjectBoxResource>() {
-    final resourceMap = {''');
-
-  // Read and parse the FHIR schema JSON
-  final jsonSchema = jsonDecode(File(fhirSchemaPath).readAsStringSync()) as Map;
-  final resources = (jsonSchema['discriminator']
-      as Map<String, dynamic>)['mapping'] as Map<String, dynamic>;
-
-  // Create the resources directory
-  final resourcesDirectory =
-      Directory('$objectBoxDirectory/objectbox/resources');
-  if (!resourcesDirectory.existsSync()) {
-    resourcesDirectory.createSync(recursive: true);
-  }
-
-  // Buffer for the `resources.dart` export file
-  final resourcesExportBuffer = StringBuffer();
-
-  // Generate a file for each resource
-  for (final key in resources.keys) {
-    objectBoxResourceBuffer.writeln(
-      "'${key.toLowerCase()}': () => fhir_ant.ObjectBox${key.resourceTypesToDart}.fromJson(this),",
-    );
-
-    final className = key.resourceTypesToDart;
-    final resourceBuffer = StringBuffer()
-      ..writeln(objectBoxResourceClass(className));
-
-    final classesNotToOverwrite = ['codesystem'];
-
-    // Write the resource to its respective file
-    if (!classesNotToOverwrite.contains(className.toLowerCase())) {
-      File('${resourcesDirectory.path}/objectbox_${className.toLowerCase()}.dart')
-          .writeAsStringSync(resourceBuffer.toString());
-    }
-
-    // Add the export statement for this resource in the `resources.dart` file
-    resourcesExportBuffer
-        .writeln("export 'objectbox_${className.toLowerCase()}.dart';");
-  }
-
-  // Write the `resources.dart` file to export all resource files
-  File('${resourcesDirectory.path}/resources.dart')
-      .writeAsStringSync(resourcesExportBuffer.toString());
-
-  objectBoxResourceBuffer
-    ..writeln('    };')
-    ..writeln(
-      "    final resource = this['resourceType'] is String ? "
-      "resourceMap[(this['resourceType'] as String).toLowerCase()]?.call() : null;",
+StringBuffer generateObjectBoxBuffer(
+  Map<String, WritableClass> classes,
+) {
+  final buffer = StringBuffer()
+    ..writelnIf(
+      condition: classes.keys.first.isResource,
+      content: "import 'dart:convert';",
     )
-    ..writeln('    if (resource != null) { return resource as T; }')
-    ..writeln('    return null;')
-    ..writeln('  }')
-    ..writeln('}');
+    ..writeln("import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;")
+    ..writelnIf(
+      condition: classes.keys.first.isResource,
+      content: "import 'package:fhir_r4/fhir_r4.dart' as fhir;",
+    )
+    ..writeln("import 'package:objectbox/objectbox.dart';");
 
-  // Write the base ObjectBoxResource class to `objectbox_resource.dart`
-  File('$objectBoxDirectory/objectbox/objectbox_resource.dart')
-      .writeAsStringSync(objectBoxResourceBuffer.toString());
+  for (final writableClass in classes.values) {
+    _writeClassHeader(buffer, writableClass);
+    _writeConstructor(buffer, writableClass);
+    _writeFromJson(buffer, writableClass);
+    _writeFields(buffer, writableClass);
+    _writeClassFooter(buffer, writableClass);
+  }
+
+  return buffer;
 }
 
-String objectBoxResourceClass(String className) => '''
-import 'dart:convert';
+void _writeClassHeader(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  final writableName = writableClass.dartName;
 
-import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
-import 'package:fhir_r4/fhir_r4.dart' as fhir;
-import 'package:objectbox/objectbox.dart';
+  final formattedComment = formatComment(writableClass.comment);
+  buffer
+    ..writeln('/// [ObjectBox$writableName]\n$formattedComment')
+    ..writeln('@Entity()');
 
-/// ObjectBox entity for storing FHIR 
-/// $className resources.
-@Entity()
-class ObjectBox$className extends fhir_ant.ObjectBoxResource {
-  /// Default constructor for ObjectBox$className.
-  ObjectBox$className({
-    required this.id,
-    required this.lastUpdated,
-    required this.resource,
-  }) : super(id: id, lastUpdated: lastUpdated, resource: resource);
+  final extendsClause = writableClass.extendsObClause;
+  buffer.writeln('class ObjectBox$writableName $extendsClause {');
+}
 
-  /// Factory to create an ObjectBox$className from JSON.
-  factory ObjectBox$className.fromJson(Map<String, dynamic> json) {
-    json
-      ..ensureId()
-      ..ensureMeta();
-    if (json['resourceType'] != null) {
-      return ObjectBox$className(
-        id: json['id'] as String,
-        lastUpdated: DateTime.now(),
-        resource: jsonEncode(json),
+void _writeFields(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  // Add dbId as the primary key if it’s a resource
+  if (writableClass.isResource) {
+    buffer
+      ..writeln('/// Auto-incrementing ID for ObjectBox.')
+      ..writeln('@Id()')
+      ..writeln('int? dbId;')
+      ..writeln()
+      ..writeln('/// FHIR resource ID')
+      ..writeln('@override')
+      ..writeln('@Index()')
+      ..writeln('  // ignore: overridden_fields')
+      ..writeln('final String id;')
+      ..writeln()
+      ..writeln('/// Date the resource was last updated')
+      ..writeln('@override')
+      ..writeln('@Property(type: PropertyType.date)')
+      ..writeln('  // ignore: overridden_fields')
+      ..writeln('final DateTime lastUpdated;')
+      ..writeln()
+      ..writeln('/// JSON representation of the resource')
+      ..writeln('@override')
+      ..writeln('final String resource;');
+  }
+
+  for (final field in writableClass.fields) {
+    if (field.isEnum ||
+        field.isPrimitiveType &&
+            !(writableClass.isResource && field.dartName == 'id')) {
+      final thisType = field.isEnum ? 'String' : field.objectBoxType;
+      final fieldDeclaration = field.isList
+          ? 'List<$thisType>?'
+          : '$thisType${field.isRequired ? '' : '?'}';
+
+      // Format field comment
+      final formattedComment = formatComment(field.comment);
+
+      buffer
+        ..writeln('/// [${field.dartName}] \n$formattedComment')
+        ..writeln('final $fieldDeclaration ${field.dartName};');
+    }
+  }
+}
+
+void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
+  final writableName = writableClass.dartName;
+
+  buffer.writeln('/// Primary constructor for ObjectBox$writableName');
+
+  // Determine if there are any fields to include in the constructor
+  final hasFields = writableClass.isResource ||
+      writableClass.fields.any(
+        (field) =>
+            field.isEnum ||
+            (field.isPrimitiveType &&
+                !(writableClass.isResource && field.dartName == 'id')),
       );
-    } else {
-      throw Exception('Unsupported resource type');
+
+  // Start the constructor with `{` only if there are fields
+  if (hasFields) {
+    buffer.writeln('ObjectBox$writableName({');
+
+    // Required resource fields, if applicable
+    if (writableClass.isResource) {
+      buffer.writeln(
+        'required this.id, required this.lastUpdated, required this.resource,',
+      );
+    }
+
+    // Add each field as a parameter
+    for (final field in writableClass.fields) {
+      if (field.isEnum ||
+          (field.isPrimitiveType &&
+              !(writableClass.isResource && field.dartName == 'id'))) {
+        buffer.writeln(
+          '    ${field.isRequired ? 'required ' : ''}this.${field.dartName},',
+        );
+      }
+    }
+
+    // Close constructor with braces
+    buffer.writeln('})\n');
+  } else {
+    // If there are no fields, use a simple constructor without braces
+    buffer.writeln('ObjectBox$writableName()\n');
+  }
+
+  if (writableClass.isResource) {
+    buffer.writeln(
+      '    : super(id: id, lastUpdated: lastUpdated, resource: resource)',
+    );
+  }
+
+  buffer.writeln(';');
+}
+
+void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
+  final writableName = writableClass.dartName;
+
+  buffer
+    ..writeln(
+      '/// Factory constructor that accepts [Map<String, dynamic>] as an argument',
+    )
+    ..writeln(
+      'factory ObjectBox$writableName.fromJson(Map<String, dynamic> json) {',
+    )
+    ..writelnIf(
+      condition: writableClass.isResource,
+      content: 'json..ensureId()..ensureMeta();',
+    )
+    ..writeln('return ObjectBox$writableName(')
+    ..writelnIf(
+      condition: writableClass.isResource,
+      content: "id: json['id'] as String,",
+    )
+    ..writelnIf(
+      condition: writableClass.isResource,
+      content:
+          "      lastUpdated: DateTime.parse((json['meta'] as Map<String, dynamic>)['lastUpdated'] as String),",
+    )
+    ..writelnIf(
+      condition: writableClass.isResource,
+      content: 'resource: jsonEncode(json),',
+    );
+
+  for (final field in writableClass.fields) {
+    if (field.isEnum || field.isPrimitiveType) {
+      final fieldName = field.dartName;
+      final jsonFieldName = fieldName.endsWith('_')
+          ? fieldName.substring(0, fieldName.length - 1)
+          : fieldName;
+
+      if (fieldName == 'id') continue;
+      final thisType = field.isEnum ? 'String' : field.objectBoxType;
+
+      if (field.isList) {
+        buffer.writeln(
+          "$fieldName: (json['$jsonFieldName'] as List<$thisType>?)?.map((e) => e as $thisType).toList(),",
+        );
+      } else {
+        buffer.writeln(
+          "$fieldName: json['$jsonFieldName'] as $thisType${field.isRequired ? '' : '?'},",
+        );
+      }
     }
   }
 
-  /// FHIR resource type.
-  @override
-  // ignore: overridden_fields
-  String get resourceType => '$className';
-
-  /// Auto-incrementing ID for ObjectBox.
-  @override
-  @Id()
-  // ignore: overridden_fields
-  int? dbId;
-
-  /// FHIR resource ID.
-  @override
-  @Index()
-  // ignore: overridden_fields
-  final String id;
-
-  /// Date the resource was last updated.
-  @override
-  @Property(type: PropertyType.date)
-  // ignore: overridden_fields
-  final DateTime lastUpdated;
-
-  /// JSON string of the FHIR resource.
-  @override
-  // ignore: overridden_fields
-  final String resource;
-
-  /// Convert the ObjectBox$className into a 
-  /// FHIR $className.
-  fhir.$className toFhir$className() => toFhirResource<fhir.$className>();
+  buffer.writeln(');');
+  buffer.writeln('}');
 }
 
-/// Extension to convert FHIR $className resources to 
-/// ObjectBox$className.
-extension ObjectBox${className}Fhir on fhir.$className {
-  /// Convert a FHIR $className to an 
-  /// ObjectBox$className.
-  ObjectBox$className toObjectBoxResource() {
-    final json = toJson()
-      ..ensureId()
-      ..ensureMeta();
-    return ObjectBox$className(
-      id: json['id']! as String,
-      lastUpdated: DateTime.parse(
-        (json['meta']! as Map<String, dynamic>)['lastUpdated']! as String,
-      ),
-      resource: jsonEncode(json),
-    );
+void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
+  buffer.writeln('}');
+}
+
+/// Reads a FHIR bundle and extracts required classes and fields based on
+/// SearchParameter expressions.
+/// Provide the bundle JSON content as input and receive the structured data
+/// for generating code.
+Map<String, Map<String, Set<String>>> extractRequiredClassesAndFieldsFromFile(
+  String filePath,
+) {
+  final bundleFile = File(filePath);
+  final bundleContent =
+      jsonDecode(bundleFile.readAsStringSync()) as Map<String, dynamic>;
+  return extractRequiredClassesAndFields(bundleContent);
+}
+
+/// Extracts required classes and fields for each resource type based on
+/// SearchParameter expressions
+Map<String, Map<String, Set<String>>> extractRequiredClassesAndFields(
+  Map<String, dynamic> bundle,
+) {
+  final requiredClassesAndFields = <String, Map<String, Set<String>>>{};
+
+  final entries = bundle['entry'] as List<dynamic>;
+  for (final entry in entries) {
+    final searchParameter =
+        (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>;
+    final base = searchParameter['base'] as List<dynamic>?;
+    final expression = searchParameter['expression'] as String?;
+
+    if (base != null && expression != null) {
+      for (final dynamic resourceType in base) {
+        final resourceTypeStr = resourceType as String;
+        parseExpression(resourceTypeStr, expression)
+            .forEach((String classType, Set<String> classFields) {
+          requiredClassesAndFields
+              .putIfAbsent(resourceTypeStr, () => <String, Set<String>>{})
+              .putIfAbsent(classType, () => <String>{})
+              .addAll(classFields);
+        });
+      }
+    }
   }
+
+  return requiredClassesAndFields;
 }
-''';
 
-const String objectBoxResource = '''
-import 'dart:convert';
-import 'package:fhir_ant/fhir_ant.dart' as fhir_ant;
-import 'package:fhir_r4/fhir_r4.dart' as fhir;
-import 'package:objectbox/objectbox.dart';
+/// Parses an expression to identify all required fields for each class in the
+/// path
+Map<String, Set<String>> parseExpression(
+  String resourceType,
+  String expression,
+) {
+  final fieldHierarchy = <String, Set<String>>{};
 
-/// Base class for storing any FHIR resource in ObjectBox.
-@Entity()
-class ObjectBoxResource {
-/// Default constructor for ObjectBoxResource.
-  ObjectBoxResource({
-    required this.id,
-    required this.lastUpdated,
-    required this.resource,
+  final paths = expression.split('|').map((e) => e.trim()).toList();
+  for (final path in paths) {
+    final parsedPath = parsePath(path);
+    fieldHierarchy.addAll(resolveFields(resourceType, parsedPath));
+  }
+
+  return fieldHierarchy;
+}
+
+/// Parses an individual path expression to remove `where` clauses and handle
+/// polymorphic `as` types
+String parsePath(String path) {
+  final sanitizedPath = path.replaceAll(RegExp(r'\.where\(.*?\)'), '');
+  final polymorphicRegex = RegExp(r'\((.*?) as (.*?)\)');
+  return sanitizedPath.replaceAllMapped(polymorphicRegex, (match) {
+    final field = match.group(1);
+    final type = match.group(2);
+    return '$field${type?.replaceFirst(type[0], type[0].toUpperCase())}';
   });
-
-  /// Factory to create an ObjectBoxResource from a FHIR resource.
-  factory ObjectBoxResource.fromFhir(fhir.Resource resource) {
-    final updatedResource = ensureResourceFields(resource);
-    return ObjectBoxResource(
-      id: updatedResource.id!.value!,
-      lastUpdated: updatedResource.meta!.lastUpdated!.value!,
-      resource: updatedResource.toJsonString(),
-    );
-  }
-
-  /// Generic factory to create an ObjectBoxResource or its subclass from JSON.
-  static T fromJson<T extends ObjectBoxResource>(Map<String, dynamic> json) {
-    json
-      ..ensureId()
-      ..ensureMeta();
-    if (json['resourceType'] != null) {
-      return ObjectBoxResource(
-        id: json['id'] as String,
-        lastUpdated: DateTime.now(),
-        resource: jsonEncode(json),
-      ) as T;
-    } else {
-      throw Exception('Unsupported resource type');
-    }
-  }
-
-  /// Helper to ensure ID and meta fields are set.
-  static fhir.Resource ensureResourceFields(fhir.Resource resource) {
-    var updatedResource = resource.id == null ? resource.newId() : resource;
-    if (updatedResource.meta == null || updatedResource.meta!.lastUpdated == null) {
-      updatedResource = updatedResource.updateVersion();
-    }
-    return updatedResource;
-  }
-
-  /// Auto-incrementing ID for ObjectBox.
-  @Id()
-  int? dbId;
-
-  /// FHIR resource type.
-  String get resourceType => 'Resource';
-
-  /// FHIR resource ID.
-  @Index()
-  final String id;
-
-  /// Date the resource was last updated.
-  @Property(type: PropertyType.date)
-  final DateTime lastUpdated;
-  
-  /// JSON string of the FHIR resource.
-  final String resource;
-
-  /// Deserialize the stored JSON resource back into a FHIR resource.
-  T toFhirResource<T extends fhir.Resource>() {
-    final decodedJson = jsonDecode(resource) as Map<String, dynamic>;
-    return fhir.Resource.fromJson(decodedJson) as T;
-  }
-
-  /// Serialize the ObjectBoxResource back into JSON.
-  Map<String, dynamic> toJson() => jsonDecode(resource) as Map<String, dynamic>;
 }
-''';
+
+/// Recursively resolves a parsed path, mapping required fields to each class
+/// in the path
+Map<String, Set<String>> resolveFields(String resourceType, String path) {
+  final parts = path.split('.')..removeAt(0);
+  final fieldHierarchy = <String, Set<String>>{};
+
+  String? currentType = resourceType.fhirToDartTypes;
+  for (final part in parts) {
+    final currentPart = part.fhirToDartTypes;
+
+    if (currentType == null || !fhirFieldMap.containsKey(currentType)) {
+      break;
+    }
+
+    final fieldMap = fhirFieldMap[currentType];
+    final fhirField = fieldMap?[currentPart];
+
+    if (fhirField != null) {
+      fieldHierarchy
+          .putIfAbsent(currentType, () => <String>{})
+          .add(currentPart);
+      currentType =
+          fhirFieldMap.containsKey(fhirField.type) ? fhirField.type : null;
+    } else {
+      break;
+    }
+  }
+
+  return fieldHierarchy;
+}

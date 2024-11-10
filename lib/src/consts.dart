@@ -20,6 +20,9 @@ const String codeDirectory = '$writeDirectory/lib/src';
 const String fhirDirectory = '$codeDirectory/fhir';
 const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
 
+// Paths and Directory Names for FHIR Ant
+const String fhirAntObDirectory = '$fhirAntDirectory/lib/data/objectbox';
+
 // Lists for Configuration
 const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
 const List<String> ignoredClasses = ['ExampleScenario_Instance'];
@@ -173,13 +176,4 @@ const List<String> primitiveTypeToString = <String>[
   'FhirUri',
   'FhirUrl',
   'FhirUuid',
-];
-
-const List<String> filesToQuarantine = <String>[
-  'ValueSet672.json',
-  'diagnosticreport-example-gingival-mass.json',
-  'activitydefinition-example.json',
-  'json-edge-cases.json',
-  'codesystem-extensions-CodeSystem-author.json',
-  'diagnosticreport-example.json',
 ];

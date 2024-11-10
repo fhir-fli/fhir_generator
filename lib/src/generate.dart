@@ -89,6 +89,12 @@ void _generateFromSd(
   final buffer = generateClassBuffer(classes, fhirFieldMapBuffer);
 
   writeToFile(buffer, className, generator);
+
+  final obBuffer = generateObjectBoxBuffer(classes);
+
+  writeToFile(obBuffer, className, generator, isObjectbox: true);
+
+  
 }
 
 Map<String, WritableClass> _buildWritableClasses(
