@@ -19,10 +19,10 @@ const String hiveDirectory = '$fhirAntDirectory/lib/data';
 /// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
 
 Future<void> main() async {
-  // await processSnomedGps();
-  // print('Snomed GPS processed');
-  // await processLoincData();
-  // print('Loinc processed');
+  await processSnomedGps();
+  print('Snomed GPS processed');
+  await processLoincData();
+  print('Loinc processed');
   final generator = Generator();
   await extract();
   print('FHIR extracted');
@@ -41,7 +41,7 @@ Future<void> main() async {
   print('Codes and ValueSets added');
   classesFromStructureDefinitions(generator);
   print('Classes from StructureDefinitions added');
-  // exportObjectboxFiles();
+  exportObjectboxFiles();
   print('Objectbox files exported');
   exportFiles();
   print('Files exported');

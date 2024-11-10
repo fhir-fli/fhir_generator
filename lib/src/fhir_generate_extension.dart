@@ -93,7 +93,8 @@ extension FhirGenerate on String {
   String get fhirToDartTypes => _getTypeMapping(this, 0);
   String get fhirToObjectBoxTypes {
     final typeMapObject = _getTypeMapping(this, 1);
-    if (!typeMapObject.isPrimitiveType) {
+    if (!typeMapObject.isPrimitiveType &&
+        !typeMapObject.startsWith('ObjectBox')) {
       return 'ObjectBox$typeMapObject';
     } else {
       return typeMapObject;
