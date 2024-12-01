@@ -9,7 +9,6 @@ const String fhirResourceType = 'R4ResourceType';
 const String writeDirectory = '../fhir_r4';
 // const String fhirAntDirectory = '../fhir_ant';
 // const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
-// const String isarDirectory = '$fhirAntDirectory/lib/data';
 // const String driftDirectory = '$fhirAntDirectory/lib/data';
 // const String hiveDirectory = '$fhirAntDirectory/lib/data';
 
@@ -50,7 +49,6 @@ Future<void> main() async {
   print('Resource utils generated');
   parseSearchParameters();
   print('Search parameters parsed');
-  print('Files exported');
   deleteDirectories();
   print('Directories deleted');
 }

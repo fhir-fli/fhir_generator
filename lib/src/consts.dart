@@ -19,6 +19,9 @@ const String schemaPathZip = '$definitionsPath/fhir.schema.json.zip';
 const String codeDirectory = '$writeDirectory/lib/src';
 const String fhirDirectory = '$codeDirectory/fhir';
 const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
+const String testDirectory = '$writeDirectory/test/src';
+const String testFhirDirectory = '$testDirectory/fhir';
+const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
 
 // Paths and Directory Names for FHIR Ant
 // const String fhirAntObDirectory = '$fhirAntDirectory/lib/data/objectbox';

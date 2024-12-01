@@ -90,9 +90,9 @@ void _generateFromSd(
 
   writeToFile(buffer, className, generator);
 
-  final obBuffer = generateObjectBoxBuffer(classes);
+  // final obBuffer = generateObjectBoxBuffer(classes);
 
-  writeToFile(obBuffer, className, generator, isObjectbox: true);
+  // writeToFile(obBuffer, className, generator, isObjectbox: true);
 }
 
 Map<String, WritableClass> _buildWritableClasses(

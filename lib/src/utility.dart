@@ -72,14 +72,16 @@ void writeToFile(
   // Prepare the file path based on the class type (resource or data type)
   final fileTypeDirectory =
       className.isResource ? 'resource_types' : 'data_types';
-  // final filePath = isObjectbox
-  //     ? '$fhirAntObDirectory/$fileTypeDirectory/objectbox_${writeFileName.properFileName}.dart'
-  //     : '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
+  final filePath =
+      // isObjectbox
+      //     ? '$fhirAntObDirectory/$fileTypeDirectory/objectbox_${writeFileName.properFileName}.dart'
+      // :
+      '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
 
   try {
     // Write the buffer content to the specified file path
-    // File(filePath).writeAsStringSync(buffer.toString());
-    // print('Successfully wrote to: $filePath');
+    File(filePath).writeAsStringSync(buffer.toString());
+    print('Successfully wrote to: $filePath');
   } catch (e) {
     // print('Error: Failed to write file for class $className. Error: $e');
   }
