@@ -21,7 +21,7 @@ const String fhirDirectory = '$codeDirectory/fhir';
 const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
 
 // Paths and Directory Names for FHIR Ant
-const String fhirAntObDirectory = '$fhirAntDirectory/lib/data/objectbox';
+// const String fhirAntObDirectory = '$fhirAntDirectory/lib/data/objectbox';
 
 // Lists for Configuration
 const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];

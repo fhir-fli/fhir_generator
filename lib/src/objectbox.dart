@@ -441,9 +441,9 @@ void createExportFile(String directoryPath, String exportFileName) {
 
 void exportObjectboxFiles() {
   // Generate export files for each directory.
-  createExportFile(
-    '$fhirAntObDirectory/resource_types/',
-    'resource_types.dart',
-  );
-  createExportFile('$fhirAntObDirectory/data_types', 'data_types.dart');
+  // createExportFile(
+  //   '$fhirAntObDirectory/resource_types/',
+  //   'resource_types.dart',
+  // );
+  // createExportFile('$fhirAntObDirectory/data_types', 'data_types.dart');
 }

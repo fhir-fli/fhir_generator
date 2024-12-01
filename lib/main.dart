@@ -7,11 +7,11 @@ import 'package:fhir_generator/terminologies/snomed.dart';
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
 const String writeDirectory = '../fhir_r4';
-const String fhirAntDirectory = '../fhir_ant';
-const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
-const String isarDirectory = '$fhirAntDirectory/lib/data';
-const String driftDirectory = '$fhirAntDirectory/lib/data';
-const String hiveDirectory = '$fhirAntDirectory/lib/data';
+// const String fhirAntDirectory = '../fhir_ant';
+// const String objectBoxDirectory = '$fhirAntDirectory/lib/data';
+// const String isarDirectory = '$fhirAntDirectory/lib/data';
+// const String driftDirectory = '$fhirAntDirectory/lib/data';
+// const String hiveDirectory = '$fhirAntDirectory/lib/data';
 
 /// Snomed GPS: https://www.snomed.org/gps
 /// Snomed CT US: https://uts.nlm.nih.gov/uts/
@@ -19,14 +19,14 @@ const String hiveDirectory = '$fhirAntDirectory/lib/data';
 /// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
 
 Future<void> main() async {
-  await processSnomedGps();
+  // await processSnomedGps();
   print('Snomed GPS processed');
-  await processLoincData();
+  // await processLoincData();
   print('Loinc processed');
   final generator = Generator();
   await extract();
   print('FHIR extracted');
-  moveTerminologies();
+  // moveTerminologies();
   print('Terminologies moved');
 
   generator
@@ -41,7 +41,6 @@ Future<void> main() async {
   print('Codes and ValueSets added');
   classesFromStructureDefinitions(generator);
   print('Classes from StructureDefinitions added');
-  exportObjectboxFiles();
   print('Objectbox files exported');
   exportFiles();
   print('Files exported');

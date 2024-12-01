@@ -17,7 +17,7 @@ void moveTerminologies() {
     'search-parameters.json',
     // 'valuesets.json',
   ]) {
-    File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
+    // File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
   }
 }
 

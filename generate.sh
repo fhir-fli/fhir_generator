@@ -7,7 +7,7 @@ dart lib/main.dart "$version"  # Use quotes around variables to avoid issues wit
 cd "../fhir_$version" || exit 1  # Use || exit to handle directory change errors
 dart format . > /dev/null
 
-cd ../fhir_ant || exit 1
-dart format . > /dev/null
+# cd ../fhir_ant || exit 1
+# dart format . > /dev/null
 
-cd ../fhir_generator || exit 1  # Handle errors for directory change
+# cd ../fhir_generator || exit 1  # Handle errors for directory change

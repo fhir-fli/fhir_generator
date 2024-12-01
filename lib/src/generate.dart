@@ -116,6 +116,10 @@ Map<String, WritableClass> _buildWritableClasses(
   );
 
   for (final dynamic elementDefinition in elements) {
+    if ((elementDefinition['path'] as String?)?.startsWith('Patient') ??
+        false) {
+          print('PATH: ${elementDefinition["path"]}');
+        }
     final element = elementDefinition as Map<String, dynamic>;
     String? enumName;
 

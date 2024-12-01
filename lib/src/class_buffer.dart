@@ -291,6 +291,9 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
+    if(writableClass.className.startsWith('Patient')){
+      print('Field: ${field}');
+    }
     final fieldType = field.dartType;
 
     final fieldName = field.dartName;
