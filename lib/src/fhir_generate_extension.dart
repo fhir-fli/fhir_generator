@@ -369,6 +369,28 @@ extension FhirGenerate on String {
         'fhirendpoint',
       ].contains(toLowerCase());
 
+  bool get isCanonicalResource => <String>[
+        'activitydefinition',
+        'capabilitystatement',
+        'codesystem',
+        'conceptmap',
+        'eventdefinition',
+        'graphdefinition',
+        'implementationguide',
+        'library',
+        'measure',
+        'messagedefinition',
+        'operationdefinition',
+        'plandefinition',
+        'questionnaire',
+        'searchparameter',
+        'structuredefinition',
+        'structuremap',
+        'subscriptiontopic',
+        'terminologycapabilities',
+        'valueset',
+      ].contains(toLowerCase());
+
   String get fhirFieldToDartName => const <String>[
         'abstract',
         'else',

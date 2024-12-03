@@ -35,6 +35,7 @@ class WritableClass {
   final List<Field> fields = [];
   bool get isResource => baseClass.isResource && isBaseClass;
   bool get isDomainResource => baseClass.isDomainResource && isBaseClass;
+  bool get isCanonicalResource => baseClass.isCanonicalResource && isBaseClass;
   bool get isDataType => baseClass.isDataType && isBaseClass;
   bool get isQuantity => baseClass.isQuantity && isBaseClass;
   bool get isBackboneType => baseClass.isBackboneType && isBaseClass;
@@ -62,13 +63,15 @@ class WritableClass {
               ? 'extends BackboneType'
               : isBackboneElement
                   ? 'extends BackboneElement'
-                  : isDomainResource
-                      ? 'extends DomainResource'
-                      : isResource
-                          ? 'extends Resource'
-                          : isElement
-                              ? 'extends Element'
-                              : '';
+                  : isCanonicalResource
+                      ? 'extends CanonicalResource'
+                      : isDomainResource
+                          ? 'extends DomainResource'
+                          : isResource
+                              ? 'extends Resource'
+                              : isElement
+                                  ? 'extends Element'
+                                  : '';
 }
 
 class Field {
@@ -105,7 +108,32 @@ class Field {
   }
 
   bool isSuperField(WritableClass writableClass) {
-    if (writableClass.isDomainResource) {
+    if (writableClass.isCanonicalResource) {
+      // Super fields for CanonicalResource
+      return <String>[
+        'id',
+        'meta',
+        'implicitrules',
+        'implicitruleselement',
+        'language',
+        'languageelement',
+        'text',
+        'contained',
+        'extension',
+        'extension_',
+        'modifierextension',
+        'url',
+        'version',
+        'status',
+        'experimental',
+        'date',
+        'publisher',
+        'contact',
+        'description',
+        'usecontext',
+        'jurisdiction',
+      ].contains(dartName.toLowerCase());
+    } else if (writableClass.isDomainResource) {
       // Super fields for DomainResource
       return <String>[
         'id',

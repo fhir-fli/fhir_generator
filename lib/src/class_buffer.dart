@@ -157,119 +157,83 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('@override')
     ..writeln('Map<String, dynamic> toJson() {')
-    ..writeln('  final json = <String, dynamic>{};');
+    ..writeln('  final json = <String, dynamic>{};')
 
-  // If the class represents a FHIR resource, add the resourceType.
+    // Add a reusable helper function for field addition
+    ..writeln('  void addField(String key, FhirBase? field) {')
+    ..writeln('    if (field != null) {')
+    ..writeln("      json[key] = field.toJson()['value'];")
+    ..writeln("      if (field.toJson()['_value'] != null) {")
+    ..writeln(r"        json['_$key'] = field.toJson()['_value'];")
+    ..writeln('      }')
+    ..writeln('    }')
+    ..writeln('  }');
+
+  // Add resourceType if the class represents a FHIR resource
   if (writableClass.isResource) {
     buffer.writeln("  json['resourceType'] = resourceType.toJson();");
   }
 
-  // Counter to generate unique variable names for each field.
+  // Counter for unique variable names (if needed for lists)
   var fieldCounter = 0;
 
   for (final field in writableClass.fields) {
     final fieldName = field.dartName;
-
-    // Handle FHIR field names with "_" suffix.
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
 
-    // Special handling for the `id` field
-    if (fieldName == 'id') {
-      if (field.isRequired) {
-        // Required `id` field - no null check
-        buffer.writeln('''
-        json['id'] = $fieldName.toJson()['value'];
-        ''');
-      } else {
-        // Optional `id` field - include null check
-        buffer.writeln('''
-        if ($fieldName != null) {
-          json['id'] = $fieldName!.toJson()['value'];
-        }
-        ''');
-      }
-      continue; // Skip the rest of the logic for `id`
-    }
-
-    // Generate a unique variable name for each field using a counter
-    final variableName = 'fieldJson$fieldCounter';
-    fieldCounter++;
-
     if (field.isPrimitiveType || field.isEnum) {
-      // Handle primitives with `value` and `_value`
       if (field.isList) {
-        // Handle list of primitives
         if (field.isRequired) {
           buffer.writeln('''
-          final $variableName = $fieldName.map((e) => e.toJson()).toList();
-          json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
-          if ($variableName.any((e) => e['_value'] != null)) {
-            json['_$jsonFieldName'] = $variableName.map((e) => e['_value']).toList();
+        if ($fieldName.isNotEmpty) {
+          final fieldJson${fieldCounter++} = $fieldName.map((e) => e.toJson()).toList();
+          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
+          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
+            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
           }
-          ''');
+        }
+        ''');
         } else {
           buffer.writeln('''
-          if ($fieldName != null && $fieldName!.isNotEmpty) {
-            final $variableName = $fieldName!.map((e) => e.toJson()).toList();
-            json['$jsonFieldName'] = $variableName.map((e) => e['value']).toList();
-            if ($variableName.any((e) => e['_value'] != null)) {
-              json['_$jsonFieldName'] = $variableName.map((e) => e['_value']).toList();
-            }
+        if ($fieldName != null && $fieldName!.isNotEmpty) {
+          final fieldJson${fieldCounter++} = $fieldName!.map((e) => e.toJson()).toList();
+          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
+          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
+            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
           }
-          ''');
+        }
+        ''');
         }
       } else {
-        // Handle single primitive
-        if (field.isRequired) {
-          buffer.writeln('''
-          final $variableName = $fieldName.toJson();
-          json['$jsonFieldName'] = $variableName['value'];
-          if ($variableName['_value'] != null) {
-            json['_$jsonFieldName'] = $variableName['_value'];
-          }
-          ''');
-        } else {
-          buffer.writeln('''
-          if ($fieldName != null) {
-            final $variableName = $fieldName!.toJson();
-            json['$jsonFieldName'] = $variableName['value'];
-            if ($variableName['_value'] != null) {
-              json['_$jsonFieldName'] = $variableName['_value'];
-            }
-          }
-          ''');
-        }
+        buffer.writeln("addField('$jsonFieldName', $fieldName);");
       }
     } else {
-      // Handle non-primitive fields (complex types)
       if (field.isList) {
-        // Handle list of complex types
         if (field.isRequired) {
           buffer.writeln('''
+        if ($fieldName.isNotEmpty) {
           json['$jsonFieldName'] = $fieldName.map((e) => e.toJson()).toList();
-          ''');
+        }
+        ''');
         } else {
           buffer.writeln('''
-          if ($fieldName != null && $fieldName!.isNotEmpty) {
-            json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
-          }
-          ''');
+        if ($fieldName != null && $fieldName!.isNotEmpty) {
+          json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
         }
-      } else {
-        // Handle single complex type
-        if (field.isRequired) {
-          buffer.writeln('''
+        ''');
+        }
+      } else if (field.isRequired) {
+        buffer.writeln('''
           json['$jsonFieldName'] = $fieldName.toJson();
-          ''');
-        } else {
-          buffer.writeln('''
-          if ($fieldName != null) {
-            json['$jsonFieldName'] = $fieldName!.toJson();
-          }
-          ''');
+        ''');
+      } else {
+        buffer.writeln('''
+        if ($fieldName != null) {
+          json['$jsonFieldName'] = $fieldName!.toJson();
         }
+        ''');
       }
     }
   }
@@ -291,9 +255,6 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
-    if(writableClass.className.startsWith('Patient')){
-      print('Field: ${field}');
-    }
     final fieldType = field.dartType;
 
     final fieldName = field.dartName;
@@ -301,7 +262,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
 
-    // Special handling for the `id` field (assuming it's a FHIR primitive like FhirString)
+    // Special handling for the id field (assuming it's a FHIR primitive like FhirString)
     if (fieldName == 'id') {
       buffer.writeln(
         "    $fieldName: json['$jsonFieldName'] != null ? "
@@ -385,14 +346,22 @@ void _writeFromYamlFactory(StringBuffer buffer, WritableClass writableClass) {
   buffer.writeln('''
   /// Deserialize [$writableName] 
   /// from a [String] or [YamlMap] object
-  factory $writableName.fromYaml(dynamic yaml,) => yaml is String
-      ? $writableName.fromJson(
-          jsonDecode(jsonEncode(loadYaml(yaml))) as Map<String, Object?>,)
-      : yaml is YamlMap
-          ? $writableName.fromJson(
-              jsonDecode(jsonEncode(yaml)) as Map<String, Object?>,)
-          : throw ArgumentError(
-              '$writableName ''cannot be constructed from input provided, ''it is neither a yaml string nor a yaml map.',);
+  factory $writableName.fromYaml(dynamic yaml,) {
+    if (yaml is String) {
+      return $writableName.fromJson(
+        yamlToJson(yaml),
+      );
+    } else if (yaml is YamlMap) {
+      return $writableName.fromJson(
+        yamlMapToJson(yaml),
+      );
+    } else {
+      throw ArgumentError(
+        '$writableName ''cannot be constructed from the provided input. '
+        'It must be a YAML string or YAML map.',
+      );
+    }
+  }
   ''');
 }
 
@@ -403,7 +372,8 @@ void _writeFromJsonStringFactory(
   final writableName = writableClass.dartName;
 
   buffer.writeln('''
-  /// Factory constructor for [$writableName] 
+  /// Factory constructor for 
+  /// [$writableName] 
   /// that takes in a [String]
   /// Convenience method to avoid the json Encoding/Decoding normally required
   /// to get data from a [String]

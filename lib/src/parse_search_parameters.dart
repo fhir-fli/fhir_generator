@@ -94,7 +94,7 @@ void _generateSearchFiles(
 ) {
   for (final entry in resourceParameters.entries) {
     final resourceType = entry.key;
-    if (resourceType != 'DomainResource') {
+    if (resourceType != 'DomainResource' && resourceType != 'CanonicalResource') {
       final className = 'Search$resourceType';
       final parameters = entry.value;
 

@@ -164,6 +164,9 @@ List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
   return enumValuesWithComments;
 }
 
+String fixValueDotValue(String value) =>
+    ['value', 'equals', 'validate'].contains(value) ? '${value}_' : value;
+
 String _buildEnumStringWithComments(
   String enumName,
   List<Map<String, String>> enumValuesWithComments,
@@ -186,15 +189,11 @@ String _buildEnumStringWithComments(
   }
 
   buffer
-    // ..writeln('@Entity()')
-    ..writeln('class $enumName {')
+    ..writeln('class $enumName extends PrimitiveType<String> {')
     ..writeln('  // Private constructor for internal use (like enum)')
-    ..writeln('  $enumName._(this.fhirCode, {this.element});\n')
-    // ..writeln('  /// Auto-incrementing ID for ObjectBox.')
-    // ..writeln('  @Id(assignable: true)')
-    // ..writeln('  int dbId = 0;\n')
+    ..writeln('  $enumName._(super.value, [super.element]);\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
-    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json) {')
+    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
     ..writeln('    final elementJson =')
     ..writeln("        json['_value'] as Map<String, dynamic>?;")
@@ -203,14 +202,12 @@ String _buildEnumStringWithComments(
     ..writeln('        : null;')
     ..writeln('    if (value == null && element != null) {')
     ..writeln('      return $enumName.elementOnly.withElement(element);')
-    ..writeln('    }')
-    ..writeln('    return $enumName._(value!, element: element);')
-    ..writeln('  }\n')
-    ..writeln(' /// The String value of this enum (FHIR code)')
-    ..writeln('  final String fhirCode;\n')
-    ..writeln('  /// The Element value of this enum')
-    ..writeln('  final Element? element;\n')
-    ..writeln('  /// $enumName values');
+    ..writeln('    } else if (value == null && element == null){')
+    ..writeln(
+      "throw ArgumentError('$enumName cannot be constructed from JSON.',);",
+    )
+    ..writeln('}    return $enumName._(value, element);')
+    ..writeln('  }\n');
 
   final addedEnumValues = <EnumValue>[];
 
@@ -236,7 +233,8 @@ String _buildEnumStringWithComments(
   for (final value in addedEnumValues) {
     buffer
       ..writeln('    /// ${value.value}')
-      ..writeln('  static final $enumName ${value.value} = $enumName._(')
+      ..writeln(
+          '  static final $enumName ${fixValueDotValue(value.value)} = $enumName._(')
       ..writeln("    '${value.code}',")
       ..writeln('  );');
   }
@@ -250,24 +248,72 @@ String _buildEnumStringWithComments(
     ..writeln('  static final List<$enumName> values = [');
 
   for (final value in addedEnumValues) {
-    buffer.writeln('    ${value.value},');
+    buffer.writeln('    ${fixValueDotValue(value.value)},');
   }
 
   buffer
     ..writeln('];\n')
+    ..writeln('/// Clones the current instance')
+    ..writeln('@override')
+    ..writeln('$enumName clone() =>')
+    ..writeln('$enumName._(value, element?.clone() as Element?,);\n')
+    ..writeln(
+      '/// Sets a property on the associated [Element], returning a new instance.',
+    )
+    ..writeln('@override')
+    ..writeln('$enumName setElement(String name, dynamic elementValue,) {')
+    ..writeln('return $enumName._(')
+    ..writeln('value,')
+    ..writeln('element?.setProperty(name, elementValue),')
+    ..writeln(');')
+    ..writeln('}\n')
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln('    return $enumName._(fhirCode, element: newElement);')
+    ..writeln('    return $enumName._(value, newElement);')
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
+    ..writeln('@override')
     ..writeln('  Map<String, dynamic> toJson() => {')
-    ..writeln("    'value': fhirCode.isEmpty ? null : fhirCode,")
+    ..writeln("    'value': (value?.isEmpty ?? false) ? null : value,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln('  String toString() => fhirCode;')
-    ..writeln('}\n');
+    ..writeln("  String toString() => value ?? '';")
+    ..writeln('\n')
+    ..writeln('/// Creates a modified copy with updated properties.')
+    ..writeln('@override')
+    ..writeln('$enumName copyWith({')
+    ..writeln('String? newValue,')
+    ..writeln('Element? element,')
+    ..writeln('Map<String, Object?>? userData,')
+    ..writeln('List<String>? formatCommentsPre,')
+    ..writeln('List<String>? formatCommentsPost,')
+    ..writeln('Map<String, List<void Function()>>? propertyChanged,')
+    ..writeln('List<dynamic>? annotations,')
+    ..writeln('List<FhirBase>? children,')
+    ..writeln('Map<String, FhirBase>? namedChildren,')
+    ..writeln('}) {')
+    ..writeln('if ((newValue ?? value) is! int) {')
+    ..writeln(
+      r"throw ArgumentError('Invalid input for FhirInteger: $newValue');",
+    )
+    ..writeln('}')
+    ..writeln('return $enumName._(')
+    ..writeln('newValue ?? value,')
+    ..writeln('(element ?? this.element)?.copyWith(')
+    ..writeln('userData: userData ?? this.element?.userData,')
+    ..writeln(
+      'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
+    )
+    ..writeln('formatCommentsPost:')
+    ..writeln('formatCommentsPost ?? this.element?.formatCommentsPost,')
+    ..writeln('annotations: annotations ?? this.element?.annotations,')
+    ..writeln('children: children ?? this.element?.children,')
+    ..writeln('namedChildren: namedChildren ?? this.element?.namedChildren,')
+    ..writeln('),')
+    ..writeln(');')
+    ..writeln('}}');
 
   return buffer.toString();
 }
