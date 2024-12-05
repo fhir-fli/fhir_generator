@@ -191,7 +191,7 @@ String _buildEnumStringWithComments(
   buffer
     ..writeln('class $enumName extends PrimitiveType<String> {')
     ..writeln('  // Private constructor for internal use (like enum)')
-    ..writeln('  $enumName._(super.value, [super.element]);\n')
+    ..writeln('  const $enumName._(super.value, [super.element]);\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
     ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
@@ -291,8 +291,6 @@ String _buildEnumStringWithComments(
     ..writeln('List<String>? formatCommentsPost,')
     ..writeln('Map<String, List<void Function()>>? propertyChanged,')
     ..writeln('List<dynamic>? annotations,')
-    ..writeln('List<FhirBase>? children,')
-    ..writeln('Map<String, FhirBase>? namedChildren,')
     ..writeln('}) {')
     ..writeln('if ((newValue ?? value) is! int) {')
     ..writeln(
@@ -309,8 +307,6 @@ String _buildEnumStringWithComments(
     ..writeln('formatCommentsPost:')
     ..writeln('formatCommentsPost ?? this.element?.formatCommentsPost,')
     ..writeln('annotations: annotations ?? this.element?.annotations,')
-    ..writeln('children: children ?? this.element?.children,')
-    ..writeln('namedChildren: namedChildren ?? this.element?.namedChildren,')
     ..writeln('),')
     ..writeln(');')
     ..writeln('}}');

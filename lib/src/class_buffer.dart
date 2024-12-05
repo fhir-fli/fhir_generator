@@ -121,7 +121,7 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
   buffer
         ..writeln('/// Primary constructor for ')
         ..writeln('/// [$writableName]')
-        ..writeln('\n  $writableName({')
+        ..writeln('\n  const $writableName({')
       // ..writeln('    this.dbId = 0,')
       ;
   for (final field in writableClass.fields) {
@@ -136,9 +136,7 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('    super.userData,')
     ..writeln('    super.formatCommentsPre,')
     ..writeln('    super.formatCommentsPost,')
-    ..writeln('    super.annotations,')
-    ..writeln('    super.children,')
-    ..writeln('    super.namedChildren,');
+    ..writeln('    super.annotations,');
 
   // Close constructor
   if (writableClass.isResource) {
@@ -411,8 +409,6 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('    List<String>? formatCommentsPre,')
     ..writeln('    List<String>? formatCommentsPost,')
     ..writeln('    List<dynamic>? annotations,')
-    ..writeln('    List<FhirBase>? children,')
-    ..writeln('    Map<String, FhirBase>? namedChildren,')
     ..writeln('  }) {')
     ..writeln('    return $writableName(');
 
@@ -433,8 +429,6 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
       'this.formatCommentsPost,',
     )
     ..writeln('      annotations: annotations ?? this.annotations,')
-    ..writeln('      children: children ?? this.children,')
-    ..writeln('      namedChildren: namedChildren ?? this.namedChildren,')
     ..writeln('    );')
     ..writeln('  }');
 }

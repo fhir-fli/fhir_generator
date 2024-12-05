@@ -17,10 +17,10 @@ const String schemaPathZip = '$definitionsPath/fhir.schema.json.zip';
 
 // Paths and Directory Names for Writing
 const String codeDirectory = '$writeDirectory/lib/src';
-const String fhirDirectory = '$codeDirectory/fhir';
-const String searchesDirectory = '$codeDirectory/fhir_at_rest/searches';
+const String fhirDirectory = '$codeDirectory/models';
+const String searchesDirectory = '$codeDirectory/rest/searches';
 const String testDirectory = '$writeDirectory/test/src';
-const String testFhirDirectory = '$testDirectory/fhir';
+const String testFhirDirectory = '$testDirectory/models';
 const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
 
 // Paths and Directory Names for FHIR Ant

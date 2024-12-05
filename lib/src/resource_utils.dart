@@ -63,7 +63,7 @@ void _generateFile(
   String fileName,
 ) {
   final content = builder(resourceTypes);
-  File('$fhirDirectory/utils/$fileName').writeAsStringSync(content);
+  File('$codeDirectory/utils/$fileName').writeAsStringSync(content);
 }
 
 // Build content for resource_from_json.dart

@@ -71,7 +71,7 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
     ..writeln('};');
 
   // Write the result to a file (e.g., fhir_field_map.dart)
-  File('$fhirDirectory/utils/fhir_field_map.dart')
+  File('$codeDirectory/utils/fhir_field_map.dart')
       .writeAsStringSync(finalBuffer.toString());
 }
 
