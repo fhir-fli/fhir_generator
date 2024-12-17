@@ -26,8 +26,6 @@ class WritableClass {
       ? 'EvidenceVariable'
       : className.fhirToDartTypes;
 
-  String get objectBoxName => 'ObjectBox$className';
-  String get isarName => 'Isar$className';
   final String classPath;
   bool get isBaseClass => classPath.split('.').length == 1;
   String get baseClass => classPath.split('.').first;
@@ -51,9 +49,6 @@ class WritableClass {
     field.setSuperField(this);
     fields.add(field);
   }
-
-  String get extendsObClause =>
-      isResource ? 'extends fhir_ant.ObjectBoxResource' : '';
 
   String get extendsClause => isDataType
       ? 'extends DataType'
@@ -91,8 +86,6 @@ class Field {
   String get dartName => fhirName.fhirFieldToDartName;
   final String fhirType;
   String get dartType => fhirType.fhirToDartTypes;
-  String get objectBoxType => fhirType.fhirToObjectBoxTypes;
-  String get isarType => fhirType.fhirToIsarTypes;
   final String comment;
   final String path;
   bool needsElement;

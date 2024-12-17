@@ -32,55 +32,39 @@ extension FhirGenerate on String {
     return !excludedTypes.contains(toLowerCase());
   }
 
-  /// Centralized type mappings for different contexts (Dart, ObjectBox, Isar)
+  /// Centralized type mappings for different contexts (Dart)
   static const _typeMappings = {
-    'string': ['FhirString', 'String', 'String'],
-    'base64binary': ['FhirBase64Binary', 'String', 'String'],
-    'boolean': ['FhirBoolean', 'bool', 'bool'],
-    'canonical': ['FhirCanonical', 'String', 'String'],
-    'code': ['FhirCode', 'String', 'String'],
-    'date': ['FhirDate', 'String', 'String'],
-    'decimal': ['FhirDecimal', 'double', 'double'],
-    'datetime': ['FhirDateTime', 'String', 'String'],
-    'uri': ['FhirUri', 'String', 'String'],
-    'url': ['FhirUrl', 'String', 'String'],
-    'id': ['FhirId', 'String', 'String'],
-    'instant': ['FhirInstant', 'String', 'String'],
-    'integer': ['FhirInteger', 'int', 'int'],
-    'integer64': [
-      'FhirInteger64',
-      'String',
-      'String',
-    ], // BigInt handling in Isar
-    'markdown': ['FhirMarkdown', 'String', 'String'],
-    'oid': ['FhirOid', 'String', 'String'],
-    'positiveint': ['FhirPositiveInt', 'int', 'int'],
-    'time': ['FhirTime', 'String', 'String'],
-    'unsignedint': ['FhirUnsignedInt', 'int', 'int'],
-    'uuid': ['FhirUuid', 'String', 'String'],
-    'duration': ['FhirDuration', 'ObjectBoxFhirDuration', 'IsarFhirDuration'],
-    'xhtml': ['FhirXhtml', 'String', 'String'],
-    'meta': ['FhirMeta', 'ObjectBoxFhirMeta', 'IsarFhirMeta'],
-    'expression': [
-      'FhirExpression',
-      'ObjectBoxFhirExpression',
-      'IsarFhirExpression',
-    ],
-    'list': ['FhirList', 'ObjectBoxFhirList', 'IsarFhirList'],
-    'extension': [
-      'FhirExtension',
-      'ObjectBoxFhirExtension',
-      'IsarFhirExtension',
-    ],
-    'resourceList': ['Resource', 'ObjectBoxResource', 'IsarResource'],
-    'group': ['FhirGroup', 'ObjectBoxFhirGroup', 'IsarFhirGroup'],
-    'endpoint': ['FhirEndpoint', 'ObjectBoxFhirEndpoint', 'IsarFhirEndpoint'],
-    'http://hl7.org/fhirpath/system.string': ['FhirString', 'String', 'String'],
-    'evidencevariable': [
-      'EvidenceModelCharacteristicVariable',
-      'ObjectBoxEvidenceModelCharacteristicVariable',
-      'IsarEvidenceModelCharacteristicVariable',
-    ],
+    'string': [ 'FhirString' ],
+    'base64binary': [ 'FhirBase64Binary' ],
+    'boolean': [ 'FhirBoolean' ],
+    'canonical': ['FhirCanonical'],
+    'code': [ 'FhirCode'],
+    'date': ['FhirDate' ],
+    'decimal': ['FhirDecimal'],
+    'datetime': ['FhirDateTime'],
+    'uri': ['FhirUri'],
+    'url': ['FhirUrl'],
+    'id': ['FhirId'],
+    'instant': ['FhirInstant'],
+    'integer': ['FhirInteger'],
+    'integer64': ['FhirInteger64'],
+    'markdown': ['FhirMarkdown'],
+    'oid': ['FhirOid',],
+    'positiveint': ['FhirPositiveInt',],
+    'time': ['FhirTime',],
+    'unsignedint': ['FhirUnsignedInt',],
+    'uuid': ['FhirUuid',],
+    'duration': ['FhirDuration',],
+    'xhtml': ['FhirXhtml',],
+    'meta': ['FhirMeta',],
+    'expression': ['FhirExpression'],
+    'list': ['FhirList',],
+    'extension': ['FhirExtension'],
+    'resourceList': ['Resource',],
+    'group': ['FhirGroup',],
+    'endpoint': ['FhirEndpoint',],
+    'http://hl7.org/fhirpath/system.string': ['FhirString',],
+    'evidencevariable': ['EvidenceModelCharacteristicVariable'],
   };
 
   /// Helper method to retrieve the type mapping based on the provided index.
@@ -91,17 +75,6 @@ extension FhirGenerate on String {
       ['List', 'Group', 'Endpoint'].contains(this) ? 'Fhir$this' : this;
 
   String get fhirToDartTypes => _getTypeMapping(this, 0);
-  String get fhirToObjectBoxTypes {
-    final typeMapObject = _getTypeMapping(this, 1);
-    if (!typeMapObject.isPrimitiveType &&
-        !typeMapObject.startsWith('ObjectBox')) {
-      return 'ObjectBox$typeMapObject';
-    } else {
-      return typeMapObject;
-    }
-  }
-
-  String get fhirToIsarTypes => _getTypeMapping(this, 2);
 
   bool get isPrimitiveType => <String>[
         'base64binary',

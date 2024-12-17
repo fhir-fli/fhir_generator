@@ -165,7 +165,11 @@ List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
 }
 
 String fixValueDotValue(String value) =>
-    ['value', 'equals', 'validate'].contains(value) ? '${value}_' : value;
+    ['value', 'equals', 'validate', 'id', 'copy'].contains(value)
+        ? '${value}_'
+        : value == 'extension_'
+            ? 'extensionValue'
+            : value;
 
 String _buildEnumStringWithComments(
   String enumName,
@@ -178,7 +182,6 @@ String _buildEnumStringWithComments(
           '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
         )
         ..writeln("import 'package:fhir_r4/fhir_r4.dart';")
-      // ..writeln("import 'package:objectbox/objectbox.dart';\n")
       ;
 
   if (valueSet.containsKey('description')) {
@@ -191,7 +194,12 @@ String _buildEnumStringWithComments(
   buffer
     ..writeln('class $enumName extends PrimitiveType<String> {')
     ..writeln('  // Private constructor for internal use (like enum)')
-    ..writeln('  const $enumName._(super.value, [super.element]);\n')
+    ..writeln('  $enumName._(')
+    ..writeln('    super.value,{')
+    ..writeln('    super.element,')
+    ..writeln('    super.id,')
+    ..writeln('    super.extension_,')
+    ..writeln('  });\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
     ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
@@ -206,7 +214,7 @@ String _buildEnumStringWithComments(
     ..writeln(
       "throw ArgumentError('$enumName cannot be constructed from JSON.',);",
     )
-    ..writeln('}    return $enumName._(value, element);')
+    ..writeln('}    return $enumName._(value, element: element);')
     ..writeln('  }\n');
 
   final addedEnumValues = <EnumValue>[];
@@ -233,8 +241,8 @@ String _buildEnumStringWithComments(
   for (final value in addedEnumValues) {
     buffer
       ..writeln('    /// ${value.value}')
-      ..writeln(
-          '  static final $enumName ${fixValueDotValue(value.value)} = $enumName._(')
+      ..writeln('  static final $enumName ${fixValueDotValue(value.value)} '
+          '= $enumName._(')
       ..writeln("    '${value.code}',")
       ..writeln('  );');
   }
@@ -243,7 +251,9 @@ String _buildEnumStringWithComments(
     ..writeln(
       '  /// For instances where an Element is present but not value\n',
     )
-    ..writeln("  static final $enumName elementOnly = $enumName._('');\n")
+    ..writeln(
+      "  static final $enumName elementOnly = $enumName._('');\n",
+    )
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static final List<$enumName> values = [');
 
@@ -256,20 +266,12 @@ String _buildEnumStringWithComments(
     ..writeln('/// Clones the current instance')
     ..writeln('@override')
     ..writeln('$enumName clone() =>')
-    ..writeln('$enumName._(value, element?.clone() as Element?,);\n')
     ..writeln(
-      '/// Sets a property on the associated [Element], returning a new instance.',
+      '$enumName._(value, element: element?.clone() as Element?,);\n',
     )
-    ..writeln('@override')
-    ..writeln('$enumName setElement(String name, dynamic elementValue,) {')
-    ..writeln('return $enumName._(')
-    ..writeln('value,')
-    ..writeln('element?.setProperty(name, elementValue),')
-    ..writeln(');')
-    ..writeln('}\n')
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln('    return $enumName._(value, newElement);')
+    ..writeln('    return $enumName._( value, element: newElement);')
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('@override')
@@ -286,10 +288,11 @@ String _buildEnumStringWithComments(
     ..writeln('$enumName copyWith({')
     ..writeln('String? newValue,')
     ..writeln('Element? element,')
+    ..writeln('FhirString? id,')
+    ..writeln('List<FhirExtension>? extension_,')
     ..writeln('Map<String, Object?>? userData,')
     ..writeln('List<String>? formatCommentsPre,')
     ..writeln('List<String>? formatCommentsPost,')
-    ..writeln('Map<String, List<void Function()>>? propertyChanged,')
     ..writeln('List<dynamic>? annotations,')
     ..writeln('}) {')
     ..writeln('if ((newValue ?? value) is! int) {')
@@ -298,11 +301,12 @@ String _buildEnumStringWithComments(
     )
     ..writeln('}')
     ..writeln('return $enumName._(')
-    ..writeln('newValue ?? value,')
-    ..writeln('(element ?? this.element)?.copyWith(')
+    ..writeln(' newValue ?? value,')
+    ..writeln('element: (element ?? this.element)?.copyWith(')
     ..writeln('userData: userData ?? this.element?.userData,')
     ..writeln(
-      'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
+      'formatCommentsPre: formatCommentsPre ?? '
+      'this.element?.formatCommentsPre,',
     )
     ..writeln('formatCommentsPost:')
     ..writeln('formatCommentsPost ?? this.element?.formatCommentsPost,')

@@ -23,9 +23,6 @@ const String testDirectory = '$writeDirectory/test/src';
 const String testFhirDirectory = '$testDirectory/models';
 const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
 
-// Paths and Directory Names for FHIR Ant
-// const String fhirAntObDirectory = '$fhirAntDirectory/lib/data/objectbox';
-
 // Lists for Configuration
 const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
 const List<String> ignoredClasses = ['ExampleScenario_Instance'];

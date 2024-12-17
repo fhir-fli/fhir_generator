@@ -54,13 +54,6 @@ void _writeFields(
 ) {
   final writableName = writableClass.dartName;
 
-  // buffer
-  //   ..writeln('/// Auto-incrementing ID for ObjectBox.')
-  //   ..writeln('  @Id(assignable: true)')
-  //   ..writeln('  @override')
-  //   ..writeln('  // ignore: overridden_fields')
-  //   ..writeln('  int dbId;\n');
-
   // Close constructor
   if (writableClass.isResource) {
     buffer
@@ -132,11 +125,12 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
   }
 
   // Add FhirBase-specific fields
-  buffer
-    ..writeln('    super.userData,')
-    ..writeln('    super.formatCommentsPre,')
-    ..writeln('    super.formatCommentsPost,')
-    ..writeln('    super.annotations,');
+  buffer.writelnIf(
+    condition: !writableClass.isDomainResource &&
+        !writableClass.isCanonicalResource &&
+        !writableClass.isResource,
+    content: '    super.disallowExtensions,',
+  );
 
   // Close constructor
   if (writableClass.isResource) {
@@ -414,21 +408,26 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Assign each field in the constructor
   for (final field in writableClass.fields) {
-    buffer.writeln('      ${field.dartName}:'
-        ' ${field.dartName} ?? this.${field.dartName},');
+    if (!writableClass.isResource && !writableClass.isBackboneElement && field.dartName == 'element') {
+      buffer
+        ..writeln('element: (element ?? this.element)?.copyWith(')
+        ..writeln('userData: userData ?? this.element?.userData,')
+        ..writeln(
+          'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
+        )
+        ..writeln(
+          'formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
+        )
+        ..writeln('annotations: annotations ?? this.element?.annotations,')
+        ..writeln('),');
+    } else {
+      buffer.writeln('      ${field.dartName}:'
+          ' ${field.dartName} ?? this.${field.dartName},');
+    }
   }
 
   // Assign FhirBase fields
   buffer
-    ..writeln('      userData: userData ?? this.userData,')
-    ..writeln(
-      '      formatCommentsPre: formatCommentsPre ?? this.formatCommentsPre,',
-    )
-    ..writeln(
-      '      formatCommentsPost: formatCommentsPost ?? '
-      'this.formatCommentsPost,',
-    )
-    ..writeln('      annotations: annotations ?? this.annotations,')
     ..writeln('    );')
     ..writeln('  }');
 }

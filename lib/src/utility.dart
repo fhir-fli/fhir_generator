@@ -55,9 +55,8 @@ String formatComment(String comment, {int indentationLevel = 0}) {
 void writeToFile(
   StringBuffer buffer,
   String className,
-  Generator generator, {
-  bool isObjectbox = false,
-}) {
+  Generator generator,
+) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
   // Early exit if no valid file name is found
@@ -73,9 +72,6 @@ void writeToFile(
   final fileTypeDirectory =
       className.isResource ? 'resource_types' : 'data_types';
   final filePath =
-      // isObjectbox
-      //     ? '$fhirAntObDirectory/$fileTypeDirectory/objectbox_${writeFileName.properFileName}.dart'
-      // :
       '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
 
   try {
