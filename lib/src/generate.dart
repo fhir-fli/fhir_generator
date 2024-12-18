@@ -91,7 +91,7 @@ void _generateFromSd(
 
   writeToFile(buffer, className, generator);
 
-  final goBuffer = generateGoClassBuffer(classes, fhirFieldMapBuffer);
+  final goBuffer = generateGoStructBuffer(classes);
 
   writeToFile(goBuffer, className, generator, true);
 }

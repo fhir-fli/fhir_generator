@@ -1,9 +1,9 @@
 export 'consts.dart';
-export 'dart_class_buffer.dart';
+export 'class_buffer_dart.dart';
 export 'fhir_generate_extension.dart';
 export 'file_io.dart';
 export 'generate.dart';
-export 'go_class_buffer.dart';
+export 'class_buffer_go.dart';
 export 'parse_search_parameters.dart';
 export 'resource_utils.dart';
 export 'utility.dart';

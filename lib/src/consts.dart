@@ -24,7 +24,7 @@ const String testFhirDirectory = '$testDirectory/models';
 const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
 
 // Go Directories
-const String goDirectory = '$goWriteDirectory/fhir';
+const String goDirectory = '$goWriteDirectory/fhir_r4b_go';
 
 // Lists for Configuration
 const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
