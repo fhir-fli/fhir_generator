@@ -1,12 +1,14 @@
 // ignore_for_file: avoid_print
 
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_generator/src/export.dart';
 import 'package:fhir_generator/terminologies/loinc.dart';
 import 'package:fhir_generator/terminologies/snomed.dart';
 
 const String fhirVersion = 'fhir_r4';
 const String fhirResourceType = 'R4ResourceType';
 const String writeDirectory = '../fhir_r4';
+const String goWriteDirectory = '../fhir_r4b_go';
 // const String fhirAntDirectory = '../fhir_ant';
 
 /// Snomed GPS: https://www.snomed.org/gps
@@ -41,6 +43,7 @@ Future<void> main() async {
   print('Files exported');
   writeEnums(generator);
   print('Enums written');
+  writeGoEnums(generator);
   generateResourceUtils();
   print('Resource utils generated');
   parseSearchParameters();

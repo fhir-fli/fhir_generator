@@ -55,9 +55,12 @@ String formatComment(String comment, {int indentationLevel = 0}) {
 void writeToFile(
   StringBuffer buffer,
   String className,
-  Generator generator,
-) {
+  Generator generator, [
+  // ignore: avoid_positional_boolean_parameters
+  bool isGo = false,
+]) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
+  if(isGo)  print('writeFileName: $writeFileName');
 
   // Early exit if no valid file name is found
   if (writeFileName == null) {
@@ -72,7 +75,10 @@ void writeToFile(
   final fileTypeDirectory =
       className.isResource ? 'resource_types' : 'data_types';
   final filePath =
+      isGo ? '$goDirectory/${writeFileName.properFileName}.go' :
       '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
+
+  if(isGo) print(filePath);
 
   try {
     // Write the buffer content to the specified file path

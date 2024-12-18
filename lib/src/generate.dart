@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_generator/src/export.dart';
 
 void classesFromStructureDefinitions(Generator generator) {
   final definitionBundles = _getStructureDefinitionBundles();
@@ -89,6 +90,10 @@ void _generateFromSd(
   final buffer = generateClassBuffer(classes, fhirFieldMapBuffer);
 
   writeToFile(buffer, className, generator);
+
+  final goBuffer = generateGoClassBuffer(classes, fhirFieldMapBuffer);
+
+  writeToFile(goBuffer, className, generator, true);
 }
 
 Map<String, WritableClass> _buildWritableClasses(
@@ -114,8 +119,8 @@ Map<String, WritableClass> _buildWritableClasses(
   for (final dynamic elementDefinition in elements) {
     if ((elementDefinition['path'] as String?)?.startsWith('Patient') ??
         false) {
-          print('PATH: ${elementDefinition["path"]}');
-        }
+      print('PATH: ${elementDefinition["path"]}');
+    }
     final element = elementDefinition as Map<String, dynamic>;
     String? enumName;
 

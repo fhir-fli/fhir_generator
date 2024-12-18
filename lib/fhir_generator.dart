@@ -1,6 +1,6 @@
 export 'main.dart';
-export 'src/class_buffer.dart';
 export 'src/consts.dart';
+export 'src/dart_class_buffer.dart';
 export 'src/fhir_generate_extension.dart';
 export 'src/file_io.dart';
 export 'src/generate.dart';
