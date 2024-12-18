@@ -53,23 +53,21 @@ String getGoEnumName(
 }
 
 /// Extracts enum values from ValueSets, including nested concepts and systems
-/// Extracts enum values from ValueSets, including nested concepts and systems.
-/// Ensures that duplicate values are not added.
 List<Map<String, String>> _extractGoEnumValues(
   Map<String, dynamic> valueSet,
   Map<String, Map<String, dynamic>> codesAndVS,
 ) {
   final enumValues = <Map<String, String>>[];
-  final addedCodes = <String>{}; // Set to track added codes for uniqueness
+  final addedCodes = <String>{};
 
   void processConcepts(List<Map<String, dynamic>> concepts) {
     for (final concept in concepts) {
       final code = concept['code'] as String;
       if (addedCodes.contains(code)) {
-        continue; // Skip duplicate codes
+        continue;
       }
 
-      addedCodes.add(code); // Mark the code as added
+      addedCodes.add(code);
       enumValues.add({
         'code': code,
         'display': _sanitizeComment(concept['display'] as String? ?? ''),
@@ -85,7 +83,6 @@ List<Map<String, String>> _extractGoEnumValues(
     }
   }
 
-  // Process "compose/include" systems
   final compose = valueSet['compose'] as Map<String, dynamic>?;
   final includes = (compose?['include'] as List<dynamic>?)
           ?.whereType<Map<String, dynamic>>()
@@ -114,7 +111,6 @@ List<Map<String, String>> _extractGoEnumValues(
     }
   }
 
-  // Process top-level "concept" in ValueSet
   final topLevelConcepts = valueSet['concept'] as List<dynamic>?;
   if (topLevelConcepts != null) {
     processConcepts(
@@ -136,37 +132,33 @@ String _buildGoEnumString(
     ..writeln(
       '// ${_sanitizeComment(valueSet['description'] as String? ?? 'Generated from ValueSet')}',
     )
-    ..writeln('package fhir_r4b_go\n')
+    ..writeln('package fhir_r4b_go')
     ..writeln('// $enumName represents the FHIR ValueSet as an enumeration')
-    ..writeln('type $enumName int\n')
+    ..writeln('type $enumName struct {')
+    ..writeln('	Value   *string  `json:"value,omitempty"`')
+    ..writeln('	Element *Element `json:"_value,omitempty"`')
+    ..writeln('}\n')
+    ..writeln('// Enum constants')
     ..writeln('const (');
-
-  for (var i = 0; i < values.length; i++) {
-    final value = values[i];
-    final enumValue = _toGoSafeEnumValue(value['code']!);
-
-    buffer
-      ..writeln('	// ${value['display']}: ${value['definition']}')
-      ..writeln('	${enumName}_$enumValue $enumName = iota');
-  }
-
-  buffer
-    ..writeln(')\n')
-    ..writeln('// String converts the enum to its string representation')
-    ..writeln('func (e $enumName) String() string {')
-    ..writeln('	switch e {');
 
   for (final value in values) {
     final enumValue = _toGoSafeEnumValue(value['code']!);
     buffer.writeln(
-      '	case ${enumName}_$enumValue: '
-      'return "${value['display']?.replaceAll('"', r'\"')}"',
+      '\t${enumName}_$enumValue = "${value['code']}" // ${value['display']}: ${value['definition']}',
     );
   }
 
   buffer
-    ..writeln('	default: return "Unknown"')
-    ..writeln('	}')
+    ..writeln(')\n')
+    ..writeln('// Clone creates a deep copy of the enum')
+    ..writeln('func (e $enumName) Clone() *$enumName {')
+    ..writeln('	return &$enumName{Value: e.Value, Element: e.Element.Clone()}')
+    ..writeln('}\n')
+    ..writeln('// Equals checks equality between two enums')
+    ..writeln('func (e *$enumName) Equals(other *$enumName) bool {')
+    ..writeln(
+      '	return e.Value == other.Value && e.Element.Equals(other.Element)',
+    )
     ..writeln('}\n');
 
   return buffer.toString();
@@ -174,14 +166,34 @@ String _buildGoEnumString(
 
 /// Ensures Go-safe enum names
 String _toGoSafeEnumValue(String value) {
+  // Map of special symbols to descriptive names
+  const symbolMap = {
+    '+': 'Positive',
+    '-': 'Negative',
+    '<': 'LessThan',
+    '<=': 'LessThanOrEqualTo',
+    '>': 'GreaterThan',
+    '>=': 'GreaterThanOrEqualTo',
+    '=': 'Equals',
+    '!=': 'NotEquals',
+  };
+
+  // Check if the value is a symbol and replace it
+  if (symbolMap.containsKey(value)) {
+    return symbolMap[value]!;
+  }
+
+  // Otherwise, sanitize and process as before
   var modified = value.replaceAll(RegExp('[^a-zA-Z0-9]'), '_');
   if (RegExp(r'^\d').hasMatch(modified)) {
     modified = 'Value$modified';
   }
+
   const reservedKeywords = {'type', 'const', 'func', 'var', 'map', 'struct'};
   if (reservedKeywords.contains(modified.toLowerCase())) {
     modified = '${modified}_';
   }
+
   return modified.capitalize;
 }
 
@@ -189,12 +201,9 @@ String _toGoSafeEnumValue(String value) {
 /// spaces.
 String _sanitizeComment(String comment) {
   return comment
-      .replaceAll(RegExp(r'[\r\n]+'), ' ') // Replace newlines with a space
-      .replaceAll(
-        RegExp(r'\s{2,}'),
-        ' ',
-      ) // Replace multiple spaces with a single space
-      .trim(); // Remove leading and trailing spaces
+      .replaceAll(RegExp(r'[\r\n]+'), ' ')
+      .replaceAll(RegExp(r'\s{2,}'), ' ')
+      .trim();
 }
 
 /// Checks if the ValueSet is invalid
