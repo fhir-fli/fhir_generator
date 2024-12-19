@@ -1,5 +1,7 @@
 import 'package:fhir_generator/fhir_generator.dart';
 
+bool fmt = false;
+
 StringBuffer generateGoStructBuffer(
   Map<String, WritableClass> classes,
 ) {
@@ -15,7 +17,17 @@ StringBuffer generateGoStructBuffer(
     _writeGoStruct(buffer, writableClass);
   }
 
-  return buffer;
+  if (fmt) {
+    final newBuffer = StringBuffer(
+      buffer
+          .toString()
+          .replaceFirst('"encoding/json"', '"encoding/json"\n\t"fmt"'),
+    );
+    fmt = false;
+    return newBuffer;
+  } else {
+    return buffer;
+  }
 }
 
 void _writeGoStruct(StringBuffer buffer, WritableClass writableClass) {
@@ -46,9 +58,12 @@ void _writeGoStructHeader(StringBuffer buffer, WritableClass writableClass) {
 void _writeGoFields(StringBuffer buffer, WritableClass writableClass) {
   for (final field in writableClass.fields) {
     final fieldName = field.dartName.capitalize;
-    final fieldType = field.isList
+    var fieldType = field.isList
         ? '[]*${field.dartType.fhirToDartTypes.resourceTypesToDart}'
         : '*${field.dartType.fhirToDartTypes.resourceTypesToDart}';
+    if (fieldType == '*PropertyTypeEnum') {
+      fieldType = '*PropertyType';
+    }
     final jsonTag = '`json:"${field.dartName.camelCase},omitempty"`';
 
     buffer.writeln('\t$fieldName $fieldType $jsonTag');
@@ -73,19 +88,197 @@ void _writeGoFromJSON(StringBuffer buffer, WritableClass writableClass) {
   final structName = writableClass.dartName.capitalize;
 
   buffer
-    ..writeln('// FromJSON populates $structName from JSON data.')
-    ..writeln('func (m *$structName) FromJSON(data []byte) error {')
-    ..writeln('\treturn json.Unmarshal(data, m)')
-    ..writeln('}\n');
+    ..writeln('// UnmarshalJSON populates $structName from JSON data.')
+    ..writeln('func (m *$structName) UnmarshalJSON(data []byte) error {')
+    ..writeln('	temp := struct {');
+
+  for (final field in writableClass.fields) {
+    final jsonFieldName = field.dartName.camelCase;
+
+    // Use interface{} for fields requiring special handling
+    if (field.isPrimitiveType || field.isList && field.isPrimitiveType) {
+      buffer.writeln(
+          '		${field.dartName.capitalize} interface{} `json:"$jsonFieldName,omitempty"`',);
+    } else {
+      final fieldType = field.isList
+          ? '[]*${field.dartType.fhirToDartTypes.resourceTypesToDart}'
+          : '*${field.dartType.fhirToDartTypes.resourceTypesToDart}';
+      buffer.writeln(
+          '		${field.dartName.capitalize} $fieldType `json:"$jsonFieldName,omitempty"`',);
+    }
+  }
+
+  buffer
+    ..writeln('	}{}')
+    ..writeln('	if err := json.Unmarshal(data, &temp); err != nil {')
+    ..writeln('		return err')
+    ..writeln('	}');
+
+  for (final field in writableClass.fields) {
+    final fieldName = field.dartName.capitalize;
+
+    if (field.isPrimitiveType) {
+      buffer
+        ..writeln('	if temp.$fieldName != nil {')
+        ..writeln('		switch v := temp.$fieldName.(type) {')
+        ..writeln('		case float64:')
+        ..writeln('			parsed, err := New${field.dartType.capitalize}(v, nil)')
+        ..writeln(
+            '			if err != nil { return fmt.Errorf("failed to parse $fieldName: %w", err) }',)
+        ..writeln('			m.$fieldName = parsed')
+        ..writeln('		case string:')
+        ..writeln('			parsed, err := New${field.dartType.capitalize}(v, nil)')
+        ..writeln(
+            '			if err != nil { return fmt.Errorf("failed to parse $fieldName: %w", err) }',)
+        ..writeln('			m.$fieldName = parsed')
+        ..writeln('		case map[string]interface{}:')
+        ..writeln('			parsed, err := New${field.dartType.capitalize}FromMap(v)')
+        ..writeln(
+            '			if err != nil { return fmt.Errorf("failed to parse $fieldName: %w", err) }',)
+        ..writeln('			m.$fieldName = parsed')
+        ..writeln('		default:')
+        ..writeln('			return fmt.Errorf("invalid type for $fieldName: %T", v)')
+        ..writeln('		}')
+        ..writeln('	}');
+        fmt = true;
+    } else if (field.isList && field.isPrimitiveType) {
+      buffer
+        ..writeln('	if temp.$fieldName != nil {')
+        ..writeln('		list, ok := temp.$fieldName.([]interface{})')
+        ..writeln(
+            '		if !ok { return fmt.Errorf("invalid type for $fieldName: expected []interface{}") }',)
+        ..writeln(
+            '		m.$fieldName = make([]*${field.dartType.fhirToDartTypes.resourceTypesToDart}, len(list))',)
+        ..writeln('		for i, item := range list {')
+        ..writeln('			switch v := item.(type) {')
+        ..writeln('			case float64:')
+        ..writeln('				parsed, err := New${field.dartType.capitalize}(v, nil)')
+        ..writeln(
+            '				if err != nil { return fmt.Errorf("failed to parse $fieldName[%d]: %w", i, err) }',)
+        ..writeln('				m.$fieldName[i] = parsed')
+        ..writeln('			case string:')
+        ..writeln('				parsed, err := New${field.dartType.capitalize}(v, nil)')
+        ..writeln(
+            '				if err != nil { return fmt.Errorf("failed to parse $fieldName[%d]: %w", i, err) }',)
+        ..writeln('				m.$fieldName[i] = parsed')
+        ..writeln('			case map[string]interface{}:')
+        ..writeln(
+            '				parsed, err := New${field.dartType.capitalize}FromMap(v)',)
+        ..writeln(
+            '				if err != nil { return fmt.Errorf("failed to parse $fieldName[%d]: %w", i, err) }',)
+        ..writeln('				m.$fieldName[i] = parsed')
+        ..writeln('			default:')
+        ..writeln(
+            '				return fmt.Errorf("invalid type for $fieldName[%d]: %T", i, v)',)
+        ..writeln('			}')
+        ..writeln('		}')
+        ..writeln('	}');
+        fmt = true;
+    } else {
+      buffer.writeln('	m.$fieldName = temp.$fieldName');
+    }
+  }
+
+  buffer
+    ..writeln('	return nil')
+    ..writeln('}');
 }
 
 void _writeGoToJSON(StringBuffer buffer, WritableClass writableClass) {
   final structName = writableClass.dartName.capitalize;
 
   buffer
-    ..writeln('// ToJSON converts $structName to JSON data.')
-    ..writeln('func (m *$structName) ToJSON() ([]byte, error) {')
-    ..writeln('\treturn json.Marshal(m)')
+    ..writeln('// MarshalJSON converts $structName to JSON data.')
+    ..writeln('func (m *$structName) MarshalJSON() ([]byte, error) {')
+    ..writeln('\toutput := struct {');
+
+  // Generate fields for primitives, lists, and their associated element maps
+  for (final field in writableClass.fields) {
+    final jsonFieldName = field.fhirName.camelCase;
+
+    if (field.isList && field.isPrimitiveType) {
+      buffer.writeln(
+        '\t\t${field.dartName.capitalize} []interface{} `json:"$jsonFieldName,omitempty"`',
+      );
+      buffer.writeln(
+        '\t\t${field.dartName.capitalize}Element []map[string]interface{} `json:"_$jsonFieldName,omitempty"`',
+      );
+    } else if (field.isPrimitiveType) {
+      buffer.writeln(
+        '\t\t${field.dartName.capitalize} interface{} `json:"$jsonFieldName,omitempty"`',
+      );
+      buffer.writeln(
+        '\t\t${field.dartName.capitalize}Element map[string]interface{} `json:"_$jsonFieldName,omitempty"`',
+      );
+    } else {
+      var fieldType = field.isList
+          ? '[]*${field.dartType.fhirToDartTypes.resourceTypesToDart}'
+          : '*${field.dartType.fhirToDartTypes.resourceTypesToDart}';
+      if (fieldType == '*PropertyTypeEnum') {
+        fieldType = '*PropertyType';
+      }
+      buffer.writeln(
+        '\t\t${field.dartName.capitalize} $fieldType `json:"$jsonFieldName,omitempty"`',
+      );
+    }
+  }
+
+  buffer.writeln('\t}{}');
+
+  // Assign values to the generated fields
+  for (final field in writableClass.fields) {
+    final fieldName = field.dartName.capitalize;
+
+    // Handle lists of primitives
+    if (field.isList && field.isPrimitiveType) {
+      buffer
+        ..writeln('\tif len(m.$fieldName) > 0 {')
+        ..writeln(
+          '\t\toutput.$fieldName = make([]interface{}, len(m.$fieldName))',
+        )
+        ..writeln(
+          '\t\toutput.${fieldName}Element = make([]map[string]interface{}, len(m.$fieldName))',
+        )
+        ..writeln('\t\tfor i, item := range m.$fieldName {')
+        ..writeln('\t\t\tif item != nil && item.Value != nil {')
+        ..writeln(
+          '\t\t\t\toutput.$fieldName[i] = item.Value',
+        ) // Automatically resolves to type
+        ..writeln('\t\t\t}')
+        ..writeln('\t\t\tif item != nil && item.Element != nil {')
+        ..writeln(
+          '\t\t\t\toutput.${fieldName}Element[i] = toMapOrNil(item.Element.MarshalJSON())',
+        )
+        ..writeln('\t\t\t}')
+        ..writeln('\t\t}')
+        ..writeln('\t}');
+    }
+
+    // Handle single primitive types
+    else if (field.isPrimitiveType) {
+      buffer
+        ..writeln('\tif m.$fieldName != nil && m.$fieldName.Value != nil {')
+        ..writeln(
+          '\t\toutput.$fieldName = m.$fieldName.Value',
+        ) // Automatically resolves to type
+        ..writeln('\t\tif m.$fieldName.Element != nil {')
+        ..writeln(
+          '\t\t\toutput.${fieldName}Element = toMapOrNil(m.$fieldName.Element.MarshalJSON())',
+        )
+        ..writeln('\t\t}')
+        ..writeln('\t}');
+    }
+
+    // Handle non-primitive types
+    else {
+      buffer.writeln(
+        '\toutput.$fieldName = m.$fieldName',
+      );
+    }
+  }
+
+  buffer
+    ..writeln('\treturn json.Marshal(output)')
     ..writeln('}\n');
 }
 

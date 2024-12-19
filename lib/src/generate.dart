@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 
-import 'package:fhir_generator/fhir_generator.dart';
 import 'package:fhir_generator/src/export.dart';
 
 void classesFromStructureDefinitions(Generator generator) {

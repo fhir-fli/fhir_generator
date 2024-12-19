@@ -93,6 +93,8 @@ class Field {
   final bool isRequired;
   final bool isEnum;
   bool get isPrimitiveType => fhirType.isPrimitiveType;
+  bool get needsGoString => fhirType.needsGoString;
+  bool get needsGoTimeFormat => fhirType.needsGoTimeFormat;
   bool isSuper = false;
   final bool isComplex;
 

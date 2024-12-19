@@ -34,12 +34,12 @@ extension FhirGenerate on String {
 
   /// Centralized type mappings for different contexts (Dart)
   static const _typeMappings = {
-    'string': [ 'FhirString' ],
-    'base64binary': [ 'FhirBase64Binary' ],
-    'boolean': [ 'FhirBoolean' ],
+    'string': ['FhirString'],
+    'base64binary': ['FhirBase64Binary'],
+    'boolean': ['FhirBoolean'],
     'canonical': ['FhirCanonical'],
-    'code': [ 'FhirCode'],
-    'date': ['FhirDate' ],
+    'code': ['FhirCode'],
+    'date': ['FhirDate'],
     'decimal': ['FhirDecimal'],
     'datetime': ['FhirDateTime'],
     'uri': ['FhirUri'],
@@ -49,21 +49,47 @@ extension FhirGenerate on String {
     'integer': ['FhirInteger'],
     'integer64': ['FhirInteger64'],
     'markdown': ['FhirMarkdown'],
-    'oid': ['FhirOid',],
-    'positiveint': ['FhirPositiveInt',],
-    'time': ['FhirTime',],
-    'unsignedint': ['FhirUnsignedInt',],
-    'uuid': ['FhirUuid',],
-    'duration': ['FhirDuration',],
-    'xhtml': ['FhirXhtml',],
-    'meta': ['FhirMeta',],
+    'oid': [
+      'FhirOid',
+    ],
+    'positiveint': [
+      'FhirPositiveInt',
+    ],
+    'time': [
+      'FhirTime',
+    ],
+    'unsignedint': [
+      'FhirUnsignedInt',
+    ],
+    'uuid': [
+      'FhirUuid',
+    ],
+    'duration': [
+      'FhirDuration',
+    ],
+    'xhtml': [
+      'FhirXhtml',
+    ],
+    'meta': [
+      'FhirMeta',
+    ],
     'expression': ['FhirExpression'],
-    'list': ['FhirList',],
+    'list': [
+      'FhirList',
+    ],
     'extension': ['FhirExtension'],
-    'resourceList': ['Resource',],
-    'group': ['FhirGroup',],
-    'endpoint': ['FhirEndpoint',],
-    'http://hl7.org/fhirpath/system.string': ['FhirString',],
+    'resourceList': [
+      'Resource',
+    ],
+    'group': [
+      'FhirGroup',
+    ],
+    'endpoint': [
+      'FhirEndpoint',
+    ],
+    'http://hl7.org/fhirpath/system.string': [
+      'FhirString',
+    ],
     'evidencevariable': ['EvidenceModelCharacteristicVariable'],
   };
 
@@ -75,6 +101,43 @@ extension FhirGenerate on String {
       ['List', 'Group', 'Endpoint'].contains(this) ? 'Fhir$this' : this;
 
   String get fhirToDartTypes => _getTypeMapping(this, 0);
+
+  bool get needsGoTimeFormat => <String>[
+        'date',
+        'fhirdate',
+        'fhir.date',
+        'datetime',
+        'fhirdatetime',
+        'fhir.datetime',
+        'instant',
+        'fhirinstant',
+        'time',
+        'fhirtime',
+        'fhir.time',
+      ].contains(toLowerCase());
+
+  bool get needsGoString => <String>[
+        'canonical',
+        'fhircanonical',
+        'date',
+        'fhirdate',
+        'fhir.date',
+        'datetime',
+        'fhirdatetime',
+        'fhir.datetime',
+        'instant',
+        'fhirinstant',
+        'time',
+        'fhirtime',
+        'fhir.time',
+        'uri',
+        'fhiruri',
+        'fhir.uri',
+        'url',
+        'fhirurl',
+        'uuid',
+        'fhiruuid',
+      ].contains(toLowerCase());
 
   bool get isPrimitiveType => <String>[
         'base64binary',
