@@ -2,18 +2,19 @@
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-StringBuffer generateClassBuffer(
+(StringBuffer, List<Field>) generateClassBuffer(
   Map<String, WritableClass> classes,
   StringBuffer fhirFieldMapBuffer,
 ) {
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    ..writeln("import 'package:yaml/yaml.dart';"); // Import helper
+    ..writeln("import 'package:yaml/yaml.dart';");
 
+  final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer);
-    _writeConstructor(buffer, writableClass);
+    polymorphicFields.addAll(_writeConstructor(buffer, writableClass));
     _writeFromJson(buffer, writableClass);
     _writeFromYamlFactory(buffer, writableClass);
     _writeFromJsonStringFactory(buffer, writableClass);
@@ -22,7 +23,7 @@ StringBuffer generateClassBuffer(
     _writeClassFooter(buffer, writableClass);
   }
 
-  return buffer;
+  return (buffer, polymorphicFields);
 }
 
 void _writeClassHeader(
@@ -34,11 +35,6 @@ void _writeClassHeader(
 
   final formattedComment = formatComment(writableClass.comment);
   buffer.writeln('/// [$writableName]\n$formattedComment');
-  // ..writeln('@Collection()');
-  // buffer.writeln('@JsonCodable()');
-  // buffer.writeln('@Data()');
-  // buffer.writeln('@JsonSerializable()');
-  // ..writeln('@Entity()');
 
   final extendsClause = writableClass.extendsClause;
   buffer.writeln('class $writableName $extendsClause {');
@@ -88,19 +84,13 @@ void _writeFields(
       // Format field comment
       final formattedComment = formatComment(field.comment);
 
-      buffer.writeln(
-        '/// [${field.dartName}] \n$formattedComment',
-      );
-
-      // Add @JsonKey annotation with the original field name
-      var originalFieldName = field.path.split('.').last;
-      originalFieldName = originalFieldName.contains('[x]')
-          ? field.dartName
-          : originalFieldName;
-      // buffer.writeln("@JsonKey(name: '$originalFieldName')");
-      buffer.writeln(
-        '  final $fieldDeclaration ${field.dartName};',
-      );
+      buffer
+        ..writeln(
+          '/// [${field.dartName}] \n$formattedComment',
+        )
+        ..writeln(
+          '  final $fieldDeclaration ${field.dartName};',
+        );
     }
   }
 
@@ -108,7 +98,10 @@ void _writeFields(
   fhirFieldMapBuffer.writeln('},');
 }
 
-void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
+List<Field> _writeConstructor(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
   final writableName = writableClass.dartName;
 
   buffer
@@ -117,10 +110,15 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
         ..writeln('\n  const $writableName({')
       // ..writeln('    this.dbId = 0,')
       ;
+
+  final polymorphicFields = <Field>[];
   for (final field in writableClass.fields) {
     if (field.fhirName != writableName) {
       buffer.writeln('    ${field.isRequired ? 'required ' : ''}'
           '${field.isSuper ? 'super' : 'this'}.${field.dartName},');
+    }
+    if (field.isPolymorphic) {
+      polymorphicFields.add(field);
     }
   }
 
@@ -143,6 +141,8 @@ void _writeConstructor(StringBuffer buffer, WritableClass writableClass) {
   } else {
     buffer.writeln('  });\n');
   }
+
+  return polymorphicFields;
 }
 
 void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
@@ -408,7 +408,9 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Assign each field in the constructor
   for (final field in writableClass.fields) {
-    if (!writableClass.isResource && !writableClass.isBackboneElement && field.dartName == 'element') {
+    if (!writableClass.isResource &&
+        !writableClass.isBackboneElement &&
+        field.dartName == 'element') {
       buffer
         ..writeln('element: (element ?? this.element)?.copyWith(')
         ..writeln('userData: userData ?? this.element?.userData,')

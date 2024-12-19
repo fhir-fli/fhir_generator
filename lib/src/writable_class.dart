@@ -80,6 +80,7 @@ class Field {
     required this.needsElement,
     required this.isEnum,
     this.isComplex = false,
+    this.isPolymorphic = false,
   });
 
   final String fhirName;
@@ -92,9 +93,9 @@ class Field {
   final bool isList;
   final bool isRequired;
   final bool isEnum;
+  bool isPolymorphic;
+  final List<String> polymorphicTypes = <String>[];
   bool get isPrimitiveType => fhirType.isPrimitiveType;
-  bool get needsGoString => fhirType.needsGoString;
-  bool get needsGoTimeFormat => fhirType.needsGoTimeFormat;
   bool isSuper = false;
   final bool isComplex;
 

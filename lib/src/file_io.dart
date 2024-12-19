@@ -8,18 +8,18 @@ import 'package:archive/archive_io.dart';
 import 'package:fhir_generator/fhir_generator.dart';
 
 void moveTerminologies() {
-  for (final file in [
-    'conceptmaps.json',
-    'dataelements.json',
-    'extension-definitions.json',
-    'profiles-others.json',
-    'profiles-resources.json',
-    'profiles-types.json',
-    'search-parameters.json',
-    // 'valuesets.json',
-  ]) {
+  // for (final file in [
+  //   'conceptmaps.json',
+  //   'dataelements.json',
+  //   'extension-definitions.json',
+  //   'profiles-others.json',
+  //   'profiles-resources.json',
+  //   'profiles-types.json',
+  //   'search-parameters.json',
+  //   // 'valuesets.json',
+  // ]) {
     // File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
-  }
+  // }
 }
 
 Future<void> extract() async {

@@ -86,13 +86,10 @@ void _generateFromSd(
   }
   final classes = _buildWritableClasses(sd, className, generator);
 
-  final buffer = generateClassBuffer(classes, fhirFieldMapBuffer);
+  final (buffer, polymorphicFields) =
+      generateClassBuffer(classes, fhirFieldMapBuffer);
 
-  writeToFile(buffer, className, generator);
-
-  final goBuffer = generateGoStructBuffer(classes);
-
-  writeToFile(goBuffer, className, generator, true);
+  writeToFile(buffer, className, generator, polymorphicFields);
 }
 
 Map<String, WritableClass> _buildWritableClasses(
@@ -249,18 +246,28 @@ Map<String, WritableClass> _buildWritableClasses(
           print(badValueSets.contains(newTypeString));
           print('2newTypeString: $newTypeString');
         }
-        classes[classPath]!.addField(
-          Field(
-            fhirName: fieldName.replaceAll('[x]', actualType.capitalize),
+        final oldField = classes[classPath]!.fields.firstWhereOrNull(
+              (Field field) => field.path == path,
+            );
+        if (oldField != null) {
+          oldField.polymorphicTypes.add(newTypeString);
+        } else {
+          var localClassName = classPath.split('.').first;
+          localClassName += classPath.split('.').last.capitalize;
+          final newField = Field(
+            fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
             fhirType: newTypeString,
             comment: element['definition'] as String? ?? '',
             needsElement: actualType.isPrimitiveType,
             isEnum: newTypeString == enumName,
             path: path,
-            isRequired: !fieldName.contains('[x]') && isRequired,
+            isRequired: isRequired,
             isList: isList,
-          ),
-        );
+            isPolymorphic: fieldName.contains('[x]'),
+          );
+          newField.polymorphicTypes.add(newTypeString);
+          classes[classPath]!.addField(newField);
+        }
       }
     } else {
       var fieldType = (types.first as Map<String, dynamic>)['code'] as String;
