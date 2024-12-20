@@ -75,7 +75,8 @@ void _writeFields(
 
     // Handle fields that are not super fields
     if (!field.isSuper) {
-      final thisType = field.dartType;
+      final thisType =
+          field.isPolymorphic ? field.dartName.capitalize : field.dartType;
 
       final fieldDeclaration = field.isList
           ? 'List<$thisType>${field.isRequired ? '' : '?'}'
@@ -288,6 +289,45 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
                   '$fieldType.fromJson(v as Map<String, dynamic>,),).toList() : null,',
         );
       }
+    } else if (field.isPolymorphic) {
+      buffer.writeln('    $fieldName:');
+      final subField = fieldName.split('X').first;
+      for (var i = 0; i < field.polymorphicTypes.length; i++) {
+        final type = field.polymorphicTypes[i];
+        final className =
+            '${type.capitalize}${fieldName.replaceFirst('X', '').capitalize}';
+        final jsonName = '$subField${type.capitalize}';
+        if (i == field.polymorphicTypes.length - 1) {
+          if (field.isRequired) {
+            buffer.writeln(
+              '       $className.fromJson({'
+              "'value': json['$jsonName'], "
+              "'_value': json['_$jsonName'],"
+              '}),',
+            );
+          } else {
+            buffer
+              ..writeln(
+                "json['$jsonName'] != null || json['_$jsonName'] != null",
+              )
+              ..writeln(
+                '      ? $className.fromJson({'
+                "'value': json['$jsonName'], "
+                "'_value': json['_$jsonName'],"
+                '}) : null,',
+              );
+          }
+        } else {
+          buffer
+            ..writeln("json['$jsonName'] != null || json['_$jsonName'] != null")
+            ..writeln(
+              '      ? $className.fromJson({'
+              "'value': json['$jsonName'], "
+              "'_value': json['_$jsonName'],"
+              '}) :',
+            );
+        }
+      }
     } else if (field.isPrimitiveType || field.isEnum) {
       // Handle single primitive values with elements
       buffer.writeln(
@@ -390,7 +430,8 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Add each field as an optional parameter
   for (final field in writableClass.fields) {
-    final fieldType = field.dartType;
+    final fieldType =
+        field.isPolymorphic ? field.dartName.capitalize : field.dartType;
 
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
 

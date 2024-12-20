@@ -16,36 +16,43 @@ const String writeDirectory = '../fhir_r4';
 /// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
 
 Future<void> main() async {
-  // await processSnomedGps();
-  print('Snomed GPS processed');
-  // await processLoincData();
-  print('Loinc processed');
-  final generator = Generator();
+  await processTerminologies();
+  await extractFhirResources();
+  generateClasses();
+  finalizeExports();
+}
+
+Future<void> processTerminologies() async {
+  // Add Snomed and LOINC processing here
+  print('Terminologies processed');
+}
+
+Future<void> extractFhirResources() async {
   await extract();
   print('FHIR extracted');
-  // moveTerminologies();
+  moveTerminologies();
   print('Terminologies moved');
+}
 
-  generator
+void generateClasses() {
+  final generator = Generator()
     ..addCodesAndVs(
-      codesAndValueSets(
-        valueSetPath,
-        examplesPath,
-        ndJsonExamplesPath,
-      ),
+      codesAndValueSets(valueSetPath, examplesPath, ndJsonExamplesPath),
     )
     ..addNames(populateNameMap(fhirSchemaPath));
-  print('Codes and ValueSets added');
+  print('Classes and ValueSets added');
   classesFromStructureDefinitions(generator);
-  print('Classes from StructureDefinitions added');
-  exportFiles();
-  print('Files exported');
+  print('Classes generated');
   writeEnums(generator);
   print('Enums written');
   generateResourceUtils();
   print('Resource utils generated');
   parseSearchParameters();
   print('Search parameters parsed');
+}
+
+void finalizeExports() {
+  exportFiles();
   deleteDirectories();
-  print('Directories deleted');
+  print('Export and cleanup complete');
 }

@@ -18,7 +18,7 @@ void moveTerminologies() {
   //   'search-parameters.json',
   //   // 'valuesets.json',
   // ]) {
-    // File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
+  // File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
   // }
 }
 
@@ -71,39 +71,62 @@ void _fixBrokenFiles() {
 
   final jsonFiles = directory
       .listSync(recursive: true)
-      .where((entity) => entity is File && entity.path.endsWith('.json'))
-      .cast<File>();
+      .whereType<File>()
+      .where((file) => file.path.endsWith('.json'));
 
   for (final file in jsonFiles) {
-    try {
-      final content = file.readAsStringSync();
-      final data = json.decode(content) as Map<String, dynamic>;
-
-      // Check if "resourceType" is "SearchParameter"
-      if (data['resourceType'] == 'SearchParameter') {
-        // Check if "base" key is missing
-        if (!data.containsKey('base')) {
-          data['base'] = (data['id'] as String).contains('codesystem')
-              ? ['CodeSystem']
-              : (data['id'] as String).contains('valueset')
-                  ? ['ValueSet']
-                  : ['Resource'];
-          print('Updated file: ${file.path}');
-          // Write the updated content back to the file
-          file.writeAsStringSync(json.encode(data));
-        }
-      } else if (data['resourceType'] == 'CodeSystem' ||
-          data['resourceType'] == 'ValueSet') {
-        if (!data.containsKey('status')) {
-          data['status'] = 'active';
-          print('Updated file: ${file.path}');
-          file.writeAsStringSync(json.encode(data));
-        }
-      }
-    } catch (e) {
-      print('Failed to process file: ${file.path}, error: $e');
-    }
+    _processFile(file);
   }
+}
+
+void _processFile(File file) {
+  try {
+    final content = file.readAsStringSync();
+    final data = json.decode(content) as Map<String, dynamic>;
+
+    final handler = _handlers[data['resourceType']];
+    if (handler != null) {
+      handler(file, data);
+    }
+  } catch (e) {
+    print('Failed to process file: ${file.path}, error: $e');
+  }
+}
+
+final Map<String, void Function(File, Map<String, dynamic>)> _handlers = {
+  'SearchParameter': _handleSearchParameter,
+  'CodeSystem': _handleCodeSystem,
+  'ValueSet': _handleValueSet,
+};
+
+void _handleSearchParameter(File file, Map<String, dynamic> data) {
+  if (!data.containsKey('base')) {
+    data['base'] = (data['id'] as String).contains('codesystem')
+        ? ['CodeSystem']
+        : (data['id'] as String).contains('valueset')
+            ? ['ValueSet']
+            : ['Resource'];
+    _writeUpdatedFile(file, data);
+  }
+}
+
+void _handleCodeSystem(File file, Map<String, dynamic> data) {
+  if (!data.containsKey('status')) {
+    data['status'] = 'active';
+    _writeUpdatedFile(file, data);
+  }
+}
+
+void _handleValueSet(File file, Map<String, dynamic> data) {
+  if (!data.containsKey('status')) {
+    data['status'] = 'active';
+    _writeUpdatedFile(file, data);
+  }
+}
+
+void _writeUpdatedFile(File file, Map<String, dynamic> data) {
+  print('Updated file: ${file.path}');
+  file.writeAsStringSync(json.encode(data));
 }
 
 void exportFiles() {

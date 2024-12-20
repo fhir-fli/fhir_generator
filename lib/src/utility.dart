@@ -90,8 +90,9 @@ void writeToFile(
         ..write("part of '${writeFileName.properFileName}.dart';\n\n");
       for (final field in polymorphicFields) {
         polymorphicBuffer.writeln(formatComment(field.comment));
-        final fieldName = field.dartName.capitalize.replaceAll('.', '');
-        polymorphicBuffer.writeln('sealed class $fieldName{}');
+        final fieldName = field.dartName.capitalize;
+        polymorphicBuffer
+          .writeln('sealed class $fieldName extends DataType{}');
         for (final subField in field.polymorphicTypes) {
           polymorphicBuffer.writeln(formatComment(field.comment));
           final className =
@@ -149,7 +150,7 @@ void writeToFile(
             ..writeln(
               '  factory $className.fromJson(Map<String, dynamic> json,) =>',
             )
-            ..writeln('      $superClassName.fromJson(json) as $className;')
+            ..writeln('      $superClassName.fromJson(json) as $className;\n')
             ..writeln('}');
         }
       }

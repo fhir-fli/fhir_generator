@@ -263,7 +263,7 @@ Map<String, WritableClass> _buildWritableClasses(
             path: path,
             isRequired: isRequired,
             isList: isList,
-            isPolymorphic: fieldName.contains('[x]'),
+            isPolymorphic: true,
           );
           newField.polymorphicTypes.add(newTypeString);
           classes[classPath]!.addField(newField);
