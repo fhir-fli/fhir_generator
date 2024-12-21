@@ -69,6 +69,9 @@ void _writeFields(
     // Add field details to fhirFieldMapBuffer
     final isList = field.isList;
     final fieldType = field.dartType;
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
     fhirFieldMapBuffer.writeln(
       "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
     );
@@ -87,10 +90,10 @@ void _writeFields(
 
       buffer
         ..writeln(
-          '/// [${field.dartName}] \n$formattedComment',
+          '/// [$fieldName] \n$formattedComment',
         )
         ..writeln(
-          '  final $fieldDeclaration ${field.dartName};',
+          '  final $fieldDeclaration $fieldName;',
         );
     }
   }
@@ -115,8 +118,11 @@ List<Field> _writeConstructor(
   final polymorphicFields = <Field>[];
   for (final field in writableClass.fields) {
     if (field.fhirName != writableName) {
+      final fieldName = field.isPolymorphic
+          ? '${field.dartName.split('X').first}X'
+          : field.dartName;
       buffer.writeln('    ${field.isRequired ? 'required ' : ''}'
-          '${field.isSuper ? 'super' : 'this'}.${field.dartName},');
+          '${field.isSuper ? 'super' : 'this'}.$fieldName,');
     }
     if (field.isPolymorphic) {
       polymorphicFields.add(field);
@@ -171,7 +177,9 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
   var fieldCounter = 0;
 
   for (final field in writableClass.fields) {
-    final fieldName = field.dartName;
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
@@ -250,7 +258,9 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
   for (final field in writableClass.fields) {
     final fieldType = field.dartType;
 
-    final fieldName = field.dartName;
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
     final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
@@ -442,12 +452,15 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Add each field as an optional parameter
   for (final field in writableClass.fields) {
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
     final fieldType =
         field.isPolymorphic ? field.dartName.capitalize : field.dartType;
 
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
 
-    buffer.writeln('    $fieldDeclaration ${field.dartName},');
+    buffer.writeln('    $fieldDeclaration $fieldName,');
   }
 
   // Add FhirBase-specific fields
@@ -461,6 +474,9 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Assign each field in the constructor
   for (final field in writableClass.fields) {
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
     if (!writableClass.isResource &&
         !writableClass.isBackboneElement &&
         field.dartName == 'element') {
@@ -476,8 +492,8 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
         ..writeln('annotations: annotations ?? this.element?.annotations,')
         ..writeln('),');
     } else {
-      buffer.writeln('      ${field.dartName}:'
-          ' ${field.dartName} ?? this.${field.dartName},');
+      buffer.writeln('      $fieldName:'
+          ' $fieldName ?? this.$fieldName,');
     }
   }
 
