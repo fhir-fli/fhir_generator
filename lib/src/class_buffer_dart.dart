@@ -294,18 +294,24 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
       final subField = fieldName.split('X').first;
       for (var i = 0; i < field.polymorphicTypes.length; i++) {
         final type = field.polymorphicTypes[i];
-        final className =
-            '${type.capitalize}${fieldName.replaceFirst('X', '').capitalize}';
+        final className = type.capitalize.fhirToDartTypes;
+        // '${type.capitalize}${fieldName.replaceFirst('X', '').capitalize}';
         final jsonName = '$subField${type.capitalize}';
         if (i == field.polymorphicTypes.length - 1) {
           if (field.isRequired) {
-            buffer.writeln(
-              '       $className.fromJson({'
-              "'value': json['$jsonName'], "
-              "'_value': json['_$jsonName'],"
-              '}),',
-            );
-          } else {
+            if (className.isPrimitiveType) {
+              buffer.writeln(
+                '       $className.fromJson({'
+                "'value': json['$jsonName'], "
+                "'_value': json['_$jsonName'],"
+                '}),',
+              );
+            } else {
+              buffer.writeln(
+                "      $className.fromJson(json: json['$jsonName']),",
+              );
+            }
+          } else if (className.isPrimitiveType) {
             buffer
               ..writeln(
                 "json['$jsonName'] != null || json['_$jsonName'] != null",
@@ -315,6 +321,12 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
                 "'value': json['$jsonName'], "
                 "'_value': json['_$jsonName'],"
                 '}) : null,',
+              );
+          } else {
+            buffer
+              ..writeln("json['$jsonName'] != null")
+              ..writeln(
+                "      ? $className.fromJson(json: json['$jsonName']) : null,",
               );
           }
         } else {

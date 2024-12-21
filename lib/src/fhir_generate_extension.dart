@@ -139,6 +139,18 @@ extension FhirGenerate on String {
         'fhiruuid',
       ].contains(toLowerCase());
 
+  bool get requiresToString => <String>[
+        'canonical',
+        'fhircanonical',
+        'uri',
+        'fhiruri',
+        'fhir.uri',
+        'url',
+        'fhirurl',
+        'uuid',
+        'fhiruuid',
+      ].contains(toLowerCase());
+
   bool get isDateTime => <String>[
         'date',
         'fhirdate',
@@ -148,6 +160,30 @@ extension FhirGenerate on String {
         'fhir.datetime',
         'instant',
         'fhirinstant',
+      ].contains(toLowerCase());
+
+  bool get inputIsString => <String>[
+        'base64binary',
+        'fhirbase64binary',
+        'fhir.base64binary',
+        'code',
+        'fhircode',
+        'fhir.code',
+        'id',
+        'fhirid',
+        'markdown',
+        'fhirmarkdown',
+        'oid',
+        'fhiroid',
+        'string',
+        'fhirstring',
+        'fhir.string',
+        'time',
+        'fhirtime',
+        'fhir.time',
+        'xhtml',
+        'fhirxhtml',
+        'http://hl7.org/fhirpath/system.string',
       ].contains(toLowerCase());
 
   bool get isPrimitiveType => <String>[

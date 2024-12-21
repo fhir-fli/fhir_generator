@@ -10,35 +10,321 @@ import 'package:fhir_generator/src/export.dart';
 void classesFromStructureDefinitions(Generator generator) {
   final definitionBundles = _getStructureDefinitionBundles();
   final fieldMapBuffer = StringBuffer();
+  final classes = <String, WritableClass>{};
 
   for (final file in definitionBundles) {
-    _processBundle(file, fieldMapBuffer, generator);
+    classes.addAll(_processBundle(file, fieldMapBuffer, generator));
   }
 
   _writeFhirFieldMap(fieldMapBuffer);
+
+  // Generate polymorphic types after processing all bundles
+  _generatePolymorphicPartsFromClasses(classes, generator);
+}
+
+String resolveFilePath(String className, Generator generator) {
+  final writeFileName = className.fileNameFromClassName(generator.nameMap);
+
+  // Early exit if no valid file name is found
+  if (writeFileName == null) {
+    print(
+      'Warning: Skipping file generation for class $className, invalid file '
+      'name.',
+    );
+    throw ArgumentError('Invalid file name for class $className');
+  }
+
+  // Prepare the file path based on the class type (resource or data type)
+  final fileTypeDirectory =
+      className.isResource ? 'resource_types' : 'data_types';
+  final filePath =
+      '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
+  return filePath;
+}
+
+void _generatePolymorphicPartsFromClasses(
+  Map<String, WritableClass> classes,
+  Generator generator,
+) {
+  final polymorphicBuffer = StringBuffer();
+
+  // final polymorphicFieldsByFile = <String, StringBuffer>{};
+
+  for (final entry in classes.entries) {
+    // final className = entry.key;
+    final writableClass = entry.value;
+
+    // Resolve the file path dynamically
+    // final filePath = resolveFilePath(className.split('.').first, generator);
+
+    // Ensure a buffer exists for the file
+    // final polymorphicBuffer = polymorphicFieldsByFile.putIfAbsent(
+    //   filePath,
+    //   () => StringBuffer()
+    //     ..write(
+    //       "part of '${filePath.split('/').last.replaceFirst('.dart', '')}.dart';\n\n",
+    //     ),
+    // );
+
+    // Check for polymorphic fields in the class
+    for (final field in writableClass.fields.where((f) => f.isPolymorphic)) {
+      final fieldName = field.dartName.capitalize;
+      polymorphicBuffer
+        ..writeln(formatComment(field.comment))
+        ..writeln('sealed class $fieldName extends DataType {}');
+
+      //     for (final subField in field.polymorphicTypes) {
+      //       final subClassName =
+      //           '${subField.capitalize}${fieldName.replaceFirst('X', '')}';
+      //       final superClassName =
+      //           subField.isPrimitiveType && !subField.startsWith('Fhir')
+      //               ? 'Fhir${subField.capitalize}'
+      //               : subField.capitalize.fhirToDartTypes;
+
+      //       // Generate code for special handling of Date, DateTime, Instant, primitives, or complex objects
+      //       if (subField.capitalize == 'Date') {
+      //         _handleDateConstructor(
+      //           polymorphicBuffer,
+      //           subClassName,
+      //           superClassName,
+      //           fieldName,
+      //         );
+      //       } else if (subField.capitalize == 'DateTime' ||
+      //           subField.capitalize == 'Instant') {
+      //         _handleDateTimeOrInstantConstructor(
+      //           polymorphicBuffer,
+      //           subClassName,
+      //           superClassName,
+      //           fieldName,
+      //         );
+      //       } else if (subField.isPrimitiveType) {
+      //         _handlePrimitiveConstructor(
+      //           polymorphicBuffer,
+      //           subClassName,
+      //           superClassName,
+      //           fieldName,
+      //         );
+      //       } else {
+      //         _handleComplexConstructor(
+      //           polymorphicBuffer,
+      //           subClassName,
+      //           superClassName,
+      //           fieldName,
+      //           classes,
+      //         );
+      //       }
+      //     }
+      //   }
+      // }
+
+      // // Write all buffers to their corresponding files
+      // polymorphicFieldsByFile.forEach((filePath, buffer), {
+      //   ,,,if (buffer.toString().split('\n').length > 3) {
+      //     final polymorphicFilePath = filePath.replaceFirst('.dart', '.g.dart');
+      //     File(polymorphicFilePath).writeAsStringSync(buffer.toString());
+      //     print('Successfully wrote polymorphic types to: $polymorphicFilePath');
+      //   }
+      // });
+    }
+  }
+}
+
+void _handleDateConstructor(
+  StringBuffer buffer,
+  String className,
+  String superClassName,
+  String fieldName,
+) {
+  buffer
+    ..writeln(formatComment('[$className]'))
+    ..writeln('class $className extends $superClassName')
+    ..writeln('    implements $fieldName {')
+    ..writeln(formatComment('Constructor for $className'))
+    ..writeln('  $className.fromBase({')
+    ..writeln('  required super.year,')
+    ..writeln('  super.month,')
+    ..writeln('  super.day,')
+    ..writeln('  super.isUtc = false,')
+    ..writeln('  super.element,')
+    ..writeln('}) : super.fromBase();\n')
+    ..writeln(formatComment('Factory constructor using [$superClassName]'))
+    ..writeln('  factory $className.fromJson(Map<String, dynamic> json,) {')
+    ..writeln('    final superClass = $superClassName.fromJson(json);')
+    ..writeln('    return $className.fromBase(')
+    ..writeln('      year: superClass.year,')
+    ..writeln('      month: superClass.month,')
+    ..writeln('      day: superClass.day,')
+    ..writeln('      isUtc: superClass.isUtc,')
+    ..writeln('      element: superClass.element,')
+    ..writeln('    );')
+    ..writeln('  }')
+    ..writeln('}');
+}
+
+void _handleDateTimeOrInstantConstructor(
+  StringBuffer buffer,
+  String className,
+  String superClassName,
+  String fieldName,
+) {
+  buffer
+    ..writeln(formatComment('[$className]'))
+    ..writeln('class $className extends $superClassName')
+    ..writeln('    implements $fieldName {')
+    ..writeln(formatComment('Constructor for $className'))
+    ..writeln('  $className.fromBase({')
+    ..writeln('  required super.year,')
+    ..writeln('  super.month,')
+    ..writeln('  super.day,')
+    ..writeln('  super.hour,')
+    ..writeln('  super.minute,')
+    ..writeln('  super.second,')
+    ..writeln('  super.millisecond,')
+    ..writeln('  super.microsecond,')
+    ..writeln('  super.timeZoneOffset,')
+    ..writeln('  super.isUtc = false,')
+    ..writeln('  super.element,')
+    ..writeln('}) : super.fromBase();\n')
+    ..writeln(formatComment('Factory constructor using [$superClassName]'))
+    ..writeln('  factory $className.fromJson(Map<String, dynamic> json,) {')
+    ..writeln('    final superClass = $superClassName.fromJson(json);')
+    ..writeln('    return $className.fromBase(')
+    ..writeln('      year: superClass.year,')
+    ..writeln('      month: superClass.month,')
+    ..writeln('      day: superClass.day,')
+    ..writeln('      hour: superClass.hour,')
+    ..writeln('      minute: superClass.minute,')
+    ..writeln('      second: superClass.second,')
+    ..writeln('      millisecond: superClass.millisecond,')
+    ..writeln('      microsecond: superClass.microsecond,')
+    ..writeln('      timeZoneOffset: superClass.timeZoneOffset,')
+    ..writeln('      isUtc: superClass.isUtc,')
+    ..writeln('      element: superClass.element,')
+    ..writeln('    );')
+    ..writeln('  }')
+    ..writeln('}');
+}
+
+void _handlePrimitiveConstructor(
+  StringBuffer buffer,
+  String className,
+  String superClassName,
+  String fieldName,
+) {
+  buffer
+    ..writeln(formatComment('[$className]'))
+    ..writeln('class $className extends $superClassName')
+    ..writeln('    implements $fieldName {')
+    ..writeln(formatComment('Constructor for $className'))
+    ..writeln('  $className(')
+    ..writeln('    super.input,{')
+    ..writeln('    super.id,')
+    ..writeln('    super.element,')
+    ..writeln('    super.extension_,')
+    ..writeln('  });\n')
+    ..writeln(formatComment('Factory constructor using [$superClassName]'))
+    ..writeln('  factory $className.fromJson(Map<String, dynamic> json,) {')
+    ..writeln('    final superClass = $superClassName.fromJson(json);')
+    ..writeln('    return $className(')
+    ..writeln(
+      '      superClass.${superClassName.requiresToString ? "input" : "value"},',
+    )
+    ..writeln('      id: superClass.id,')
+    ..writeln('      element: superClass.element,')
+    ..writeln('      extension_: superClass.extension_,')
+    ..writeln('    );')
+    ..writeln('  }')
+    ..writeln('}');
+}
+
+void _handleComplexConstructor(
+  StringBuffer buffer,
+  String className,
+  String superClassName,
+  String fieldName,
+  Map<String, WritableClass> classes,
+) {
+  final superFields =
+      _collectAllFields(superClassName.replaceFirst('Fhir', ''), classes);
+  final addedFields = <String>{};
+
+  buffer
+    ..writeln(formatComment('[$className]'))
+    ..writeln('class $className extends $superClassName')
+    ..writeln('    implements $fieldName {')
+    ..writeln(formatComment('Constructor for $className'))
+    ..writeln('  $className({');
+
+  for (final field in superFields) {
+    if (addedFields.add(field.dartName)) {
+      buffer.writeln(
+        '    ${field.isRequired ? 'required ' : ''}super.${field.dartName},',
+      );
+    }
+  }
+
+  buffer
+    ..writeln('  });\n')
+    ..writeln(formatComment('Factory constructor using [$superClassName]'))
+    ..writeln('  factory $className.fromJson(Map<String, dynamic> json,) {')
+    ..writeln('    final superClass = $superClassName.fromJson(json);')
+    ..writeln('    return $className(');
+
+  addedFields.clear();
+  for (final field in superFields) {
+    if (addedFields.add(field.dartName)) {
+      buffer.writeln('      ${field.dartName}: superClass.${field.dartName},');
+    }
+  }
+
+  buffer.writeln('    );');
+  buffer.writeln('  }');
+  buffer.writeln('}');
+}
+
+List<Field> _collectAllFields(
+  String superClassName,
+  Map<String, WritableClass> classes,
+) {
+  final fields = <Field>[];
+
+  String? currentClassName = superClassName;
+  while (currentClassName != null && classes.containsKey(currentClassName)) {
+    final currentClass = classes[currentClassName]!;
+    fields.addAll(currentClass.fields);
+
+    // Move to the superclass
+    currentClassName = currentClass.extendsClause.replaceFirst('extends ', '');
+  }
+
+  return fields;
 }
 
 List<String> _getStructureDefinitionBundles() {
   return <String>[resourceProfilesPath, typeProfilesPath];
 }
 
-void _processBundle(
+Map<String, WritableClass> _processBundle(
   String file,
   StringBuffer fieldMapBuffer,
   Generator generator,
 ) {
   final content = File(file).readAsStringSync();
   final bundle = jsonDecode(content) as Map<String, dynamic>;
+  final classes = <String, WritableClass>{};
 
   for (final dynamic entry in bundle['entry'] as List<dynamic>) {
     if (_isValidStructureDefinition(entry)) {
-      _generateFromSd(
-        (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>,
-        fieldMapBuffer,
-        generator,
+      classes.addAll(
+        _generateFromSd(
+          (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>,
+          fieldMapBuffer,
+          generator,
+        ),
       );
     }
   }
+  return classes;
 }
 
 void _writeFhirFieldMap(StringBuffer fhirFieldMapBuffer) {
@@ -75,21 +361,21 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
       .writeAsStringSync(finalBuffer.toString());
 }
 
-void _generateFromSd(
+Map<String, WritableClass> _generateFromSd(
   Map<String, dynamic> sd,
   StringBuffer fhirFieldMapBuffer,
   Generator generator,
 ) {
   final className = sd['name'] as String;
-  if (!className.shouldGenerate) {
-    return;
-  }
+  if (!className.shouldGenerate) return {};
+
   final classes = _buildWritableClasses(sd, className, generator);
 
   final (buffer, polymorphicFields) =
       generateClassBuffer(classes, fhirFieldMapBuffer);
 
-  writeToFile(buffer, className, generator, polymorphicFields);
+  writeToFile(buffer, className, generator);
+  return classes;
 }
 
 Map<String, WritableClass> _buildWritableClasses(
@@ -246,14 +532,20 @@ Map<String, WritableClass> _buildWritableClasses(
           print(badValueSets.contains(newTypeString));
           print('2newTypeString: $newTypeString');
         }
+        if (classPath.toLowerCase().contains('activitydefinition')) {
+          print('ActivityDefinition: $newTypeString');
+        }
         final oldField = classes[classPath]!.fields.firstWhereOrNull(
               (Field field) => field.path == path,
             );
         if (oldField != null) {
           oldField.polymorphicTypes.add(newTypeString);
         } else {
-          var localClassName = classPath.split('.').first;
-          localClassName += classPath.split('.').last.capitalize;
+          final splitNames = classPath.split('.');
+
+          final localClassName = splitNames.length == 1
+              ? splitNames.first.capitalize
+              : splitNames.first.capitalize + splitNames.last.capitalize;
           final newField = Field(
             fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
             fhirType: newTypeString,

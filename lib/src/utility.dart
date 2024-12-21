@@ -56,7 +56,6 @@ void writeToFile(
   StringBuffer buffer,
   String className,
   Generator generator,
-  List<Field> polymorphicFields,
 ) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
@@ -76,88 +75,83 @@ void writeToFile(
       '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
 
   try {
-    final fileString = polymorphicFields.isEmpty
-        ? buffer.toString()
-        : buffer.toString().replaceFirst(
-            "import 'package:yaml/yaml.dart';",
-            "import 'package:yaml/yaml.dart';\n\n"
-                "part '${writeFileName.properFileName}.g.dart';\n");
+    final fileString = buffer.toString();
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
     print('Successfully wrote to: $filePath');
-    if (polymorphicFields.isNotEmpty) {
-      final polymorphicBuffer = StringBuffer()
-        ..write("part of '${writeFileName.properFileName}.dart';\n\n");
-      for (final field in polymorphicFields) {
-        polymorphicBuffer.writeln(formatComment(field.comment));
-        final fieldName = field.dartName.capitalize;
-        polymorphicBuffer
-          .writeln('sealed class $fieldName extends DataType{}');
-        for (final subField in field.polymorphicTypes) {
-          polymorphicBuffer.writeln(formatComment(field.comment));
-          final className =
-              '${subField.capitalize}${fieldName.replaceFirst('X', '')}';
-          polymorphicBuffer.writeln('class $className');
-          final superClassName =
-              subField.isPrimitiveType && !subField.startsWith('Fhir')
-                  ? 'Fhir${subField.capitalize}'
-                  : subField.capitalize.fhirToDartTypes;
-          polymorphicBuffer
-            ..writeln('    extends $superClassName')
-            ..writeln('    implements $fieldName {');
-          if (subField.isPrimitiveType) {
-            if (subField.isDateTime) {
-              polymorphicBuffer
-                ..writeln(
-                  '  /// Factory constructor to create a [$superClassName] from a [String]',
-                )
-                ..writeln('  factory $className.fromString(')
-                ..writeln('    String input, {')
-                ..writeln('    Element? element,')
-                ..writeln('    FhirString? id,')
-                ..writeln('    List<FhirExtension>? extension_,')
-                ..writeln('    }) =>')
-                ..writeln('      $superClassName.fromString(')
-                ..writeln('        input,')
-                ..writeln('        element: element,')
-                ..writeln('        id: id,')
-                ..writeln('        extension_: extension_,')
-                ..writeln('      ) as $className;')
-                ..writeln()
-                ..writeln(
-                  '  /// Factory constructor to create a [$superClassName] from a [DateTime]',
-                )
-                ..writeln(
-                  '  factory $className.fromDateTime(DateTime input, [Element? element,]) =>',
-                )
-                ..writeln(
-                  '      $superClassName.fromDateTime(input, element: element) as $className;',
-                );
-            } else {
-              polymorphicBuffer
-                ..writeln('/// Constructor for [$className]')
-                ..writeln('  $className(')
-                ..writeln('  super.input, {')
-                ..writeln('  super.element,')
-                ..writeln('  super.id,')
-                ..writeln('  super.extension_,')
-                ..writeln('});');
-            }
-          }
+    // if (polymorphicFields.isNotEmpty) {
+    //   final polymorphicBuffer = StringBuffer()
+    //     ..write("part of '${writeFileName.properFileName}.dart';\n\n");
+    //   for (final field in polymorphicFields) {
+    //     polymorphicBuffer.writeln(formatComment(field.comment));
+    //     final fieldName = field.dartName.capitalize;
+    //     polymorphicBuffer
+    //       .writeln('sealed class $fieldName extends DataType{}');
+    //     for (final subField in field.polymorphicTypes) {
+    //       polymorphicBuffer.writeln(formatComment(field.comment));
+    //       final className =
+    //           '${subField.capitalize}${fieldName.replaceFirst('X', '')}';
+    //       polymorphicBuffer.writeln('class $className');
+    //       final superClassName =
+    //           subField.isPrimitiveType && !subField.startsWith('Fhir')
+    //               ? 'Fhir${subField.capitalize}'
+    //               : subField.capitalize.fhirToDartTypes;
+    //       polymorphicBuffer
+    //         ..writeln('    extends $superClassName')
+    //         ..writeln('    implements $fieldName {');
+    //       if (subField.isPrimitiveType) {
+    //         if (subField.isDateTime) {
+    //           polymorphicBuffer
+    //             ..writeln(
+    //               '  /// Factory constructor to create a [$superClassName] from a [String]',
+    //             )
+    //             ..writeln('  factory $className.fromString(')
+    //             ..writeln('    String input, {')
+    //             ..writeln('    Element? element,')
+    //             ..writeln('    FhirString? id,')
+    //             ..writeln('    List<FhirExtension>? extension_,')
+    //             ..writeln('    }) =>')
+    //             ..writeln('      $superClassName.fromString(')
+    //             ..writeln('        input,')
+    //             ..writeln('        element: element,')
+    //             ..writeln('        id: id,')
+    //             ..writeln('        extension_: extension_,')
+    //             ..writeln('      ) as $className;')
+    //             ..writeln()
+    //             ..writeln(
+    //               '  /// Factory constructor to create a [$superClassName] from a [DateTime]',
+    //             )
+    //             ..writeln(
+    //               '  factory $className.fromDateTime(DateTime input, [Element? element,]) =>',
+    //             )
+    //             ..writeln(
+    //               '      $superClassName.fromDateTime(input, element: element) as $className;',
+    //             );
+    //         } else {
+    //           polymorphicBuffer
+    //             ..writeln('/// Constructor for [$className]')
+    //             ..writeln('  $className(')
+    //             ..writeln('  super.input, {')
+    //             ..writeln('  super.element,')
+    //             ..writeln('  super.id,')
+    //             ..writeln('  super.extension_,')
+    //             ..writeln('});');
+    //         }
+    //       }
 
-          polymorphicBuffer
-            ..writeln('/// Factory constructor for super class')
-            ..writeln(
-              '  factory $className.fromJson(Map<String, dynamic> json,) =>',
-            )
-            ..writeln('      $superClassName.fromJson(json) as $className;\n')
-            ..writeln('}');
-        }
-      }
-      final polymorphicFilePath = filePath.replaceFirst('.dart', '.g.dart');
-      File(polymorphicFilePath).writeAsStringSync(polymorphicBuffer.toString());
-      print('Successfully wrote to: $polymorphicFilePath');
-    }
+    //       polymorphicBuffer
+    //         ..writeln('/// Factory constructor for super class')
+    //         ..writeln(
+    //           '  factory $className.fromJson(Map<String, dynamic> json,) =>',
+    //         )
+    //         ..writeln('      $superClassName.fromJson(json) as $className;\n')
+    //         ..writeln('}');
+    //     }
+    //   }
+    //   final polymorphicFilePath = filePath.replaceFirst('.dart', '.g.dart');
+    //   File(polymorphicFilePath).writeAsStringSync(polymorphicBuffer.toString());
+    //   print('Successfully wrote to: $polymorphicFilePath');
+    // }
   } catch (e) {
     // print('Error: Failed to write file for class $className. Error: $e');
   }
