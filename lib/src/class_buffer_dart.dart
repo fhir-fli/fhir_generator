@@ -273,6 +273,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
   for (final field in writableClass.fields) {
     final fieldType = field.dartType;
 
+    // Resolve field and JSON key names
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
@@ -280,125 +281,95 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
 
-    // Special handling for the id field (assuming it's a FHIR primitive like FhirString)
-    if (fieldName == 'id') {
-      buffer.writeln(
-        "    $fieldName: json['$jsonFieldName'] != null ? "
-        "${field.dartType}.fromJson({'value': json['$jsonFieldName']}) : null,",
-      );
-      continue;
-    }
-
-    if (field.isList) {
-      if (field.isPrimitiveType || field.isEnum) {
-        // Handle lists of primitives with matching elements
-        buffer.writeln(
-          field.isRequired
-              ? '    $fieldName: ensureNonNullList(parsePrimitiveList<${field.dartType}>('
-                  "json['$jsonFieldName'] as List<dynamic>?, "
-                  "json['_$jsonFieldName'] as List<dynamic>?, "
-                  'fromJson: ${field.dartType}.fromJson,),),'
-              : '    $fieldName: parsePrimitiveList<${field.dartType}>('
-                  "json['$jsonFieldName'] as List<dynamic>?, "
-                  "json['_$jsonFieldName'] as List<dynamic>?, "
-                  'fromJson: ${field.dartType}.fromJson,),',
-        );
-      } else {
-        // Handle lists of complex types
-        buffer.writeln(
-          field.isRequired
-              ? "    $fieldName: ensureNonNullList((json['$jsonFieldName'] as List<dynamic>)"
-                  '.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),),'
-              : "    $fieldName: json['$jsonFieldName'] != null ? "
-                  "(json['$jsonFieldName'] as List<dynamic>).map<$fieldType>((v) => "
-                  '$fieldType.fromJson(v as Map<String, dynamic>,),).toList() : null,',
-        );
-      }
-    } else if (field.isPolymorphic) {
-      buffer.writeln('    $fieldName:');
-      final subField = fieldName.split('X').first;
-      for (var i = 0; i < field.polymorphicTypes.length; i++) {
-        final type = field.polymorphicTypes[i];
-        final className = type.capitalize.fhirToDartTypes;
-        // '${type.capitalize}${fieldName.replaceFirst('X', '').capitalize}';
-        final jsonName = '$subField${type.capitalize}';
-        if (i == field.polymorphicTypes.length - 1) {
-          if (field.isRequired) {
-            if (className.isPrimitiveType) {
-              buffer.writeln(
-                '       $className.fromJson({'
-                "'value': json['$jsonName'], "
-                "'_value': json['_$jsonName'],"
-                '}),',
-              );
-            } else {
-              buffer.writeln(
-                "      $className.fromJson(json['$jsonName'] as Map<String, dynamic>,),",
-              );
-            }
-          } else if (className.isPrimitiveType) {
-            buffer
-              ..writeln(
-                "json['$jsonName'] != null || json['_$jsonName'] != null",
-              )
-              ..writeln(
-                '      ? $className.fromJson({'
-                "'value': json['$jsonName'], "
-                "'_value': json['_$jsonName'],"
-                '}) : null,',
-              );
-          } else {
-            buffer
-              ..writeln("json['$jsonName'] != null")
-              ..writeln(
-                "      ? $className.fromJson(json['$jsonName'] as Map<String, dynamic>,) : null,",
-              );
-          }
-        } else if (className.isPrimitiveType) {
-          buffer
-            ..writeln("json['$jsonName'] != null || json['_$jsonName'] != null")
-            ..writeln(
-              '      ? $className.fromJson({'
-              "'value': json['$jsonName'], "
-              "'_value': json['_$jsonName'],"
-              '}) :',
-            );
-        } else {
-          buffer
-            ..writeln("json['$jsonName'] != null")
-            ..writeln(
-              "      ? $className.fromJson(json['$jsonName'] as Map<String, dynamic>,) :",
-            );
-        }
-      }
+    if (field.isPolymorphic) {
+      _writePolymorphicField(buffer, field, fieldName);
     } else if (field.isPrimitiveType || field.isEnum) {
-      // Handle single primitive values with elements
-      buffer.writeln(
-        field.isRequired
-            ? '    $fieldName: ${field.dartType}.fromJson({'
-                "'value': json['$jsonFieldName'], "
-                "'_value': json['_$jsonFieldName'],"
-                '}),'
-            : "    $fieldName: (json['$jsonFieldName'] != null || json['_$jsonFieldName'] != null) ? "
-                '${field.dartType}.fromJson({'
-                "'value': json['$jsonFieldName'], "
-                "'_value': json['_$jsonFieldName'],"
-                '}) : null,',
-      );
+      _writePrimitiveField(buffer, field, fieldType, fieldName, jsonFieldName);
+    } else if (field.isList) {
+      _writeListField(buffer, field, fieldType, fieldName, jsonFieldName);
     } else {
-      // Handle single complex types
-      buffer.writeln(
-        field.isRequired
-            ? "    $fieldName: $fieldType.fromJson(json['$jsonFieldName'] as Map<String, dynamic>,),"
-            : "    $fieldName: json['$jsonFieldName'] != null ? "
-                "$fieldType.fromJson(json['$jsonFieldName'] as Map<String, dynamic>,) : null,",
-      );
+      _writeComplexField(buffer, field, fieldType, fieldName, jsonFieldName);
     }
   }
 
   buffer
     ..writeln('  );')
     ..writeln('}');
+}
+
+void _writePrimitiveField(
+  StringBuffer buffer,
+  Field field,
+  String fieldType,
+  String fieldName,
+  String jsonFieldName,
+) {
+  if (field.isList) {
+    buffer.writeln(
+      '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
+      "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+    );
+  } else {
+    buffer.writeln(
+      '    $fieldName: JsonParser.parsePrimitive<$fieldType>('
+      "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+    );
+  }
+}
+
+void _writeListField(
+  StringBuffer buffer,
+  Field field,
+  String fieldType,
+  String fieldName,
+  String jsonFieldName,
+) {
+  if (field.isRequired) {
+    buffer.writeln(
+      "    $fieldName: (json['$jsonFieldName'] as List<dynamic>)"
+      '.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),',
+    );
+  } else {
+    buffer.writeln(
+      "    $fieldName: (json['$jsonFieldName'] as List<dynamic>?)"
+      '?.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),',
+    );
+  }
+}
+
+void _writePolymorphicField(
+  StringBuffer buffer,
+  Field field,
+  String fieldName,
+) {
+  buffer
+    ..writeln(
+      '    $fieldName: JsonParser.parsePolymorphic<${field.dartName.capitalize}>(',
+    )
+    ..writeln('      json, {');
+
+  for (final type in field.polymorphicTypes) {
+    final className = type.capitalize.fhirToDartTypes;
+    final jsonKey = '${fieldName.split('X').first}${type.capitalize}';
+    buffer.writeln(
+      "        '$jsonKey': $className.fromJson,",
+    );
+  }
+
+  buffer.writeln('      })${field.isRequired ? "!" : ""},');
+}
+
+void _writeComplexField(
+  StringBuffer buffer,
+  Field field,
+  String fieldType,
+  String fieldName,
+  String jsonFieldName,
+) {
+  buffer.writeln(
+    '    $fieldName: JsonParser.parseObject<$fieldType>('
+    "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+  );
 }
 
 void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
