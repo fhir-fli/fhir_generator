@@ -271,7 +271,7 @@ String _buildEnumStringWithComments(
     )
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln('    return $enumName._( value, element: newElement);')
+    ..writeln('    return $enumName._( value, element: newElement,);')
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('@override')
