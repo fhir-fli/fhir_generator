@@ -161,9 +161,13 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     // Add a reusable helper function for field addition
     ..writeln('  void addField(String key, FhirBase? field) {')
     ..writeln('    if (field != null) {')
-    ..writeln("      json[key] = field.toJson()['value'];")
-    ..writeln("      if (field.toJson()['_value'] != null) {")
-    ..writeln(r"        json['_$key'] = field.toJson()['_value'];")
+    ..writeln('      if(field is PrimitiveType) {')
+    ..writeln("        json[key] = field.toJson()['value'];")
+    ..writeln("          if (field.toJson()['_value'] != null) {")
+    ..writeln(r"          json['_$key'] = field.toJson()['_value'];")
+    ..writeln('          }')
+    ..writeln('      } else {')
+    ..writeln('        json[key] = field.toJson();')
     ..writeln('      }')
     ..writeln('    }')
     ..writeln('  }');
@@ -180,9 +184,14 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
-    final jsonFieldName = fieldName.endsWith('_')
+    var jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
+    if (field.isPolymorphic) {
+      jsonFieldName = field.isRequired
+          ? '${jsonFieldName.split('X').first}\${$jsonFieldName.fhirType.capitalize()}'
+          : '${jsonFieldName.split('X').first}\${$jsonFieldName!.fhirType.capitalize()}';
+    }
 
     if (field.isPrimitiveType || field.isEnum) {
       if (field.isList) {
@@ -207,8 +216,14 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
         }
         ''');
         }
-      } else {
+      } else if (field.isRequired) {
         buffer.writeln("addField('$jsonFieldName', $fieldName);");
+      } else {
+        buffer.writeln('''
+        if ($fieldName != null) {
+          addField('$jsonFieldName', $fieldName);
+        }
+        ''');
       }
     } else {
       if (field.isList) {
@@ -339,7 +354,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
                 "      ? $className.fromJson(json['$jsonName'] as Map<String, dynamic>,) : null,",
               );
           }
-        } else {
+        } else if (className.isPrimitiveType) {
           buffer
             ..writeln("json['$jsonName'] != null || json['_$jsonName'] != null")
             ..writeln(
@@ -347,6 +362,12 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
               "'value': json['$jsonName'], "
               "'_value': json['_$jsonName'],"
               '}) :',
+            );
+        } else {
+          buffer
+            ..writeln("json['$jsonName'] != null")
+            ..writeln(
+              "      ? $className.fromJson(json['$jsonName'] as Map<String, dynamic>,) :",
             );
         }
       }
