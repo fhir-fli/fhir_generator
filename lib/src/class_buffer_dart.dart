@@ -43,65 +43,6 @@ void _writeClassHeader(
   fhirFieldMapBuffer.writeln("'$writableName': <String, FhirField>{");
 }
 
-void _writeFields(
-  StringBuffer buffer,
-  WritableClass writableClass,
-  StringBuffer fhirFieldMapBuffer,
-) {
-  final writableName = writableClass.dartName;
-
-  // Close constructor
-  if (writableClass.isResource) {
-    buffer
-      ..writeln('@override')
-      ..writeln("String get fhirType => '$writableName';\n");
-  } else if (writableName == 'Quantity') {
-    buffer
-      ..writeln('@override')
-      ..writeln("String get fhirType => 'Quantity';\n");
-  } else {
-    buffer
-      ..writeln('@override')
-      ..writeln("String get fhirType => '$writableName';\n");
-  }
-
-  for (final field in writableClass.fields) {
-    // Add field details to fhirFieldMapBuffer
-    final isList = field.isList;
-    final fieldType = field.dartType;
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    fhirFieldMapBuffer.writeln(
-      "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
-    );
-
-    // Handle fields that are not super fields
-    if (!field.isSuper) {
-      final thisType =
-          field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-
-      final fieldDeclaration = field.isList
-          ? 'List<$thisType>${field.isRequired ? '' : '?'}'
-          : '$thisType${field.isRequired ? '' : '?'}';
-
-      // Format field comment
-      final formattedComment = formatComment(field.comment);
-
-      buffer
-        ..writeln(
-          '/// [$fieldName] \n$formattedComment',
-        )
-        ..writeln(
-          '  final $fieldDeclaration $fieldName;',
-        );
-    }
-  }
-
-  // Close the class definition in fhirFieldMapBuffer
-  fhirFieldMapBuffer.writeln('},');
-}
-
 List<Field> _writeConstructor(
   StringBuffer buffer,
   WritableClass writableClass,
@@ -150,113 +91,6 @@ List<Field> _writeConstructor(
   }
 
   return polymorphicFields;
-}
-
-void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
-  buffer
-    ..writeln('@override')
-    ..writeln('Map<String, dynamic> toJson() {')
-    ..writeln('  final json = <String, dynamic>{};')
-
-    // Add a reusable helper function for field addition
-    ..writeln('  void addField(String key, FhirBase? field) {')
-    ..writeln('    if (field != null) {')
-    ..writeln('      if(field is PrimitiveType) {')
-    ..writeln("        json[key] = field.toJson()['value'];")
-    ..writeln("          if (field.toJson()['_value'] != null) {")
-    ..writeln(r"          json['_$key'] = field.toJson()['_value'];")
-    ..writeln('          }')
-    ..writeln('      } else {')
-    ..writeln('        json[key] = field.toJson();')
-    ..writeln('      }')
-    ..writeln('    }')
-    ..writeln('  }');
-
-  // Add resourceType if the class represents a FHIR resource
-  if (writableClass.isResource) {
-    buffer.writeln("  json['resourceType'] = resourceType.toJson();");
-  }
-
-  // Counter for unique variable names (if needed for lists)
-  var fieldCounter = 0;
-
-  for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    var jsonFieldName = fieldName.endsWith('_')
-        ? fieldName.substring(0, fieldName.length - 1)
-        : fieldName;
-    if (field.isPolymorphic) {
-      jsonFieldName = field.isRequired
-          ? '${jsonFieldName.split('X').first}\${$jsonFieldName.fhirType.capitalize()}'
-          : '${jsonFieldName.split('X').first}\${$jsonFieldName!.fhirType.capitalize()}';
-    }
-
-    if (field.isPrimitiveType || field.isEnum) {
-      if (field.isList) {
-        if (field.isRequired) {
-          buffer.writeln('''
-        if ($fieldName.isNotEmpty) {
-          final fieldJson${fieldCounter++} = $fieldName.map((e) => e.toJson()).toList();
-          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
-          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
-            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
-          }
-        }
-        ''');
-        } else {
-          buffer.writeln('''
-        if ($fieldName != null && $fieldName!.isNotEmpty) {
-          final fieldJson${fieldCounter++} = $fieldName!.map((e) => e.toJson()).toList();
-          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
-          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
-            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
-          }
-        }
-        ''');
-        }
-      } else if (field.isRequired) {
-        buffer.writeln("addField('$jsonFieldName', $fieldName);");
-      } else {
-        buffer.writeln('''
-        if ($fieldName != null) {
-          addField('$jsonFieldName', $fieldName);
-        }
-        ''');
-      }
-    } else {
-      if (field.isList) {
-        if (field.isRequired) {
-          buffer.writeln('''
-        if ($fieldName.isNotEmpty) {
-          json['$jsonFieldName'] = $fieldName.map((e) => e.toJson()).toList();
-        }
-        ''');
-        } else {
-          buffer.writeln('''
-        if ($fieldName != null && $fieldName!.isNotEmpty) {
-          json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
-        }
-        ''');
-        }
-      } else if (field.isRequired) {
-        buffer.writeln('''
-          json['$jsonFieldName'] = $fieldName.toJson();
-        ''');
-      } else {
-        buffer.writeln('''
-        if ($fieldName != null) {
-          json['$jsonFieldName'] = $fieldName!.toJson();
-        }
-        ''');
-      }
-    }
-  }
-
-  buffer
-    ..writeln('  return json;')
-    ..writeln('}');
 }
 
 void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
@@ -372,20 +206,6 @@ void _writeComplexField(
   );
 }
 
-void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
-  final writableName = writableClass.dartName;
-
-  buffer
-    ..writeln('@override')
-    ..writeln(
-      '$writableName clone() => throw UnimplementedError();',
-    );
-
-  _writeCopyFunction(buffer, writableClass);
-
-  buffer.writeln('}\n');
-}
-
 void _writeFromYamlFactory(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
@@ -433,6 +253,186 @@ void _writeFromJsonStringFactory(
     }
   }
   ''');
+}
+
+void _writeFields(
+  StringBuffer buffer,
+  WritableClass writableClass,
+  StringBuffer fhirFieldMapBuffer,
+) {
+  final writableName = writableClass.dartName;
+
+  // Close constructor
+  if (writableClass.isResource) {
+    buffer
+      ..writeln('@override')
+      ..writeln("String get fhirType => '$writableName';\n");
+  } else if (writableName == 'Quantity') {
+    buffer
+      ..writeln('@override')
+      ..writeln("String get fhirType => 'Quantity';\n");
+  } else {
+    buffer
+      ..writeln('@override')
+      ..writeln("String get fhirType => '$writableName';\n");
+  }
+
+  for (final field in writableClass.fields) {
+    // Add field details to fhirFieldMapBuffer
+    final isList = field.isList;
+    final fieldType = field.dartType;
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+    fhirFieldMapBuffer.writeln(
+      "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
+    );
+
+    // Handle fields that are not super fields
+    if (!field.isSuper) {
+      final thisType =
+          field.isPolymorphic ? field.dartName.capitalize : field.dartType;
+
+      final fieldDeclaration = field.isList
+          ? 'List<$thisType>${field.isRequired ? '' : '?'}'
+          : '$thisType${field.isRequired ? '' : '?'}';
+
+      // Format field comment
+      final formattedComment = formatComment(field.comment);
+
+      buffer
+        ..writeln(
+          '/// [$fieldName] \n$formattedComment',
+        )
+        ..writeln(
+          '  final $fieldDeclaration $fieldName;',
+        );
+    }
+  }
+
+  // Close the class definition in fhirFieldMapBuffer
+  fhirFieldMapBuffer.writeln('},');
+}
+
+void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
+  buffer
+    ..writeln('@override')
+    ..writeln('Map<String, dynamic> toJson() {')
+    ..writeln('  final json = <String, dynamic>{};')
+
+    // Add a reusable helper function for field addition
+    ..writeln('  void addField(String key, FhirBase? field) {')
+    ..writeln('    if (field != null) {')
+    ..writeln('      if(field is PrimitiveType) {')
+    ..writeln("        json[key] = field.toJson()['value'];")
+    ..writeln("          if (field.toJson()['_value'] != null) {")
+    ..writeln(r"          json['_$key'] = field.toJson()['_value'];")
+    ..writeln('          }')
+    ..writeln('      } else {')
+    ..writeln('        json[key] = field.toJson();')
+    ..writeln('      }')
+    ..writeln('    }')
+    ..writeln('  }');
+
+  // Add resourceType if the class represents a FHIR resource
+  if (writableClass.isResource) {
+    buffer.writeln("  json['resourceType'] = resourceType.toJson();");
+  }
+
+  // Counter for unique variable names (if needed for lists)
+  var fieldCounter = 0;
+
+  for (final field in writableClass.fields) {
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+    var jsonFieldName = fieldName.endsWith('_')
+        ? fieldName.substring(0, fieldName.length - 1)
+        : fieldName;
+    if (field.isPolymorphic) {
+      jsonFieldName = field.isRequired
+          ? '${jsonFieldName.split('X').first}\${$jsonFieldName.fhirType.capitalize()}'
+          : '${jsonFieldName.split('X').first}\${$jsonFieldName!.fhirType.capitalize()}';
+    }
+
+    if (field.isPrimitiveType || field.isEnum) {
+      if (field.isList) {
+        if (field.isRequired) {
+          buffer.writeln('''
+        if ($fieldName.isNotEmpty) {
+          final fieldJson${fieldCounter++} = $fieldName.map((e) => e.toJson()).toList();
+          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
+          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
+            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
+          }
+        }
+        ''');
+        } else {
+          buffer.writeln('''
+        if ($fieldName != null && $fieldName!.isNotEmpty) {
+          final fieldJson${fieldCounter++} = $fieldName!.map((e) => e.toJson()).toList();
+          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
+          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
+            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
+          }
+        }
+        ''');
+        }
+      } else if (field.isRequired) {
+        buffer.writeln("addField('$jsonFieldName', $fieldName);");
+      } else {
+        buffer.writeln('''
+        if ($fieldName != null) {
+          addField('$jsonFieldName', $fieldName);
+        }
+        ''');
+      }
+    } else {
+      if (field.isList) {
+        if (field.isRequired) {
+          buffer.writeln('''
+        if ($fieldName.isNotEmpty) {
+          json['$jsonFieldName'] = $fieldName.map((e) => e.toJson()).toList();
+        }
+        ''');
+        } else {
+          buffer.writeln('''
+        if ($fieldName != null && $fieldName!.isNotEmpty) {
+          json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
+        }
+        ''');
+        }
+      } else if (field.isRequired) {
+        buffer.writeln('''
+          json['$jsonFieldName'] = $fieldName.toJson();
+        ''');
+      } else {
+        buffer.writeln('''
+        if ($fieldName != null) {
+          json['$jsonFieldName'] = $fieldName!.toJson();
+        }
+        ''');
+      }
+    }
+  }
+
+  buffer
+    ..writeln('  return json;')
+    ..writeln('}');
+}
+
+void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
+  final writableName = writableClass.dartName;
+
+  buffer
+    ..writeln('@override')
+    ..writeln(
+      '$writableName clone() => throw UnimplementedError();',
+    );
+
+  _writeCopyFunction(buffer, writableClass);
+
+  buffer.writeln('}\n');
 }
 
 void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
