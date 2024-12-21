@@ -308,7 +308,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
               );
             } else {
               buffer.writeln(
-                "      $className.fromJson(json: json['$jsonName']),",
+                "      $className.fromJson(json['$jsonName'] as Map<String, dynamic>,),",
               );
             }
           } else if (className.isPrimitiveType) {
@@ -326,7 +326,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
             buffer
               ..writeln("json['$jsonName'] != null")
               ..writeln(
-                "      ? $className.fromJson(json: json['$jsonName']) : null,",
+                "      ? $className.fromJson(json['$jsonName'] as Map<String, dynamic>,) : null,",
               );
           }
         } else {

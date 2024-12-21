@@ -62,8 +62,8 @@ void writeToFile(
   // Early exit if no valid file name is found
   if (writeFileName == null) {
     print(
-      'Warning: Skipping file generation for class $className, invalid file '
-      'name.',
+      'Warning: Skipping file generation for class "$className". '
+      'Reason: Invalid file name.',
     );
     return;
   }
@@ -78,81 +78,159 @@ void writeToFile(
     final fileString = buffer.toString();
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
-    print('Successfully wrote to: $filePath');
-    // if (polymorphicFields.isNotEmpty) {
-    //   final polymorphicBuffer = StringBuffer()
-    //     ..write("part of '${writeFileName.properFileName}.dart';\n\n");
-    //   for (final field in polymorphicFields) {
-    //     polymorphicBuffer.writeln(formatComment(field.comment));
-    //     final fieldName = field.dartName.capitalize;
-    //     polymorphicBuffer
-    //       .writeln('sealed class $fieldName extends DataType{}');
-    //     for (final subField in field.polymorphicTypes) {
-    //       polymorphicBuffer.writeln(formatComment(field.comment));
-    //       final className =
-    //           '${subField.capitalize}${fieldName.replaceFirst('X', '')}';
-    //       polymorphicBuffer.writeln('class $className');
-    //       final superClassName =
-    //           subField.isPrimitiveType && !subField.startsWith('Fhir')
-    //               ? 'Fhir${subField.capitalize}'
-    //               : subField.capitalize.fhirToDartTypes;
-    //       polymorphicBuffer
-    //         ..writeln('    extends $superClassName')
-    //         ..writeln('    implements $fieldName {');
-    //       if (subField.isPrimitiveType) {
-    //         if (subField.isDateTime) {
-    //           polymorphicBuffer
-    //             ..writeln(
-    //               '  /// Factory constructor to create a [$superClassName] from a [String]',
-    //             )
-    //             ..writeln('  factory $className.fromString(')
-    //             ..writeln('    String input, {')
-    //             ..writeln('    Element? element,')
-    //             ..writeln('    FhirString? id,')
-    //             ..writeln('    List<FhirExtension>? extension_,')
-    //             ..writeln('    }) =>')
-    //             ..writeln('      $superClassName.fromString(')
-    //             ..writeln('        input,')
-    //             ..writeln('        element: element,')
-    //             ..writeln('        id: id,')
-    //             ..writeln('        extension_: extension_,')
-    //             ..writeln('      ) as $className;')
-    //             ..writeln()
-    //             ..writeln(
-    //               '  /// Factory constructor to create a [$superClassName] from a [DateTime]',
-    //             )
-    //             ..writeln(
-    //               '  factory $className.fromDateTime(DateTime input, [Element? element,]) =>',
-    //             )
-    //             ..writeln(
-    //               '      $superClassName.fromDateTime(input, element: element) as $className;',
-    //             );
-    //         } else {
-    //           polymorphicBuffer
-    //             ..writeln('/// Constructor for [$className]')
-    //             ..writeln('  $className(')
-    //             ..writeln('  super.input, {')
-    //             ..writeln('  super.element,')
-    //             ..writeln('  super.id,')
-    //             ..writeln('  super.extension_,')
-    //             ..writeln('});');
-    //         }
-    //       }
-
-    //       polymorphicBuffer
-    //         ..writeln('/// Factory constructor for super class')
-    //         ..writeln(
-    //           '  factory $className.fromJson(Map<String, dynamic> json,) =>',
-    //         )
-    //         ..writeln('      $superClassName.fromJson(json) as $className;\n')
-    //         ..writeln('}');
-    //     }
-    //   }
-    //   final polymorphicFilePath = filePath.replaceFirst('.dart', '.g.dart');
-    //   File(polymorphicFilePath).writeAsStringSync(polymorphicBuffer.toString());
-    //   print('Successfully wrote to: $polymorphicFilePath');
-    // }
+    print('Success: File written successfully to "$filePath".');
   } catch (e) {
-    // print('Error: Failed to write file for class $className. Error: $e');
+    print('Error: Unable to write file for class "$className". Details: $e');
+  }
+}
+
+Map<String, List<String>> writePolymorphicFile(
+  StringBuffer buffer,
+  Map<String, List<String>> map,
+  Generator generator,
+) {
+  final returnMap = <String, List<String>>{};
+  const filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
+  try {
+    var fileString = buffer.toString();
+    fileString = "import 'package:fhir_r4/fhir_r4.dart';\n\n$fileString";
+    // Write the buffer content to the specified file path
+    File(filePath).writeAsStringSync(fileString);
+    print('Success: Polymorphic types written to "$filePath".');
+  } catch (e) {
+    print('Error: Failed to write polymorphic_types.dart. Details: $e');
+  }
+
+  for (final entry in map.entries) {
+    final fileClassName = entry.key;
+    final interfaces = entry.value;
+
+    // Determine if the class is a data type
+    if (!fileClassName.isDataType &&
+        !fileClassName.isQuantity &&
+        !fileClassName.isBackboneType) {
+      print(
+        'Warning: Skipping file update for class "$fileClassName". '
+        'Reason: Not a data type, quantity, or backbone type.',
+      );
+      if (!fileClassName.isPrimitiveType) {
+        returnMap[fileClassName] = interfaces;
+      }
+      continue;
+    }
+
+    // Locate the file for the data type
+    final writeFileName =
+        fileClassName.fileNameFromClassName(generator.nameMap);
+    if (writeFileName == null) {
+      print(
+        'Warning: Skipping file update for class "$fileClassName". '
+        'Reason: Invalid file name.',
+      );
+      continue;
+    }
+
+    final filePath =
+        '$fhirDirectory/data_types/${writeFileName.properFileName}.dart';
+
+    try {
+      // Read the file content
+      final file = File(filePath);
+      if (!file.existsSync()) {
+        print(
+          'Warning: File for class "$fileClassName" not found at "$filePath".',
+        );
+        continue;
+      }
+
+      final className = fileClassName.fhirToDartTypes;
+
+      var fileContent = file.readAsStringSync();
+      if (fileContent.contains('class $className extends DataType ')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends DataType ',
+          'class $className extends DataType implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (fileContent.contains('class $className extends Quantity ')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends Quantity ',
+          'class $className extends Quantity implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (fileContent
+          .contains('class $className extends BackboneType ')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends BackboneType ',
+          'class $className extends BackboneType implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (!className.isPrimitiveType) {
+        print('Warning: Class "$className" not found in file "$filePath".');
+        returnMap[fileClassName] = interfaces;
+      }
+
+      // Write the updated content back to the file
+      file.writeAsStringSync(fileContent);
+      print('Success: Polymorphic type updates applied to "$filePath".');
+    } catch (e) {
+      print(
+        'Error: Failed to update file for class "$fileClassName". Details: $e',
+      );
+    }
+  }
+  return returnMap;
+}
+
+void writePolymorphicEnum(
+  Map<String, List<String>> map,
+  Generator generator,
+) {
+  for (final entry in map.entries) {
+    final fileClassName = entry.key;
+    final interfaces = entry.value;
+
+    // Locate the file for the data type
+    final writeFileName = fileClassName.snakeCase;
+
+    final filePath =
+        '$fhirDirectory/enums/${writeFileName.properFileName}.dart';
+
+    try {
+      // Read the file content
+      final file = File(filePath);
+      if (!file.existsSync()) {
+        print(
+          'Warning: Enum file for class "$fileClassName" '
+          'not found at "$filePath".',
+        );
+        continue;
+      }
+
+      final className = fileClassName.fhirToDartTypes;
+
+      var fileContent = file.readAsStringSync();
+      if (fileContent
+          .contains('class $className extends PrimitiveType<String>')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends PrimitiveType<String>',
+          'class $className extends PrimitiveType<String> implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (!className.isPrimitiveType) {
+        print(
+          'Warning: Enum class "$className" not found in file "$filePath".',
+        );
+      }
+
+      // Write the updated content back to the file
+      file.writeAsStringSync(fileContent);
+      print('Success: Polymorphic enums updated in "$filePath".');
+    } catch (e) {
+      print(
+        'Error: Failed to update enum file for class "$fileClassName". '
+        'Details: $e',
+      );
+    }
   }
 }
