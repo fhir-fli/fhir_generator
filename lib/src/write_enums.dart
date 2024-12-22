@@ -214,7 +214,7 @@ String _buildEnumStringWithComments(
     ..writeln(
       "throw ArgumentError('$enumName cannot be constructed from JSON.',);",
     )
-    ..writeln('}    return $enumName._(value, element: element);')
+    ..writeln('}    return $enumName._(value, element: element,);')
     ..writeln('  }\n');
 
   final addedEnumValues = <EnumValue>[];
