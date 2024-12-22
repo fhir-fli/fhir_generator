@@ -145,13 +145,26 @@ Map<String, WritableClass> _generateFromSd(
 ) {
   final className = sd['name'] as String;
   if (!className.shouldGenerate) return {};
+  print('Generating from StructureDefinition: ${sd['name']}');
+  if (sd['snapshot'] == null ||
+      (sd['snapshot'] as Map<String, dynamic>)['element'] == null) {
+    print(
+      'Error: StructureDefinition does not contain "snapshot" or "element"',
+    );
+    return {};
+  }
 
-  final classes = _buildWritableClasses(sd, className, generator);
+  final elements =
+      (sd['snapshot'] as Map<String, dynamic>)['element'] as List<dynamic>;
+  print('Found ${elements.length} elements in StructureDefinition');
+
+  final classes = _buildWritableClasses(sd, sd['name'] as String, generator);
+  print('Generated classes: ${classes.keys}');
 
   final (buffer, polymorphicFields) =
       generateClassBuffer(classes, fhirFieldMapBuffer);
 
-  writeToFile(buffer, className, generator);
+  writeToFile(buffer, sd['name'] as String, generator);
   return classes;
 }
 
@@ -181,7 +194,12 @@ Map<String, WritableClass> _buildWritableClasses(
 
     // Handle ValueSets if binding is present
     if (element['binding'] != null &&
-        (element['binding'] as Map<String, dynamic>)['valueSet'] != null) {
+        (element['binding'] as Map<String, dynamic>)['valueSet'] != null &&
+        elementDefinition['type'] is List<dynamic> &&
+        (elementDefinition['type'] as List<dynamic>).length == 1 &&
+        ((elementDefinition['type'] as List<dynamic>).first
+                as Map<String, dynamic>)['code'] ==
+            'code') {
       final fullUrl =
           (element['binding'] as Map<String, dynamic>)['valueSet'] as String;
       final valueSetUrl = fullUrl.splitOffVersion;

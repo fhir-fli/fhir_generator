@@ -91,6 +91,17 @@ Map<String, List<String>> writePolymorphicFile(
 ) {
   final returnMap = <String, List<String>>{};
   const filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
+  final tempMap = <String, List<String>>{};
+  final tempSet = <String>{};
+  map.forEach((key, value) {
+    tempSet.addAll(value);
+  });
+  for (final entry in tempSet) {
+    tempMap[entry] =
+        map.keys.where((element) => map[element]!.contains(entry)).toList();
+  }
+  File(filePath.replaceAll('.dart', '.json'))
+      .writeAsStringSync(jsonEncode(tempMap));
   try {
     var fileString = buffer.toString();
     fileString = "import 'package:fhir_r4/fhir_r4.dart';\n\n$fileString";

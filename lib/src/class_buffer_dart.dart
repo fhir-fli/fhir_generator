@@ -50,11 +50,9 @@ List<Field> _writeConstructor(
   final writableName = writableClass.dartName;
 
   buffer
-        ..writeln('/// Primary constructor for ')
-        ..writeln('/// [$writableName]')
-        ..writeln('\n  const $writableName({')
-      // ..writeln('    this.dbId = 0,')
-      ;
+    ..writeln('/// Primary constructor for ')
+    ..writeln('/// [$writableName]')
+    ..writeln('\n  const $writableName({');
 
   final polymorphicFields = <Field>[];
   for (final field in writableClass.fields) {
@@ -260,7 +258,7 @@ void _writeFields(
   WritableClass writableClass,
   StringBuffer fhirFieldMapBuffer,
 ) {
-  final writableName = writableClass.dartName;
+  final writableName = writableClass.className;
 
   // Close constructor
   if (writableClass.isResource) {
@@ -321,16 +319,33 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  final json = <String, dynamic>{};')
 
     // Add a reusable helper function for field addition
-    ..writeln('  void addField(String key, FhirBase? field) {')
-    ..writeln('    if (field != null) {')
-    ..writeln('      if(field is PrimitiveType) {')
-    ..writeln("        json[key] = field.toJson()['value'];")
-    ..writeln("          if (field.toJson()['_value'] != null) {")
-    ..writeln(r"          json['_$key'] = field.toJson()['_value'];")
-    ..writeln('          }')
-    ..writeln('      } else {')
-    ..writeln('        json[key] = field.toJson();')
+    ..writeln('  void addField(String key, dynamic field) {')
+    ..writeln('    if (!(field is FhirBase? || field is List<FhirBase>?)) {')
+    ..writeln("      throw ArgumentError('\"field\" must be a FhirBase type');")
+    ..writeln('    }')
+    ..writeln('    if (field == null) return;')
+    ..writeln('    if (field is PrimitiveType) {')
+    ..writeln("      json[key] = field.toJson()['value'];")
+    ..writeln("      if (field.toJson()['_value'] != null) {")
+    ..writeln(r"        json['_$key'] = field.toJson()['_value'];")
     ..writeln('      }')
+    ..writeln('    } else if (field is List<FhirBase>) {')
+    ..writeln('      if (field.isEmpty) return;')
+    ..writeln('      if (field.first is PrimitiveType) {')
+    ..writeln(
+      '        final fieldJson = field.map((e) => e.toJson()).toList();',
+    )
+    ..writeln("        json[key] = fieldJson.map((e) => e['value']).toList();")
+    ..writeln("        if (fieldJson.any((e) => e['_value'] != null)) {")
+    ..writeln(
+      r"          json['_$key'] = fieldJson.map((e) => e['_value']).toList();",
+    )
+    ..writeln('        }')
+    ..writeln('      } else {')
+    ..writeln('        json[key] = field.map((e) => e.toJson()).toList();')
+    ..writeln('      }')
+    ..writeln('    } else if (field is FhirBase) {')
+    ..writeln('      json[key] = field.toJson();')
     ..writeln('    }')
     ..writeln('  }');
 
@@ -339,80 +354,33 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     buffer.writeln("  json['resourceType'] = resourceType.toJson();");
   }
 
-  // Counter for unique variable names (if needed for lists)
-  var fieldCounter = 0;
-
+  // Process each field in the class
   for (final field in writableClass.fields) {
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
-    var jsonFieldName = fieldName.endsWith('_')
+    final jsonFieldName = fieldName.endsWith('_')
         ? fieldName.substring(0, fieldName.length - 1)
         : fieldName;
-    if (field.isPolymorphic) {
-      jsonFieldName = field.isRequired
-          ? '${jsonFieldName.split('X').first}\${$jsonFieldName.fhirType.capitalize()}'
-          : '${jsonFieldName.split('X').first}\${$jsonFieldName!.fhirType.capitalize()}';
-    }
 
-    if (field.isPrimitiveType || field.isEnum) {
-      if (field.isList) {
-        if (field.isRequired) {
-          buffer.writeln('''
-        if ($fieldName.isNotEmpty) {
-          final fieldJson${fieldCounter++} = $fieldName.map((e) => e.toJson()).toList();
-          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
-          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
-            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
-          }
-        }
+    if (field.isPolymorphic) {
+      if (field.isRequired) {
+        buffer.writeln('''
+          final ${fieldName}FhirType = $fieldName.fhirType;
+          addField('${jsonFieldName.split('X').first}\${${fieldName}FhirType.capitalize()}', $fieldName);
         ''');
-        } else {
-          buffer.writeln('''
-        if ($fieldName != null && $fieldName!.isNotEmpty) {
-          final fieldJson${fieldCounter++} = $fieldName!.map((e) => e.toJson()).toList();
-          json['$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['value']).toList();
-          if (fieldJson${fieldCounter - 1}.any((e) => e['_value'] != null)) {
-            json['_$jsonFieldName'] = fieldJson${fieldCounter - 1}.map((e) => e['_value']).toList();
-          }
-        }
-        ''');
-        }
-      } else if (field.isRequired) {
-        buffer.writeln("addField('$jsonFieldName', $fieldName);");
       } else {
+        // Handle polymorphic types
         buffer.writeln('''
         if ($fieldName != null) {
-          addField('$jsonFieldName', $fieldName);
+          final fhirType = $fieldName!.fhirType;
+          addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName);
         }
-        ''');
+      ''');
       }
     } else {
-      if (field.isList) {
-        if (field.isRequired) {
-          buffer.writeln('''
-        if ($fieldName.isNotEmpty) {
-          json['$jsonFieldName'] = $fieldName.map((e) => e.toJson()).toList();
-        }
-        ''');
-        } else {
-          buffer.writeln('''
-        if ($fieldName != null && $fieldName!.isNotEmpty) {
-          json['$jsonFieldName'] = $fieldName!.map((e) => e.toJson()).toList();
-        }
-        ''');
-        }
-      } else if (field.isRequired) {
-        buffer.writeln('''
-          json['$jsonFieldName'] = $fieldName.toJson();
-        ''');
-      } else {
-        buffer.writeln('''
-        if ($fieldName != null) {
-          json['$jsonFieldName'] = $fieldName!.toJson();
-        }
-        ''');
-      }
+      // Use the helper function to add fields
+      buffer.writeln("addField('$jsonFieldName', $fieldName);");
     }
   }
 
