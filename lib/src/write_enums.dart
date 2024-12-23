@@ -178,11 +178,10 @@ String _buildEnumStringWithComments(
   bool needsElementOnly,
 ) {
   final buffer = StringBuffer()
-        ..writeln(
-          '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
-        )
-        ..writeln("import 'package:fhir_r4/fhir_r4.dart';")
-      ;
+    ..writeln(
+      '// ignore_for_file: non_constant_identifier_names, lines_longer_than_80_chars, unused_element, flutter_style_todos\n',
+    )
+    ..writeln("import 'package:fhir_r4/fhir_r4.dart';");
 
   if (valueSet.containsKey('description')) {
     final description = _sanitizeComment(
@@ -192,13 +191,14 @@ String _buildEnumStringWithComments(
   }
 
   buffer
-    ..writeln('class $enumName extends PrimitiveType<String> {')
+    ..writeln('class $enumName extends FhirCode {')
     ..writeln('  // Private constructor for internal use (like enum)')
     ..writeln('  $enumName._(')
     ..writeln('    super.value,{')
     ..writeln('    super.element,')
     ..writeln('    super.id,')
     ..writeln('    super.extension_,')
+    ..writeln('    super.disallowExtensions,')
     ..writeln('  });\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
     ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
@@ -294,6 +294,7 @@ String _buildEnumStringWithComments(
     ..writeln('List<String>? formatCommentsPre,')
     ..writeln('List<String>? formatCommentsPost,')
     ..writeln('List<dynamic>? annotations,')
+    ..writeln('bool? disallowExtensions,')
     ..writeln('}) {')
     ..writeln('if ((newValue ?? value) is! int) {')
     ..writeln(
@@ -312,6 +313,8 @@ String _buildEnumStringWithComments(
     ..writeln('formatCommentsPost ?? this.element?.formatCommentsPost,')
     ..writeln('annotations: annotations ?? this.element?.annotations,')
     ..writeln('),')
+    ..writeln(
+        'disallowExtensions: disallowExtensions ?? this.disallowExtensions,',)
     ..writeln(');')
     ..writeln('}}');
 
