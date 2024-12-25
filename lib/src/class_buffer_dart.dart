@@ -539,7 +539,11 @@ void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('List<String> children() {')
     ..writeln('  return [');
   for (final field in writableClass.fields) {
-    buffer.writeln("    '${field.fhirName}',");
+    buffer.writeln(
+      field.isPolymorphic
+          ? "    '${field.dartName.split('X').first}X',"
+          : "    '${field.fhirName}',",
+    );
   }
   buffer
     ..writeln('  ];')
@@ -578,7 +582,7 @@ void _writeListChildrenByName(
           ..writeln('      }');
       }
     } else {
-      final fieldNames = ['status', 'url', 'description','date'];
+      final fieldNames = ['status', 'url', 'description', 'date'];
       buffer.writeln("    case '${field.fhirName}':");
       if (field.isList) {
         buffer
