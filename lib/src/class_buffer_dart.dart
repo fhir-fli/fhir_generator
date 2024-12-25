@@ -69,20 +69,35 @@ List<Field> _writeConstructor(
   }
 
   // Add FhirBase-specific fields
-  buffer.writelnIf(
-    condition: !writableClass.isDomainResource &&
-        !writableClass.isCanonicalResource &&
-        !writableClass.isResource,
-    content: '    super.disallowExtensions,',
-  );
+  buffer
+    ..writelnIf(
+      condition: !writableClass.isDomainResource &&
+          !writableClass.isCanonicalResource &&
+          !writableClass.isResource,
+      content: '    super.disallowExtensions,',
+    )
+    ..writelnIf(
+      condition: !writableClass.isResource && !writableClass.isBackboneElement,
+      content: 'super.objectPath = ',
+    )
+    ..writelnIf(
+      condition: !writableClass.isResource && !writableClass.isBackboneElement,
+      content: "'$writableName',",
+    );
 
   // Close constructor
   if (writableClass.isResource) {
     buffer
       ..writeln('  }) : super(')
+      ..writeln("        objectPath: '${writableClass.classPath}',")
       ..writeln(
         '        resourceType: R4ResourceType.$writableName,',
       )
+      ..writeln('      );\n');
+  } else if (writableClass.isBackboneElement) {
+    buffer
+      ..writeln('  }) : super(')
+      ..writeln("        objectPath: '${writableClass.classPath}',")
       ..writeln('      );\n');
   } else {
     buffer.writeln('  });\n');
@@ -100,6 +115,16 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     )
     ..writeln('factory $writableName.fromJson(')
     ..writeln('    Map<String, dynamic> json,) {')
+    ..writeln(
+      writableClass.isResource || writableClass.isBackboneElement
+          ? '  const objectPath = '
+          : '  final objectPath = ',
+    )
+    ..writeln(
+      writableClass.isResource || writableClass.isBackboneElement
+          ? "'${writableClass.classPath}';"
+          : "    json['resourceType'] as String? ?? '$writableName';",
+    )
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
@@ -139,12 +164,18 @@ void _writePrimitiveField(
   if (field.isList) {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
-      "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+      "json, '$jsonFieldName', "
+      '$fieldType.fromJson,'
+      "'\$objectPath.$jsonFieldName',"
+      ")${field.isRequired ? '!' : ''},",
     );
   } else {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitive<$fieldType>('
-      "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+      "json, '$jsonFieldName', "
+      '$fieldType.fromJson,'
+      "'\$objectPath.$jsonFieldName',"
+      ")${field.isRequired ? '!' : ''},",
     );
   }
 }
@@ -156,17 +187,12 @@ void _writeListField(
   String fieldName,
   String jsonFieldName,
 ) {
-  if (field.isRequired) {
-    buffer.writeln(
-      "    $fieldName: (json['$jsonFieldName'] as List<dynamic>)"
-      '.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),',
-    );
-  } else {
-    buffer.writeln(
-      "    $fieldName: (json['$jsonFieldName'] as List<dynamic>?)"
-      '?.map<$fieldType>((v) => $fieldType.fromJson(v as Map<String, dynamic>,),).toList(),',
-    );
-  }
+  buffer.writeln("$fieldName: (json['$jsonFieldName'] as List<dynamic>"
+      "${!field.isRequired ? '?)?' : ')'}"
+      '.map<$fieldType>((v) => $fieldType.fromJson('
+      '(v as Map<String, dynamic>)'
+      "..addAll({'objectPath': '\$objectPath.$jsonFieldName',},),"
+      '),).toList(),');
 }
 
 void _writePolymorphicField(
@@ -188,7 +214,7 @@ void _writePolymorphicField(
     );
   }
 
-  buffer.writeln('      })${field.isRequired ? "!" : ""},');
+  buffer.writeln('      },objectPath,)${field.isRequired ? "!" : ""},');
 }
 
 void _writeComplexField(
@@ -200,7 +226,10 @@ void _writeComplexField(
 ) {
   buffer.writeln(
     '    $fieldName: JsonParser.parseObject<$fieldType>('
-    "json, '$jsonFieldName', $fieldType.fromJson,)${field.isRequired ? '!' : ''},",
+    "json, '$jsonFieldName', "
+    '$fieldType.fromJson,'
+    "'\$objectPath.$jsonFieldName',"
+    ")${field.isRequired ? '!' : ''},",
   );
 }
 
@@ -392,6 +421,10 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
 void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
+  _writeChildren(buffer, writableClass);
+  _writeListChildrenByName(buffer, writableClass);
+  _writeGetChildValueByName(buffer, writableClass);
+
   buffer
     ..writeln('@override')
     ..writeln(
@@ -429,7 +462,23 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('    List<String>? formatCommentsPre,')
     ..writeln('    List<String>? formatCommentsPost,')
     ..writeln('    List<dynamic>? annotations,')
+    ..writelnIf(
+      condition: !writableClass.isResource,
+      content: '    String? objectPath,',
+    )
     ..writeln('  }) {')
+    ..writelnIf(
+      condition: !writableClass.isResource && !writableClass.isBackboneElement,
+      content: 'final newObjectPath = objectPath ?? this.objectPath;',
+    )
+    ..writelnIf(
+      condition: writableClass.isBackboneElement,
+      content: 'final newObjectPath = this.objectPath;',
+    )
+    ..writelnIf(
+      condition: writableClass.isResource,
+      content: 'final newObjectPath = objectPath;',
+    )
     ..writeln('    return $writableName(');
 
   // Assign each field in the constructor
@@ -452,8 +501,28 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
         ..writeln('annotations: annotations ?? this.element?.annotations,')
         ..writeln('),');
     } else {
-      buffer.writeln('      $fieldName:'
-          ' $fieldName ?? this.$fieldName,');
+      final jsonFieldName = fieldName.endsWith('_')
+          ? fieldName.substring(0, fieldName.length - 1)
+          : fieldName;
+      if (field.isList) {
+        if (field.dartType == 'Resource') {
+          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+        } else {
+          buffer.writeln('$fieldName:'
+              " $fieldName?.map((e) => e.copyWith(objectPath: '\$newObjectPath.$jsonFieldName',),).toList()"
+              '${field.isPolymorphic ? "as List<${field.dartName.capitalize}>? " : ''}'
+              '?? this.$fieldName,');
+        }
+      } else {
+        if (field.dartType == 'Resource') {
+          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+        } else {
+          buffer.writeln('$fieldName:'
+              " $fieldName?.copyWith(objectPath: '\$newObjectPath.$jsonFieldName',)"
+              '${field.isPolymorphic ? "as ${field.dartName.capitalize}? " : ''}'
+              '?? this.$fieldName,');
+        }
+      }
     }
   }
 
@@ -461,6 +530,120 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('    );')
     ..writeln('  }');
+}
+
+void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
+  buffer
+    ..writeln('/// Lists the JSON keys for the object.')
+    ..writeln('@override')
+    ..writeln('List<String> children() {')
+    ..writeln('  return [');
+  for (final field in writableClass.fields) {
+    buffer.writeln("    '${field.fhirName}',");
+  }
+  buffer
+    ..writeln('  ];')
+    ..writeln('}');
+}
+
+void _writeListChildrenByName(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln(
+      '/// Retrieves all matching child fields by name. \n///Optionally validates the name.',
+    )
+    ..writeln('@override')
+    ..writeln(
+      'List<FhirBase> listChildrenByName(String fieldName, [bool checkValid = false,]) {',
+    )
+    ..writeln('  final fields = <FhirBase>[];')
+    ..writeln('  switch (fieldName) {');
+
+  for (final field in writableClass.fields) {
+    if (field.isPolymorphic) {
+      for (final type in field.polymorphicTypes) {
+        final fieldName = field.dartName.split('X').first;
+        buffer
+          ..writeln(
+            "    case '$fieldName${type.capitalize}':",
+          )
+          ..writeln(
+            '      if (${fieldName}X is ${type.fhirToDartTypes.capitalize}) {',
+          )
+          ..writeln(
+            '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
+          )
+          ..writeln('      }');
+      }
+    } else {
+      final fieldNames = ['status', 'url', 'description','date'];
+      buffer.writeln("    case '${field.fhirName}':");
+      if (field.isList) {
+        buffer
+          ..writelnIf(
+            condition: !field.isRequired ||
+                (writableClass.isCanonicalResource &&
+                    fieldNames.contains(field.dartName)),
+            content: '      if (${field.dartName} != null) {',
+          )
+          ..writeln(
+            '        fields.addAll(${field.dartName}'
+            '${field.isRequired && !(writableClass.isCanonicalResource && fieldNames.contains(field.dartName)) ? "" : "!"});',
+          )
+          ..writelnIf(
+            condition: !field.isRequired ||
+                (writableClass.isCanonicalResource &&
+                    fieldNames.contains(field.dartName)),
+            content: '      }',
+          );
+      } else {
+        buffer
+          ..writelnIf(
+            condition: !field.isRequired ||
+                (writableClass.isCanonicalResource &&
+                    fieldNames.contains(field.dartName)),
+            content: '      if (${field.dartName} != null) {',
+          )
+          ..writeln(
+            '        fields.add(${field.dartName}'
+            '${field.isRequired && !(writableClass.isCanonicalResource && fieldNames.contains(field.dartName)) ? "" : "!"});',
+          )
+          ..writelnIf(
+            condition: !field.isRequired ||
+                (writableClass.isCanonicalResource &&
+                    fieldNames.contains(field.dartName)),
+            content: '      }',
+          );
+      }
+    }
+  }
+
+  buffer
+    ..writeln('    default:')
+    ..writeln('      if (checkValid) {')
+    ..writeln(r"        throw ArgumentError('Invalid name: $fieldName');")
+    ..writeln('      }')
+    ..writeln('  }')
+    ..writeln('  return fields;')
+    ..writeln('}');
+}
+
+void _writeGetChildValueByName(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln('/// Retrieves a single field value by its name.')
+    ..writeln('@override')
+    ..writeln('FhirBase? getChildValueByName(String name) {')
+    ..writeln('  final values = listChildrenByName(name);')
+    ..writeln('  if (values.length > 1) {')
+    ..writeln(r"    throw StateError('Too many values for $name found');")
+    ..writeln('  }')
+    ..writeln('  return values.isNotEmpty ? values.first : null;')
+    ..writeln('}');
 }
 
 extension StringBufferX on StringBuffer {

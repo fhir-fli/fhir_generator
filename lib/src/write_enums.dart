@@ -199,6 +199,7 @@ String _buildEnumStringWithComments(
     ..writeln('    super.id,')
     ..writeln('    super.extension_,')
     ..writeln('    super.disallowExtensions,')
+    ..writeln("    super.objectPath = 'Code',")
     ..writeln('  });\n')
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
     ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
@@ -295,6 +296,7 @@ String _buildEnumStringWithComments(
     ..writeln('List<String>? formatCommentsPost,')
     ..writeln('List<dynamic>? annotations,')
     ..writeln('bool? disallowExtensions,')
+    ..writeln('String? objectPath,')
     ..writeln('}) {')
     ..writeln('if ((newValue ?? value) is! int) {')
     ..writeln(
@@ -314,7 +316,9 @@ String _buildEnumStringWithComments(
     ..writeln('annotations: annotations ?? this.element?.annotations,')
     ..writeln('),')
     ..writeln(
-        'disallowExtensions: disallowExtensions ?? this.disallowExtensions,',)
+      'disallowExtensions: disallowExtensions ?? this.disallowExtensions,',
+    )
+    ..writeln('objectPath: objectPath ?? this.objectPath,')
     ..writeln(');')
     ..writeln('}}');
 
