@@ -291,7 +291,7 @@ String _buildEnumStringWithComments(
     ..writeln('Element? element,')
     ..writeln('FhirString? id,')
     ..writeln('List<FhirExtension>? extension_,')
-    ..writeln('Map<String, Object?>? userData,')
+    ..writeln('Map<String, dynamic>? userData,')
     ..writeln('List<String>? formatCommentsPre,')
     ..writeln('List<String>? formatCommentsPost,')
     ..writeln('List<dynamic>? annotations,')

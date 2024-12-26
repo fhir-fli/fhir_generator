@@ -272,11 +272,11 @@ void _writeFromJsonStringFactory(
   /// to get data from a [String]
   factory $writableName.fromJsonString(String source,) {
     final dynamic json = jsonDecode(source);
-    if (json is Map<String, Object?>) {
+    if (json is Map<String, dynamic>) {
       return $writableName.fromJson(json);
     } else {
       throw FormatException('FormatException: You passed \$json '
-          'This does not properly decode to a Map<String, Object?>.');
+          'This does not properly decode to a Map<String, dynamic>.');
     }
   }
   ''');
@@ -458,7 +458,7 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
 
   // Add FhirBase-specific fields
   buffer
-    ..writeln('    Map<String, Object?>? userData,')
+    ..writeln('    Map<String, dynamic>? userData,')
     ..writeln('    List<String>? formatCommentsPre,')
     ..writeln('    List<String>? formatCommentsPost,')
     ..writeln('    List<dynamic>? annotations,')
