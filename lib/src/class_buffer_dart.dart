@@ -190,9 +190,9 @@ void _writeListField(
   buffer.writeln("$fieldName: (json['$jsonFieldName'] as List<dynamic>"
       "${!field.isRequired ? '?)?' : ')'}"
       '.map<$fieldType>((v) => $fieldType.fromJson('
-      '(v as Map<String, dynamic>)'
-      "..addAll({'objectPath': '\$objectPath.$jsonFieldName',},),"
-      '),).toList(),');
+      '{...v as Map<String, dynamic>,'
+      "'objectPath': '\$objectPath.$jsonFieldName',},),"
+      ').toList(),');
 }
 
 void _writePolymorphicField(
