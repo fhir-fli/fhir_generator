@@ -432,6 +432,7 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
     );
 
   _writeCopyFunction(buffer, writableClass);
+  _writeEqualsDeep(buffer, writableClass);
 
   buffer.writeln('}\n');
 }
@@ -530,6 +531,43 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('    );')
     ..writeln('  }');
+}
+
+void _writeEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
+  final writableName = writableClass.dartName;
+
+  buffer
+    ..writeln('/// Performs a deep comparison between two instances.')
+    ..writeln('@override')
+    ..writeln('bool equalsDeep(FhirBase? o) {')
+    ..writeln('  if (o is! $writableName){ return false;}')
+    ..writeln('  if (identical(this, o)) return true;')
+    ..writeln('  if (runtimeType != o.runtimeType) return false;');
+
+  // Compare all fields
+  for (final field in writableClass.fields) {
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+
+    if (field.isList) {
+      buffer.writeln(
+        '  if (!listEquals<${field.dartType}>($fieldName, o.$fieldName,)) {return false;}',
+      );
+    } else if (field.isPolymorphic) {
+      buffer.writeln(
+        '  if ($fieldName != o.$fieldName) {return false;}',
+      );
+    } else {
+      buffer.writeln(
+        '  if ($fieldName != o.$fieldName) {return false;}',
+      );
+    }
+  }
+
+  buffer
+    ..writeln('  return true;')
+    ..writeln('}');
 }
 
 void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
