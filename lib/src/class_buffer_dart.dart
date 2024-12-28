@@ -141,7 +141,14 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     if (field.isPolymorphic) {
       _writePolymorphicField(buffer, field, fieldName);
     } else if (field.isPrimitiveType || field.isEnum) {
-      _writePrimitiveField(buffer, field, fieldType, fieldName, jsonFieldName);
+      _writePrimitiveField(
+        buffer,
+        field,
+        fieldType,
+        fieldName,
+        jsonFieldName,
+        writableClass.isCanonicalResource,
+      );
     } else if (field.isList) {
       _writeListField(buffer, field, fieldType, fieldName, jsonFieldName);
     } else {
@@ -160,22 +167,26 @@ void _writePrimitiveField(
   String fieldType,
   String fieldName,
   String jsonFieldName,
+  bool isCanonicalResource,
 ) {
+  final fieldNames = ['status', 'url', 'description', 'date'];
+  final required = field.isRequired &&
+          !(fieldNames.contains(field.dartName) && isCanonicalResource)
+      ? '!'
+      : '';
   if (field.isList) {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      "'\$objectPath.$jsonFieldName',"
-      ")${field.isRequired ? '!' : ''},",
+      "'\$objectPath.$jsonFieldName',)$required,",
     );
   } else {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitive<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      "'\$objectPath.$jsonFieldName',"
-      ")${field.isRequired ? '!' : ''},",
+      "'\$objectPath.$jsonFieldName',)$required,",
     );
   }
 }
