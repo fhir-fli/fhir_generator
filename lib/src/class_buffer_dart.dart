@@ -567,11 +567,11 @@ void _writeEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
       );
     } else if (field.isPolymorphic) {
       buffer.writeln(
-        '  if ($fieldName != o.$fieldName) {return false;}',
+        '  if (!equalsDeepWithNull($fieldName,o.$fieldName)) {return false;}',
       );
     } else {
       buffer.writeln(
-        '  if ($fieldName != o.$fieldName) {return false;}',
+        '  if (!equalsDeepWithNull($fieldName,o.$fieldName)) {return false;}',
       );
     }
   }
