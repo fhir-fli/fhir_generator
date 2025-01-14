@@ -128,7 +128,15 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
-    final fieldType = field.dartType;
+    var fieldType = field.dartType;
+    if (fieldType == 'ImplementationGuideResource' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      fieldType = 'ImplementationGuideResource1';
+    }
+    if (fieldType == 'ImplementationGuidePage' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      fieldType = 'ImplementationGuidePage1';
+    }
 
     // Resolve field and JSON key names
     final fieldName = field.isPolymorphic
@@ -328,8 +336,17 @@ void _writeFields(
 
     // Handle fields that are not super fields
     if (!field.isSuper) {
-      final thisType =
+      var thisType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
+
+      if (thisType == 'ImplementationGuideResource' &&
+          writableClass.dartName == 'ImplementationGuideManifest') {
+        thisType = 'ImplementationGuideResource1';
+      }
+      if (thisType == 'ImplementationGuidePage' &&
+          writableClass.dartName == 'ImplementationGuideManifest') {
+        thisType = 'ImplementationGuidePage1';
+      }
 
       final fieldDeclaration = field.isList
           ? 'List<$thisType>${field.isRequired ? '' : '?'}'
@@ -460,8 +477,17 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
-    final fieldType =
+    var fieldType =
         field.isPolymorphic ? field.dartName.capitalize : field.dartType;
+
+    if (fieldType == 'ImplementationGuideResource' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      fieldType = 'ImplementationGuideResource1';
+    }
+    if (fieldType == 'ImplementationGuidePage' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      fieldType = 'ImplementationGuidePage1';
+    }
 
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
 
@@ -616,8 +642,21 @@ void _writeListChildrenByName(
 
   for (final field in writableClass.fields) {
     if (field.isPolymorphic) {
+      final fieldName = field.dartName.split('X').first;
+      buffer
+        ..writeln(
+          "    case '$fieldName':",
+        )
+        ..writeln(
+          '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
+        )
+        ..writeln(
+          "    case '${fieldName}X':",
+        )
+        ..writeln(
+          '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
+        );
       for (final type in field.polymorphicTypes) {
-        final fieldName = field.dartName.split('X').first;
         buffer
           ..writeln(
             "    case '$fieldName${type.capitalize}':",

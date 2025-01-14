@@ -32,7 +32,17 @@ void generateResourceUtils() {
     'resource_types_enum.dart',
   );
 
-  // print('Files generated successfully.');
+  final allTypes = extractAllTypes();
+  _generateFile(allTypes, _buildFromType, 'from_type.dart');
+}
+
+// Function to parse the fhir.schema.json and extract all resource types
+List<String> extractAllTypes() {
+  final schemaFile = File(fhirSchemaPath);
+  final schema =
+      jsonDecode(schemaFile.readAsStringSync()) as Map<String, dynamic>;
+  final definitions = schema['definitions'] as Map<String, dynamic>;
+  return definitions.keys.toList();
 }
 
 // Function to parse the fhir.schema.json and extract all resource types
@@ -64,6 +74,94 @@ void _generateFile(
 ) {
   final content = builder(resourceTypes);
   File('$codeDirectory/utils/$fileName').writeAsStringSync(content);
+}
+
+String _buildFromType(List<String> types) {
+  final buffer = StringBuffer()
+    ..writeln("import 'package:fhir_r4/fhir_r4.dart';\n")
+    ..writeln(
+      '/// This function accepts a dynamic value, and a String type and attmpts',
+    )
+    ..writeln(
+      '/// to create that FhirType',
+    )
+    ..writeln('FhirBase? fromType(dynamic value, String type) {')
+    ..writeln('  if(value == null) return null;')
+    ..writeln('  final fhirType = type.toLowerCase();')
+    ..writeln('  switch (fhirType) {');
+  final dartTypes = <String>[];
+  for (final type in types) {
+    print('Processing $type');
+    if (type != 'ResourceList') {
+      final fhirType = type.toLowerCase();
+      final simpleFhirType = fhirType.replaceAll('_', '');
+      var dartType = type.replaceAll('_', '').fhirToDartTypes;
+      if (dartTypes.contains(dartType)) {
+        if (dartType == 'EvidenceModelCharacteristicVariable') {
+          continue;
+        }
+        dartType = '${dartType}1';
+      }
+      dartTypes.add(dartType);
+      final lowerDartType = dartType.toLowerCase();
+      if (type.isPrimitiveType) {
+        buffer
+          ..writeln("case '$lowerDartType':")
+          ..writeln(
+            'return value is Map<String, dynamic> ? '
+            '$dartType.fromJson(value) : ',
+          )
+          ..writeln('$dartType.tryParse(value);');
+        if (fhirType != lowerDartType) {
+          buffer
+            ..writeln("case '$fhirType':")
+            ..writeln(
+              'return value is Map<String, dynamic> ? '
+              '$dartType.fromJson(value) : ',
+            )
+            ..writeln('$dartType.tryParse(value);');
+        }
+        if (simpleFhirType != fhirType && simpleFhirType != lowerDartType) {
+          buffer
+            ..writeln("case '$simpleFhirType':")
+            ..writeln(
+              'return value is Map<String, dynamic> ? '
+              '$dartType.fromJson(value) : ',
+            )
+            ..writeln('$dartType.tryParse(value);');
+        }
+      } else {
+        buffer
+          ..writeln("case '$lowerDartType':")
+          ..writeln(
+            'return value is! Map<String, dynamic> ? null : '
+            '$dartType.fromJson(value);',
+          );
+        if (fhirType != lowerDartType) {
+          buffer
+            ..writeln("case '$fhirType':")
+            ..writeln(
+              'return value is! Map<String, dynamic> ? null : '
+              '$dartType.fromJson(value);',
+            );
+        }
+        if (simpleFhirType != fhirType && simpleFhirType != lowerDartType) {
+          buffer
+            ..writeln("case '$simpleFhirType':")
+            ..writeln(
+              'return value is! Map<String, dynamic> ? null : '
+              '$dartType.fromJson(value);',
+            );
+        }
+      }
+    }
+  }
+  buffer
+    ..writeln('default:')
+    ..writeln('return null;')
+    ..writeln('}')
+    ..writeln('}');
+  return buffer.toString();
 }
 
 // Build content for resource_from_json.dart
