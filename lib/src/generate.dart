@@ -21,6 +21,8 @@ Map<String, List<String>> classesFromStructureDefinitions(Generator generator) {
 
   _writeFhirFieldMap(fieldMapBuffer);
 
+  writeFromPath(classes);
+
   // Generate polymorphic types after processing all bundles
   return _generatePolymorphicPartsFromClasses(classes, generator);
 }

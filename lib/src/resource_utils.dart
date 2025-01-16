@@ -355,3 +355,62 @@ Resource updateMeta(
 }) {
   final newMeta = updateFhirMetaVersion(meta ?? resource.meta, versionIdAsTime);
   switch (resource.resourceType) {''';
+
+void writeFromPath(Map<String, WritableClass> classes) {
+  final sb = StringBuffer()
+  ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
+    ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';\n")
+    ..writeln('/// This function accepts a String path and a dynamic value')
+    ..writeln('/// and attempts to create a FhirType from that value')
+    ..writeln('FhirBase? fromPath(String? path, dynamic value) {')
+    ..writeln('  if(path == null || value == null) return null;')
+    ..writeln('  final lowercasePath = path.toLowerCase();')
+    ..writeln('  switch (lowercasePath) {');
+
+  for (final value in classes.values) {
+    sb.writeln("    case '${value.classPath.toLowerCase()}':");
+    if (value.isBackboneElement ||
+        value.isBackboneType ||
+        value.isCanonicalResource ||
+        value.isDataType ||
+        value.isDomainResource ||
+        value.isQuantity ||
+        value.isResource ||
+        value.isElement) {
+      sb.writeln(
+        'return value is! Map<String, dynamic> ? null : '
+        '${value.dartName}.fromJson(value);',
+      );
+    } else {
+      sb.writeln(
+        'return value is Map<String, dynamic> '
+        '? ${value.dartName}.fromJson(value) '
+        ': ${value.dartName}.tryParse(value);',
+      );
+    }
+  }
+  sb
+    ..writeln('    default:')
+    ..writeln('      return null;')
+    ..writeln('  }')
+    ..writeln('}\n\n')
+    ..writeln('/// This function accepts a String path and attempts to ')
+    ..writeln(
+      "/// return that paths's FhirType - mostly needed for BackboneElements",
+    )
+    ..writeln('String? typeFromPath(String? path) {')
+    ..writeln('  if(path == null) return null;')
+    ..writeln('  final lowercasePath = path.toLowerCase();')
+    ..writeln('  switch (lowercasePath) {');
+  for (final value in classes.values) {
+    sb
+      ..writeln("    case '${value.classPath.toLowerCase()}':")
+      ..writeln("      return '${value.dartName}';");
+  }
+  sb
+    ..writeln('    default:')
+    ..writeln('      return null;')
+    ..writeln('  }')
+    ..writeln('}');
+  File('$codeDirectory/utils/from_path.dart').writeAsStringSync(sb.toString());
+}
