@@ -91,7 +91,6 @@ String _buildFromType(List<String> types) {
     ..writeln('  switch (fhirType) {');
   final dartTypes = <String>[];
   for (final type in types) {
-    print('Processing $type');
     if (type != 'ResourceList') {
       final fhirType = type.toLowerCase();
       final simpleFhirType = fhirType.replaceAll('_', '');

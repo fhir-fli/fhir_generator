@@ -147,7 +147,6 @@ Map<String, WritableClass> _generateFromSd(
 ) {
   final className = sd['name'] as String;
   if (!className.shouldGenerate) return {};
-  print('Generating from StructureDefinition: ${sd['name']}');
   if (sd['snapshot'] == null ||
       (sd['snapshot'] as Map<String, dynamic>)['element'] == null) {
     print(
@@ -156,12 +155,7 @@ Map<String, WritableClass> _generateFromSd(
     return {};
   }
 
-  final elements =
-      (sd['snapshot'] as Map<String, dynamic>)['element'] as List<dynamic>;
-  print('Found ${elements.length} elements in StructureDefinition');
-
   final classes = _buildWritableClasses(sd, sd['name'] as String, generator);
-  print('Generated classes: ${classes.keys}');
 
   final (buffer, polymorphicFields) =
       generateClassBuffer(classes, fhirFieldMapBuffer);
@@ -193,6 +187,9 @@ Map<String, WritableClass> _buildWritableClasses(
   for (final dynamic elementDefinition in elements) {
     final element = elementDefinition as Map<String, dynamic>;
     String? enumName;
+    if(className.toLowerCase().contains('param')){
+      print('path: ${element['path']}');
+    }
 
     // Handle ValueSets if binding is present
     if (element['binding'] != null &&

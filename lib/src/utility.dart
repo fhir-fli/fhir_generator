@@ -78,7 +78,6 @@ void writeToFile(
     final fileString = buffer.toString();
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
-    print('Success: File written successfully to "$filePath".');
   } catch (e) {
     print('Error: Unable to write file for class "$className". Details: $e');
   }
@@ -107,7 +106,6 @@ Map<String, List<String>> writePolymorphicFile(
     fileString = "import 'package:fhir_r4/fhir_r4.dart';\n\n$fileString";
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
-    print('Success: Polymorphic types written to "$filePath".');
   } catch (e) {
     print('Error: Failed to write polymorphic_types.dart. Details: $e');
   }
@@ -183,7 +181,6 @@ Map<String, List<String>> writePolymorphicFile(
 
       // Write the updated content back to the file
       file.writeAsStringSync(fileContent);
-      print('Success: Polymorphic type updates applied to "$filePath".');
     } catch (e) {
       print(
         'Error: Failed to update file for class "$fileClassName". Details: $e',
@@ -236,7 +233,6 @@ void writePolymorphicEnum(
 
       // Write the updated content back to the file
       file.writeAsStringSync(fileContent);
-      print('Success: Polymorphic enums updated in "$filePath".');
     } catch (e) {
       print(
         'Error: Failed to update enum file for class "$fileClassName". '

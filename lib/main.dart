@@ -42,8 +42,6 @@ void generateClasses() {
     ..addNames(populateNameMap(fhirSchemaPath));
   print('Classes and ValueSets added');
   final enumMap = classesFromStructureDefinitions(generator);
-  print('EnumMap: $enumMap');
-  print('Classes generated');
   writeEnums(generator);
   print('Enums written');
   writePolymorphicEnum(enumMap, generator);
