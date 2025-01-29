@@ -356,12 +356,21 @@ void _writeFields(
       final formattedComment = formatComment(field.comment);
 
       buffer
-        ..writeln(
-          '/// [$fieldName] \n$formattedComment',
-        )
-        ..writeln(
-          '  final $fieldDeclaration $fieldName;',
-        );
+        ..writeln('/// [$fieldName] \n$formattedComment')
+        ..writeln('  final $fieldDeclaration $fieldName;');
+    }
+
+    // Generate polymorphic getters
+    if (field.isPolymorphic) {
+      for (final type in field.polymorphicTypes) {
+        final getterName =
+            '${field.dartName.split('X').first}${type.capitalize}';
+        buffer
+          ..writeln('/// Getter for [$getterName] as a ${type.fhirToDartTypes.capitalize}' '')
+          ..writeln('${type.fhirToDartTypes.capitalize}? get $getterName => ')
+          ..write("$fieldName${field.isRequired ? '' : '?'}")
+          ..write('.isAs<${type.fhirToDartTypes.capitalize}>();');
+      }
     }
   }
 

@@ -187,7 +187,7 @@ Map<String, WritableClass> _buildWritableClasses(
   for (final dynamic elementDefinition in elements) {
     final element = elementDefinition as Map<String, dynamic>;
     String? enumName;
-    if(className.toLowerCase().contains('param')){
+    if (className.toLowerCase().contains('param')) {
       print('path: ${element['path']}');
     }
 

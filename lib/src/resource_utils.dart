@@ -357,7 +357,7 @@ Resource updateMeta(
 
 void writeFromPath(Map<String, WritableClass> classes) {
   final sb = StringBuffer()
-  ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
+    ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';\n")
     ..writeln('/// This function accepts a String path and a dynamic value')
     ..writeln('/// and attempts to create a FhirType from that value')
