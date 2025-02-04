@@ -382,8 +382,10 @@ String _toValidEnumValue(String value) {
 
 String _sanitizeComment(String comment) {
   // Replace multiple newlines or carriage returns with a single space
-  return comment
-      .replaceAll(RegExp(r'[\r\n]+'), ' ')
-      .replaceAll(RegExp('[ ]{2,}'), ' ')
-      .trim();
+  return formatComment(
+    comment
+        .replaceAll(RegExp(r'[\r\n]+'), ' ')
+        .replaceAll(RegExp('[ ]{2,}'), ' ')
+        .trim(),
+  ).replaceFirst('/// ', '');
 }
