@@ -15,6 +15,7 @@ import 'package:fhir_generator/fhir_generator.dart';
   for (final writableClass in classes.values) {
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer);
     polymorphicFields.addAll(_writeConstructor(buffer, writableClass));
+    _writeEmptyConstructor(buffer, writableClass);
     _writeFromJson(buffer, writableClass);
     _writeFromYamlFactory(buffer, writableClass);
     _writeFromJsonStringFactory(buffer, writableClass);
@@ -104,6 +105,77 @@ List<Field> _writeConstructor(
   }
 
   return polymorphicFields;
+}
+
+void _writeEmptyConstructor(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  final className = writableClass.dartName;
+
+  buffer
+    ..writeln('/// An empty constructor for partial usage.')
+    ..writeln('/// All required fields are assigned placeholder values, so')
+    ..writeln('/// you can instantiate and fill them in later if desired.')
+    ..writeln('factory $className.empty() => $className(');
+
+  // For each field, if it's required, assign some placeholder value
+  for (final field in writableClass.fields) {
+    if (field.isRequired) {
+      // Figure out an appropriate placeholder
+      final placeholderValue = _placeholderForField(field, writableClass);
+      final paramName = field.isPolymorphic
+          ? '${field.dartName.split('X').first}X'
+          : field.dartName;
+
+      buffer.writeln('  $paramName: $placeholderValue,');
+    }
+  }
+
+  // Close off the factory constructor
+  buffer.writeln(');\n');
+}
+
+String _placeholderForField(Field field, WritableClass writableClass) {
+  // 1) If it's a list, return an empty list
+  if (field.isList) {
+    // e.g. List<SomeType>.
+    // We'll remove any '?' from the type in case generator uses "SomeType?"
+    final rawType = field.dartType.replaceAll('?', '');
+    if (writableClass.dartName == 'ImplementationGuideManifest' &&
+        rawType == 'ImplementationGuideResource') {
+      return '<ImplementationGuideResource1>[]';
+    }
+    return '<$rawType>[]';
+  }
+
+  // 2) If it's an enum, pick the first enumerated value
+  if (field.isEnum) {
+    // e.g. MyEnum.values.first
+    return '${field.dartType}.values.first';
+  }
+
+  // 3) If it's a known FHIR primitive like `FhirString` or `FhirUri`:
+  //    provide some minimal initializer, e.g. FhirString(''), FhirUri(''), etc.
+  //    If it's just `String`, you might do "''".
+  if (field.isPrimitiveType) {
+    // If it's `String`, just return "''"
+    if (field.dartType == 'String') {
+      return "''";
+    }
+    // For other FHIR primitives like FhirDateTime, FhirUri, Code, etc.
+    // pick a minimal default
+    return '${field.dartType}.empty()';
+  }
+
+  // 4) If it’s a complex type (e.g. CodeableConcept, Patient, Period, etc.)
+  //    you might call that type’s `.empty()` constructor *if it exists*
+  //    or just instantiate it with minimal constructor.
+  //    But you only can do this if you also generate `.empty()` for *every* class.
+  //    Otherwise, provide something minimal.
+  //
+  //    For instance:
+  return '${field.dartType}.empty()';
 }
 
 void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
@@ -330,9 +402,20 @@ void _writeFields(
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
-    fhirFieldMapBuffer.writeln(
-      "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
-    );
+    if (!field.isPolymorphic) {
+      fhirFieldMapBuffer.writeln(
+        "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
+      );
+    } else {
+      fhirFieldMapBuffer.writeln(
+        "'${field.dartName.split('X').first}': const FhirField($isList, 'X'),",
+      );
+      for (final type in field.polymorphicTypes) {
+        fhirFieldMapBuffer.writeln(
+          "'${field.dartName.split('X').first}${type.capitalize}': const FhirField($isList, '${type.capitalize}'),",
+        );
+      }
+    }
 
     // Handle fields that are not super fields
     if (!field.isSuper) {
@@ -366,7 +449,9 @@ void _writeFields(
         final getterName =
             '${field.dartName.split('X').first}${type.capitalize}';
         buffer
-          ..writeln('/// Getter for [$getterName] as a ${type.fhirToDartTypes.capitalize}' '')
+          ..writeln(
+              '/// Getter for [$getterName] as a ${type.fhirToDartTypes.capitalize}'
+              '')
           ..writeln('${type.fhirToDartTypes.capitalize}? get $getterName => ')
           ..write("$fieldName${field.isRequired ? '' : '?'}")
           ..write('.isAs<${type.fhirToDartTypes.capitalize}>();');
@@ -459,14 +544,13 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
   _writeChildren(buffer, writableClass);
-  _writeListChildrenByName(buffer, writableClass);
+  _writegetChildrenByName(buffer, writableClass);
   _writeGetChildValueByName(buffer, writableClass);
+  _writeSetChildByName(buffer, writableClass);
 
   buffer
     ..writeln('@override')
-    ..writeln(
-      '$writableName clone() => throw UnimplementedError();',
-    );
+    ..writeln('$writableName clone() => throw UnimplementedError();');
 
   _writeCopyFunction(buffer, writableClass);
   _writeEqualsDeep(buffer, writableClass);
@@ -620,7 +704,7 @@ void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('/// Lists the JSON keys for the object.')
     ..writeln('@override')
-    ..writeln('List<String> children() {')
+    ..writeln('List<String> listChildrenNames() {')
     ..writeln('  return [');
   for (final field in writableClass.fields) {
     buffer.writeln(
@@ -634,7 +718,7 @@ void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('}');
 }
 
-void _writeListChildrenByName(
+void _writegetChildrenByName(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {
@@ -644,7 +728,7 @@ void _writeListChildrenByName(
     )
     ..writeln('@override')
     ..writeln(
-      'List<FhirBase> listChildrenByName(String fieldName, [bool checkValid = false,]) {',
+      'List<FhirBase> getChildrenByName(String fieldName, [bool checkValid = false,]) {',
     )
     ..writeln('  final fields = <FhirBase>[];')
     ..writeln('  switch (fieldName) {');
@@ -738,13 +822,158 @@ void _writeGetChildValueByName(
   buffer
     ..writeln('/// Retrieves a single field value by its name.')
     ..writeln('@override')
-    ..writeln('FhirBase? getChildValueByName(String name) {')
-    ..writeln('  final values = listChildrenByName(name);')
+    ..writeln('FhirBase? getChildByName(String name) {')
+    ..writeln('  final values = getChildrenByName(name);')
     ..writeln('  if (values.length > 1) {')
     ..writeln(r"    throw StateError('Too many values for $name found');")
     ..writeln('  }')
     ..writeln('  return values.isNotEmpty ? values.first : null;')
     ..writeln('}');
+}
+
+/// Generates the `setChildByName` method for the given class.
+/// Appends the method code to [buffer].
+void _writeSetChildByName(StringBuffer buffer, WritableClass writableClass) {
+  buffer
+    ..writeln('  @override')
+    ..writeln('  FhirBase setChildByName(String name, dynamic child) {')
+    ..writeln('    // child must be null, or a (List of) FhirBase(s).')
+    ..writeln('    // We only do runtime checks; if incorrect, we throw.')
+    ..writeln('    if (child == null) {')
+    ..writeln(
+      r"      throw Exception('Cannot set child to null value for $name');",
+    )
+    ..writeln('    }')
+    ..writeln('    if (child is! FhirBase && child is! List<FhirBase>) {')
+    ..writeln(r"      throw Exception('Cannot set child value for $name');")
+    ..writeln('    }')
+    ..writeln()
+    ..writeln('    switch (name) {');
+
+  for (final field in writableClass.fields) {
+    // The field name in the constructor / copyWith signature:
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+
+    // The actual JSON or FHIR field name:
+    final fieldFhirName = field.fhirName;
+    // For a list field, the type is e.g. List<CodeableConcept>, so we want the inner type:
+    // For a single field, just the single type.
+    // Polymorphic fields have a "base" type plus multiple sub‐types.
+    var innerType = field.isPolymorphic
+        ? field.dartName.capitalize // e.g. 'SubjectX' (the "union" type).
+        : field.dartType; // e.g. 'CodeableConcept'
+
+    // Special edge cases your code might need:
+    if (innerType == 'ImplementationGuideResource' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      innerType = 'ImplementationGuideResource1';
+    }
+    if (innerType == 'ImplementationGuidePage' &&
+        writableClass.dartName == 'ImplementationGuideManifest') {
+      innerType = 'ImplementationGuidePage1';
+    }
+
+    if (!field.isPolymorphic) {
+      // --- NON-POLYMORPHIC FIELD ---
+
+      // We'll generate one `case '<fhirName>':`
+      buffer.writeln("      case '$fieldFhirName': {");
+
+      // If the field is a list:
+      if (field.isList) {
+        // E.g. field is List<CodeableConcept>
+        buffer
+          ..writeln('        if (child is List<$innerType>) {')
+          ..writeln('          return copyWith($fieldName: child);')
+          ..writeln('        } else {')
+          ..writeln(
+            r"          throw Exception('Cannot set child value for $name');",
+          )
+          ..writeln('        }');
+      } else {
+        // E.g. field is CodeableConcept
+        buffer
+          ..writeln('        if (child is $innerType) {')
+          ..writeln('          return copyWith($fieldName: child);')
+          ..writeln('        } else {')
+          ..writeln(
+            r"          throw Exception('Cannot set child value for $name');",
+          )
+          ..writeln('        }');
+      }
+
+      buffer.writeln('      }'); // closes case
+    } else {
+      // --- POLYMORPHIC FIELD ---
+      //
+      // Example scenario:
+      //   - The single "umbrella" field is subjectX
+      //   - Polymorphic sub‐types: subjectCodeableConcept, subjectReference
+      // We'll generate:
+      //   case 'subjectX': // if entire union was referred to
+      //   case 'subjectCodeableConcept': // if user wants specifically a CodeableConcept
+      //   case 'subjectReference':       // if user wants specifically a Reference
+      //
+      // Then inside each case, we do type checks on the incoming `child`.
+      // If it’s correct, call copyWith(...), otherwise throw.
+      final baseName = field.dartName.split('X').first; // e.g. 'subject'
+      final subTypes =
+          field.polymorphicTypes; // e.g. ['CodeableConcept', 'Reference']
+      // The "umbrella" switch case: `'subjectX'`
+      buffer
+        ..writeln("      case '${baseName}X': {")
+        // Generate code that sets it directly to child, if it’s the union type
+        // If your generator uses a "union type" class for polymorphics, then `child` must be that union.
+
+        ..writeln('        if (child is $innerType) {')
+        ..writeln('          // child is e.g. SubjectX union')
+        ..writeln('          return copyWith($fieldName: child);')
+        ..writeln('        } else {')
+        ..writeln(
+          r"          throw Exception('Cannot set child value for $name');",
+        )
+        ..writeln('        }')
+        ..writeln('      }');
+
+      // For each sub‐type, e.g. 'subjectCodeableConcept'
+      // We let them specifically set subjectX to a CodeableConcept or a Reference
+      for (final subtype in subTypes) {
+        final capitalSubtype =
+            subtype.fhirToDartTypes.capitalize; // e.g. 'CodeableConcept'
+        final typedCaseName =
+            '$baseName$capitalSubtype'; // 'subjectCodeableConcept'
+        // We'll generate an extra `case 'subjectCodeableConcept': { ... }`
+        buffer
+          ..writeln("      case '$typedCaseName': {")
+          ..writeln('        if (child is $capitalSubtype) {')
+          ..writeln('          return copyWith($fieldName: child);')
+          ..writeln('        } else {')
+          ..writeln(
+            r"          throw Exception('Cannot set child value for $name');",
+          )
+          ..writeln('        }')
+          ..writeln('      }');
+      }
+
+      // Optionally, handle the baseName alone, e.g. `'subject'` if you want that:
+      // If your JSON actually references `'subject'` for both possibilities,
+      // you may add:
+      //
+      // buffer.writeln("case '$baseName': { ... }");
+      //
+      // Or you can omit it if your logic only ever sees the typed or umbrella name.
+    }
+  } // end for fields
+
+  // Default - unknown name
+  buffer
+    ..writeln('      default:')
+    ..writeln(r"        throw Exception('Cannot set child value for $name');")
+    ..writeln('    }') // end switch
+    ..writeln('  }') // end method
+    ..writeln();
 }
 
 extension StringBufferX on StringBuffer {

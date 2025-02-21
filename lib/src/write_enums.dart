@@ -201,6 +201,8 @@ String _buildEnumStringWithComments(
     ..writeln('    super.disallowExtensions,')
     ..writeln("    super.objectPath = 'Code',")
     ..writeln('  });\n')
+    ..writeln('  /// Create empty [$enumName] with element only')
+    ..writeln("  factory $enumName.empty() => $enumName._('');\n")
     ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
     ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
@@ -365,6 +367,7 @@ String _toValidEnumValue(String value) {
     'Element',
     'List',
     'int',
+    'empty',
   ];
 
   // Append an underscore to avoid reserved words like `element`
