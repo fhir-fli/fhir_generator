@@ -191,10 +191,13 @@ String _buildEnumStringWithComments(
   }
 
   buffer
-    ..writeln('class $enumName extends FhirCode {')
+    ..writeln('class $enumName extends FhirCodeEnum {')
     ..writeln('  // Private constructor for internal use (like enum)')
     ..writeln('  $enumName._(')
     ..writeln('    super.value,{')
+    ..writeln('    super.system,')
+    ..writeln('    super.version,')
+    ..writeln('    super.display,')
     ..writeln('    super.element,')
     ..writeln('    super.id,')
     ..writeln('    super.extension_,')
@@ -247,6 +250,15 @@ String _buildEnumStringWithComments(
       ..writeln('  static final $enumName ${fixValueDotValue(value.value)} '
           '= $enumName._(')
       ..writeln("    '${value.code}',")
+      ..writelnIf(
+        condition: valueSet['url'] != null,
+        content: "    system: '${valueSet['url']}'.toFhirUri,",
+      )
+      ..writelnIf(
+        condition: valueSet['version'] != null,
+        content: "    version: '${valueSet['version']}'.toFhirString,",
+      )
+      ..writeln('    display: ${_sanitizeDisplay(value.display)}.toFhirString,')
       ..writeln('  );');
   }
 
@@ -368,6 +380,7 @@ String _toValidEnumValue(String value) {
     'List',
     'int',
     'empty',
+    'display',
   ];
 
   // Append an underscore to avoid reserved words like `element`
@@ -391,4 +404,18 @@ String _sanitizeComment(String comment) {
         .replaceAll(RegExp('[ ]{2,}'), ' ')
         .trim(),
   ).replaceFirst('/// ', '');
+}
+
+String _sanitizeDisplay(String comment) {
+  final newComment = comment
+      .replaceAll(RegExp(r'[\r\n]+'), ' ')
+      .replaceAll(RegExp('[ ]{2,}'), ' ')
+      .replaceAll('///', '')
+      .replaceAll('  ', ' ')
+      .trim();
+  if(newComment.contains("'")){
+    return '"$newComment"';
+  }else{
+    return "'$newComment'";
+  }
 }
