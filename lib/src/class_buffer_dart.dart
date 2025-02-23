@@ -398,7 +398,7 @@ void _writeFields(
   for (final field in writableClass.fields) {
     // Add field details to fhirFieldMapBuffer
     final isList = field.isList;
-    final fieldType = field.dartType;
+    final fieldType = field.isEnum ? 'FhirCode' : field.dartType;
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
