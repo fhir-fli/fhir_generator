@@ -70,7 +70,9 @@ Map<String, List<String>> _generatePolymorphicPartsFromClasses(
       if (!allTypes.contains(fieldName)) {
         polymorphicBuffer
           ..writeln(formatComment(field.comment))
-          ..writeln('abstract class $fieldName extends DataType {}');
+          ..writeln(
+            'abstract class $fieldName extends DataType implements PolymorphicType {}',
+          );
       }
       allTypes.add(fieldName);
     }
