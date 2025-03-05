@@ -547,6 +547,9 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   _writegetChildrenByName(buffer, writableClass);
   _writeGetChildValueByName(buffer, writableClass);
   _writeSetChildByName(buffer, writableClass);
+  _writeTypeByElement(buffer, writableClass);
+  _writeCreateProperty(buffer, writableClass);
+  _writeClearFunction(buffer, writableClass);
 
   buffer
     ..writeln('@override')
@@ -974,6 +977,224 @@ void _writeSetChildByName(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('    }') // end switch
     ..writeln('  }') // end method
     ..writeln();
+}
+
+/// Writes a `typeByElement` method for a given [writableClass].
+/// This method returns a list of strings representing the type(s) of the field
+/// matching the passed-in `fieldName`.
+void _writeTypeByElement(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln(
+      '/// Return the possible Dart types for the field named [fieldName].\n'
+      '/// For polymorphic fields, multiple types are possible.\n'
+      '@override\n'
+      'List<String> typeByElementName(String fieldName) {',
+    )
+    ..writeln('  switch (fieldName) {');
+
+  for (final field in writableClass.fields) {
+    //
+    // 1) Handle polymorphic fields
+    //
+    if (field.isPolymorphic) {
+      // The "base name" is everything before "X"
+      // e.g. field dartName 'onsetX' => baseName = 'onset'
+      final baseName = field.dartName.split('X').first;
+
+      // Collect each polymorphic sub-type, e.g. ['FhirDateTime', 'Age', 'Period'...]
+      // If it's a list field, we might want 'List<FhirDateTime>', etc.
+      // but typically for FHIR we treat them as single items.
+      // Adjust if you want 'List<SomeType>' to reflect a truly multi-valued field.
+      final allSubTypes = field.polymorphicTypes
+          .map((t) => t.fhirToDartTypes.capitalize)
+          .toList();
+
+      // --- case for the baseName and baseName + 'X' ---
+      // e.g. case 'onset': case 'onsetX': return ['FhirDateTime','Age',...];
+      final joinedAllSubTypes = allSubTypes.map((s) => "'$s'").join(', ');
+      buffer
+        ..writeln("    case '$baseName':")
+        ..writeln("    case '${baseName}X':")
+        ..writeln('      return [$joinedAllSubTypes];');
+
+      // --- cases for each polymorphic subfield name ---
+      // e.g. 'onsetDateTime' => ['FhirDateTime']
+      //      'onsetAge'      => ['Age']
+      // etc.
+      for (final type in field.polymorphicTypes) {
+        final subtypeName = '$baseName${type.capitalize}';
+        final dartType = field.isList
+            ? 'List<${type.fhirToDartTypes.capitalize}>'
+            : type.fhirToDartTypes.capitalize;
+        buffer
+          ..writeln("    case '$subtypeName':")
+          ..writeln("      return ['$dartType'];");
+      }
+    }
+    //
+    // 2) Handle single-type fields
+    //
+    else {
+      final fieldFhirName = field.fhirName;
+      // For a list field, you might want to return 'List<SomeType>'
+      // Remove any '?' from the type to keep it clean
+      final cleanType =
+          field.isEnum ? 'FhirCode' : field.dartType.replaceAll('?', '');
+
+      buffer
+        ..writeln("    case '$fieldFhirName':")
+        ..writeln("      return ['$cleanType'];");
+    }
+  }
+
+  // Default case if the fieldName doesn't match
+  buffer
+    ..writeln('    default:')
+    ..writeln('      return <String>[];')
+    ..writeln('  }')
+    ..writeln('}');
+}
+
+/// Writes a `createProperty` method for the given [writableClass].
+/// Appends the method code to [buffer].
+void _writeCreateProperty(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  final writableName = writableClass.dartName;
+
+  buffer
+    ..writeln('/// Creates a new [$writableName]')
+    ..writeln('///  with a chosen field set to an empty object.')
+    ..writeln(
+      '/// If [propertyName] matches the field, that field is replaced by its ',
+    )
+    ..writeln('/// `.empty()` variant (or list of `.empty()`).')
+    ..writeln('@override')
+    ..writeln('$writableName createProperty(String propertyName) {')
+    ..writeln('  switch (propertyName) {');
+
+  for (final field in writableClass.fields) {
+    // The "display" name in FHIR JSON
+    final fhirFieldName = field.fhirName;
+    // The actual field name in Dart
+    final dartFieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+
+    // If it's polymorphic, we’ll generate multiple cases:
+    //   - The base name (and baseName + 'X'), if you want
+    //   - Each polymorphic sub‐type name, e.g. 'onsetDateTime'
+    if (field.isPolymorphic) {
+      final baseName = field.dartName.split('X').first; // e.g. "onset"
+      final subTypes = field.polymorphicTypes; // e.g. ["DateTime", "Age", ...]
+
+      // 1) Base name / umbrella:
+      buffer
+        ..writeln("    case '$baseName':")
+        ..writeln("    case '${baseName}X':");
+
+      // 2) Sub‐type cases, e.g. "onsetDateTime", "onsetPeriod", ...
+      for (final subtype in subTypes) {
+        final subtypeName = '$baseName${subtype.capitalize}';
+        // Convert FHIR type to correct Dart type, e.g. "dateTime" => "FhirDateTime"
+        final subtypeDartType = subtype.fhirToDartTypes.capitalize;
+        final finalType =
+            field.isList ? '<$subtypeDartType>[]' : '$subtypeDartType.empty()';
+
+        buffer
+          ..writeln("    case '$subtypeName': {")
+          ..writeln(
+            '      return copyWith($dartFieldName: $finalType);',
+          )
+          ..writeln('    }');
+      }
+    } else {
+      // Non‐polymorphic field (single type).
+      // We'll generate a single case for the FHIR field name.
+      buffer.writeln("    case '$fhirFieldName': {");
+      // Get the correct type name, handling any custom special cases:
+      var fieldType = field.dartType.replaceAll('?', '');
+
+      // Example edge case: ImplementationGuideResource => ImplementationGuideResource1
+      if (fieldType == 'ImplementationGuideResource' &&
+          writableClass.dartName == 'ImplementationGuideManifest') {
+        fieldType = 'ImplementationGuideResource1';
+      }
+      if (fieldType == 'ImplementationGuidePage' &&
+          writableClass.dartName == 'ImplementationGuideManifest') {
+        fieldType = 'ImplementationGuidePage1';
+      }
+
+      // For a list, create one-element list with `.empty()`.
+      // For a single, just `.empty()`.
+      final placeholder =
+          field.isList ? '<$fieldType>[]' : '$fieldType.empty()';
+
+      buffer
+        ..writeln('      return copyWith($dartFieldName: $placeholder);')
+        ..writeln('    }');
+    }
+  }
+
+  // Default case if not matched:
+  buffer
+    ..writeln('    default:')
+    ..writeln(
+      r"      throw ArgumentError('No matching property: $propertyName');",
+    )
+    ..writeln('  }') // end switch
+    ..writeln('}'); // end method
+}
+
+/// Writes a `clear` method for the given [writableClass].
+/// This method creates a new instance where each field is either copied over
+/// or, if the corresponding clear flag is true, set to null.
+void _writeClearFunction(StringBuffer buffer, WritableClass writableClass) {
+  final className = writableClass.dartName;
+
+  buffer
+    ..writeln('  /// Clears specific fields in this object')
+    ..writeln('  @override')
+    ..writeln('  $className clear({');
+
+  // Add a boolean parameter for each field that can be null (i.e. non-required).
+  for (final field in writableClass.fields) {
+    if (!field.isRequired) {
+      // For polymorphic fields, use the base name (without the trailing "X")
+      final paramName = field.isPolymorphic
+          ? field.dartName.split('X').first
+          : field.dartName;
+      buffer.writeln('    bool $paramName = false,');
+    }
+  }
+  buffer
+    ..writeln('  }) {')
+    ..writeln('    return $className(');
+
+  // For each field, assign either null or the current value.
+  for (final field in writableClass.fields) {
+    // For polymorphic fields, the actual field name in the class has an "X" suffix.
+    final fieldName = field.isPolymorphic
+        ? '${field.dartName.split('X').first}X'
+        : field.dartName;
+    if (!field.isRequired) {
+      final paramName = field.isPolymorphic
+          ? field.dartName.split('X').first
+          : field.dartName;
+      buffer.writeln('      $fieldName: $paramName ? null : this.$fieldName,');
+    } else {
+      // Required fields simply carry over the existing value.
+      buffer.writeln('      $fieldName: $fieldName,');
+    }
+  }
+
+  buffer
+    ..writeln('    );')
+    ..writeln('  }');
 }
 
 extension StringBufferX on StringBuffer {
