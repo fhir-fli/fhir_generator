@@ -150,7 +150,7 @@ void exportFiles() {
 
 void writeEnumToFile(String enumName, String enumString) {
   final enumFileName = '${enumName.snakeCase}.dart';
-  final filePath = '$fhirDirectory/enums/$enumFileName';
+  final filePath = '$fhirDirectory/primitive_types/enums/$enumFileName';
 
   final enumFile = File(filePath);
   if (!enumFile.existsSync()) {
@@ -158,6 +158,60 @@ void writeEnumToFile(String enumName, String enumString) {
   }
 
   enumFile.writeAsStringSync(enumString);
+}
+
+void writePrimitiveTypes(String enumString) {
+  const filePath = '$fhirDirectory/primitive_types/primitive_types.dart';
+
+  final enumFile = File(filePath);
+  if (!enumFile.existsSync()) {
+    enumFile.createSync(recursive: true);
+  }
+  var primitiveFile = """
+library fhir_primitives;
+
+/// imports
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:fhir_r4/fhir_r4.dart';
+import 'package:uuid/uuid.dart';
+import 'package:xml/xml.dart';
+import 'package:yaml/yaml.dart';
+
+/// primitive types
+part 'base64binary.dart';
+part 'boolean.dart';
+part 'canonical.dart';
+part 'code_enum.dart';
+part 'code.dart';
+part 'comparator.dart';
+part 'date.dart';
+part 'date_time.dart';
+part 'date_time_base.dart';
+part 'decimal.dart';
+part 'extended_duration.dart';
+part 'id.dart';
+part 'instant.dart';
+part 'integer.dart';
+part 'integer64.dart';
+part 'markdown.dart';
+part 'number.dart';
+part 'oid.dart';
+part 'positive_int.dart';
+part 'primitive_type.dart';
+part 'string.dart';
+part 'time.dart';
+part 'unsigned_int.dart';
+part 'uri.dart';
+part 'url.dart';
+part 'uuid.dart';
+part 'xhtml.dart';
+
+
+  /// enums
+  """;
+
+  enumFile.writeAsStringSync('$primitiveFile$enumString');
 }
 
 void deleteDirectories() {

@@ -27,7 +27,7 @@ const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
 const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
 const List<String> ignoredClasses = ['ExampleScenario_Instance'];
 const List<String> enumNameOverlaps = ['propertytype'];
-const List<String> directories = ['data_types', 'resource_types', 'enums'];
+const List<String> directories = ['data_types', 'resource_types'];
 const List<String> noParameters = [
   'LinkageSearch',
   'VerificationResultSearch',
