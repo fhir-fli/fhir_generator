@@ -2,9 +2,7 @@ class FhirVersionConfig {
   /// Creates a new configuration using only the version.
   /// Other values are computed automatically.
   FhirVersionConfig({this.version = 'r4'})
-      : resourceType = '${version.toUpperCase()}ResourceType',
-        writeDirectory = '../fhir_$version',
-        packageName = 'fhir_$version';
+      : resourceType = '${version.toUpperCase()}ResourceType';
 
   final List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
 
@@ -14,18 +12,18 @@ class FhirVersionConfig {
   final String version;
 
   /// The resource type, derived from the version.
-  late final String resourceType;
+  final String resourceType;
 
   /// The directory where generated files will be written.
-  late final String writeDirectory;
+  String get writeDirectory => '../fhir_$version/packages/fhir_$version';
 
   /// The package name to be used in imports and references.
-  late final String packageName;
+  String get packageName => 'fhir_$version';
 
   // ===== Extraction Paths =====
 
   /// Base path for FHIR source files.
-  String get fhirPath => './fhir';
+  String get fhirPath => './$packageName';
 
   /// Path to the zipped definitions file.
   String get definitionsPathZip => '$fhirPath/definitions.json.zip';
