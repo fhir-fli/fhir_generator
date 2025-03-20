@@ -5,13 +5,14 @@ import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-void generateResourceUtils() {
+void generateResourceUtils(FhirVersionConfig config) {
   // Parse the schema and get the resource types
-  final resourceTypes = extractResourceTypes();
+  final resourceTypes = extractResourceTypes(config);
   ignoredClasses.forEach(resourceTypes.remove);
   resourceTypes
-    ..removeWhere((String element) => classNamesAdjusted.contains(element))
-    ..addAll(classNamesAdjusted.map((String e) => 'Fhir$e'))
+    ..removeWhere(
+        (String element) => config.classNamesAdjusted.contains(element))
+    ..addAll(config.classNamesAdjusted.map((String e) => 'Fhir$e'))
     ..sort();
 
   // Generate the various files
@@ -19,26 +20,35 @@ void generateResourceUtils() {
     resourceTypes,
     _buildResourceFromJson,
     'resource_from_json.dart',
+    config,
   );
-  _generateFile(resourceTypes, _buildResourceNewId, 'resource_new_id.dart');
+  _generateFile(
+      resourceTypes, _buildResourceNewId, 'resource_new_id.dart', config);
   _generateFile(
     resourceTypes,
     _buildResourceNewVersion,
     'resource_new_version.dart',
+    config,
   );
   _generateFile(
     resourceTypes,
     _buildResourceTypesEnum,
     'resource_types_enum.dart',
+    config,
   );
 
-  final allTypes = extractAllTypes();
-  _generateFile(allTypes, _buildFromType, 'from_type.dart');
+  final allTypes = extractAllTypes(config);
+  _generateFile(
+    allTypes,
+    _buildFromType,
+    'from_type.dart',
+    config,
+  );
 }
 
 // Function to parse the fhir.schema.json and extract all resource types
-List<String> extractAllTypes() {
-  final schemaFile = File(fhirSchemaPath);
+List<String> extractAllTypes(FhirVersionConfig config) {
+  final schemaFile = File(config.fhirSchemaPath);
   final schema =
       jsonDecode(schemaFile.readAsStringSync()) as Map<String, dynamic>;
   final definitions = schema['definitions'] as Map<String, dynamic>;
@@ -46,8 +56,8 @@ List<String> extractAllTypes() {
 }
 
 // Function to parse the fhir.schema.json and extract all resource types
-List<String> extractResourceTypes() {
-  final schemaFile = File(fhirSchemaPath);
+List<String> extractResourceTypes(FhirVersionConfig config) {
+  final schemaFile = File(config.fhirSchemaPath);
   final schema =
       jsonDecode(schemaFile.readAsStringSync()) as Map<String, dynamic>;
   final definitions = schema['definitions'] as Map<String, dynamic>;
@@ -69,14 +79,20 @@ List<String> extractResourceTypes() {
 // Function to avoid duplication when generating files
 void _generateFile(
   List<String> resourceTypes,
-  String Function(List<String>) builder,
+  String Function(List<String>, String, String) builder,
   String fileName,
+  FhirVersionConfig config,
 ) {
-  final content = builder(resourceTypes);
-  File('$codeDirectory/utils/$fileName').writeAsStringSync(content);
+  final content =
+      builder(resourceTypes, config.packageName, config.resourceType);
+  File('${config.codeDirectory}/utils/$fileName').writeAsStringSync(content);
 }
 
-String _buildFromType(List<String> types) {
+String _buildFromType(
+  List<String> types,
+  String fhirVersion,
+  String fhirResourceType,
+) {
   final buffer = StringBuffer()
     ..writeln("import 'package:fhir_r4/fhir_r4.dart';\n")
     ..writeln(
@@ -164,7 +180,11 @@ String _buildFromType(List<String> types) {
 }
 
 // Build content for resource_from_json.dart
-String _buildResourceFromJson(List<String> resourceTypes) {
+String _buildResourceFromJson(
+  List<String> resourceTypes,
+  String fhirVersion,
+  String fhirResourceType,
+) {
   final buffer = StringBuffer()
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
     ..writeln('/// Acts like a constructor, returns a [Resource], accepts a')
@@ -192,7 +212,11 @@ String _buildResourceFromJson(List<String> resourceTypes) {
 }
 
 // Build content for resource_new_id.dart
-String _buildResourceNewId(List<String> resourceTypes) {
+String _buildResourceNewId(
+  List<String> resourceTypes,
+  String fhirVersion,
+  String fhirResourceType,
+) {
   final buffer = StringBuffer()
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
     ..writeln("/// Creates a new [id] for the Resources that's passed")
@@ -216,7 +240,11 @@ String _buildResourceNewId(List<String> resourceTypes) {
 }
 
 // Build content for resource_new_version.dart
-String _buildResourceNewVersion(List<String> resourceTypes) {
+String _buildResourceNewVersion(
+  List<String> resourceTypes,
+  String fhirVersion,
+  String fhirResourceType,
+) {
   final buffer = StringBuffer()..writeln(updatedMeta);
 
   for (final resourceType in resourceTypes) {
@@ -235,7 +263,11 @@ String _buildResourceNewVersion(List<String> resourceTypes) {
 }
 
 // Build content for resource_types_enum.dart
-String _buildResourceTypesEnum(List<String> resourceTypes) {
+String _buildResourceTypesEnum(
+  List<String> resourceTypes,
+  String fhirVersion,
+  String fhirResourceType,
+) {
   final buffer = StringBuffer()
     ..writeln('// ignore_for_file: constant_identifier_names\n')
     ..writeln('/// An enum representing the different FHIR resource types.')
@@ -301,7 +333,7 @@ String _buildResourceTypesEnum(List<String> resourceTypes) {
   return buffer.toString();
 }
 
-const String updatedMeta = '''
+String updatedMeta(String fhirVersion) => '''
 import 'package:$fhirVersion/$fhirVersion.dart';
 
 /// Returns a [FhirMeta] object, creates a new one if none is passed, otherwise
@@ -355,7 +387,12 @@ Resource updateMeta(
   final newMeta = updateFhirMetaVersion(meta ?? resource.meta, versionIdAsTime);
   switch (resource.resourceType) {''';
 
-void writeFromPath(Map<String, WritableClass> classes) {
+void writeFromPath(
+  Map<String, WritableClass> classes,
+  String fhirVersion,
+  String fhirResourceType,
+  String codeDirectory,
+) {
   final sb = StringBuffer()
     ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';\n")

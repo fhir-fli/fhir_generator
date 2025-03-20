@@ -5,24 +5,25 @@ import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-void parseSearchParameters() {
-  final file = File(searchParametersPath); // Use the constant from consts.dart
+void parseSearchParameters(FhirVersionConfig config) {
+  final file =
+      File(config.searchParametersPath); // Use the constant from consts.dart
   final jsonString = file.readAsStringSync();
   final data = jsonDecode(jsonString) as Map<String, dynamic>;
 
   final resourceParameters = _extractSearchParameters(data);
 
   // Create the searches directory if it doesn't exist
-  final dir = Directory(searchesDirectory); // Use constant
+  final dir = Directory(config.searchesDirectory); // Use constant
   if (!dir.existsSync()) {
     dir.createSync();
   }
 
   // Generate Dart files for each resource type
-  _generateSearchFiles(resourceParameters);
+  _generateSearchFiles(resourceParameters, config);
 
   // Update exports for searches.dart
-  _updateSearchExports();
+  _updateSearchExports(config);
 }
 
 // Extracts search parameters from the JSON data
@@ -91,7 +92,9 @@ void _addCompositeParameters(
 // Generates search files for each resource type
 void _generateSearchFiles(
   Map<String, List<Map<String, String>>> resourceParameters,
+  FhirVersionConfig config,
 ) {
+  final fhirVersion = config.packageName;
   for (final entry in resourceParameters.entries) {
     final resourceType = entry.key;
     if (resourceType != 'DomainResource' &&
@@ -123,7 +126,7 @@ void _generateSearchFiles(
 
       // Write to individual file in the searches directory
       File(
-        '$searchesDirectory/search_${resourceType.toLowerCase()}.dart',
+        '${config.searchesDirectory}/search_${resourceType.toLowerCase()}.dart',
       ).writeAsStringSync(buffer.toString());
     }
   }
@@ -231,8 +234,8 @@ void _writeSearchParameterMethod(
 }
 
 // Updates the export file (searches.dart)
-void _updateSearchExports() {
-  final searchDir = Directory(searchesDirectory);
+void _updateSearchExports(FhirVersionConfig config) {
+  final searchDir = Directory(config.searchesDirectory);
   final files = searchDir
       .listSync()
       .whereType<File>()
@@ -241,7 +244,7 @@ void _updateSearchExports() {
       .toList()
     ..sort();
 
-  File('$searchesDirectory/searches.dart').writeAsStringSync(
+  File('${config.searchesDirectory}/searches.dart').writeAsStringSync(
     files.map((String file) => "export '$file';").join('\n'),
   );
 }

@@ -7,43 +7,28 @@ import 'package:archive/archive_io.dart';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-void moveTerminologies() {
-  // for (final file in [
-  //   'conceptmaps.json',
-  //   'dataelements.json',
-  //   'extension-definitions.json',
-  //   'profiles-others.json',
-  //   'profiles-resources.json',
-  //   'profiles-types.json',
-  //   'search-parameters.json',
-  //   // 'valuesets.json',
-  // ]) {
-  // File('$definitionsPath/$file').copySync('$fhirAntDirectory/assets/$file');
-  // }
+Future<void> extractFhirResources(FhirVersionConfig config) async {
+  await extractFileToDisk(config.definitionsPathZip, config.fhirPath);
+  await extractFileToDisk(config.examplesPathZip, config.fhirPath);
+  await extractFileToDisk(config.ndJsonExamplesPathZip, config.fhirPath);
+  await extractFileToDisk(config.schemaPathZip, config.definitionsPath);
+  _exampleFiles(config);
+  _ndExampleFiles(config);
+  _fixBrokenFiles(config);
 }
 
-Future<void> extract() async {
-  await extractFileToDisk(definitionsPathZip, fhirPath);
-  await extractFileToDisk(examplesPathZip, fhirPath);
-  await extractFileToDisk(ndJsonExamplesPathZip, fhirPath);
-  await extractFileToDisk(schemaPathZip, definitionsPath);
-  _exampleFiles();
-  _ndExampleFiles();
-  _fixBrokenFiles();
-}
-
-void _exampleFiles() {
-  final examplesDir = Directory(examplesPath);
+void _exampleFiles(FhirVersionConfig config) {
+  final examplesDir = Directory(config.examplesPath);
   for (final file in examplesDir.listSync()) {
     if (file.path.endsWith('.json') && !file.path.contains('json-edge')) {
       final fileName = file.path.split('/').last;
-      file.renameSync('$testFhirAssetsDirectory/$fileName');
+      file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
     }
   }
 }
 
-void _ndExampleFiles() {
-  final ndExamplesDir = Directory(ndJsonExamplesPath);
+void _ndExampleFiles(FhirVersionConfig config) {
+  final ndExamplesDir = Directory(config.ndJsonExamplesPath);
   for (final file in ndExamplesDir.listSync()) {
     if (file is File && file.path.endsWith('.ndjson')) {
       final fileName = file.path.split('/').last.replaceAll('.ndjson', '.json');
@@ -54,18 +39,18 @@ void _ndExampleFiles() {
           continue;
         }
         File(
-          '$testFhirAssetsDirectory/${fileName.replaceAll('.json', '_$i.json')}',
+          '${config.testFhirAssetsDirectory}/${fileName.replaceAll('.json', '_$i.json')}',
         ).writeAsStringSync(fileStrings[i]);
       }
     }
   }
 }
 
-void _fixBrokenFiles() {
-  final directory = Directory(testFhirAssetsDirectory);
+void _fixBrokenFiles(FhirVersionConfig config) {
+  final directory = Directory(config.testFhirAssetsDirectory);
 
   if (!directory.existsSync()) {
-    print('Directory does not exist: $examplesPath');
+    print('Directory does not exist: ${config.examplesPath}');
     return;
   }
 
@@ -129,10 +114,10 @@ void _writeUpdatedFile(File file, Map<String, dynamic> data) {
   file.writeAsStringSync(json.encode(data));
 }
 
-void exportFiles() {
-  for (final dir in directories) {
+void exportFiles(FhirVersionConfig config) {
+  for (final dir in config.directories) {
     final exportFile = <String>[];
-    final directory = Directory('$fhirDirectory/$dir');
+    final directory = Directory('${config.fhirDirectory}/$dir');
     final files = directory.listSync();
     for (final file in files) {
       final fileName = file.path.split('/').last;
@@ -143,14 +128,16 @@ void exportFiles() {
       }
     }
     exportFile.sort();
-    File('$fhirDirectory/$dir/$dir.dart')
+    File('${config.fhirDirectory}/$dir/$dir.dart')
         .writeAsStringSync(exportFile.join('\n'));
   }
 }
 
-void writeEnumToFile(String enumName, String enumString) {
+void writeEnumToFile(
+    String enumName, String enumString, FhirVersionConfig config) {
   final enumFileName = '${enumName.snakeCase}.dart';
-  final filePath = '$fhirDirectory/primitive_types/enums/$enumFileName';
+  final filePath =
+      '${config.fhirDirectory}/primitive_types/enums/$enumFileName';
 
   final enumFile = File(filePath);
   if (!enumFile.existsSync()) {
@@ -160,8 +147,9 @@ void writeEnumToFile(String enumName, String enumString) {
   enumFile.writeAsStringSync(enumString);
 }
 
-void writePrimitiveTypes(String enumString) {
-  const filePath = '$fhirDirectory/primitive_types/primitive_types.dart';
+void writePrimitiveTypes(String enumString, FhirVersionConfig config) {
+  final filePath =
+      '${config.fhirDirectory}/primitive_types/primitive_types.dart';
 
   final enumFile = File(filePath);
   if (!enumFile.existsSync()) {
@@ -214,12 +202,12 @@ part 'xhtml.dart';
   enumFile.writeAsStringSync('$primitiveFile$enumString');
 }
 
-void deleteDirectories() {
+void deleteDirectories(FhirVersionConfig config) {
   final directories = <String>[
-    '$fhirPath/__MACOSX',
-    definitionsPath,
-    examplesPath,
-    ndJsonExamplesPath,
+    '${config.fhirPath}/__MACOSX',
+    config.definitionsPath,
+    config.examplesPath,
+    config.ndJsonExamplesPath,
   ];
 
   for (final dir in directories) {

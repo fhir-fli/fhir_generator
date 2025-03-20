@@ -56,6 +56,7 @@ void writeToFile(
   StringBuffer buffer,
   String className,
   Generator generator,
+  String fhirDirectory,
 ) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
@@ -87,9 +88,10 @@ Map<String, List<String>> writePolymorphicFile(
   StringBuffer buffer,
   Map<String, List<String>> map,
   Generator generator,
+  String fhirDirectory,
 ) {
   final returnMap = <String, List<String>>{};
-  const filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
+  final filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
   final tempMap = <String, List<String>>{};
   final tempSet = <String>{};
   map.forEach((key, value) {
@@ -196,6 +198,7 @@ Map<String, List<String>> writePolymorphicFile(
 void writePolymorphicEnum(
   Map<String, List<String>> map,
   Generator generator,
+  String fhirDirectory,
 ) {
   for (final entry in map.entries) {
     final fileClassName = entry.key;

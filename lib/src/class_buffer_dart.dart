@@ -5,7 +5,9 @@ import 'package:fhir_generator/fhir_generator.dart';
 (StringBuffer, List<Field>) generateClassBuffer(
   Map<String, WritableClass> classes,
   StringBuffer fhirFieldMapBuffer,
+  FhirVersionConfig config,
 ) {
+  final fhirVersion = config.packageName;
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")

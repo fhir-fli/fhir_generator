@@ -1,33 +1,8 @@
-import 'package:fhir_generator/fhir_generator.dart';
-
-// Paths and Directory Names for Generation
-const String fhirPath = './fhir';
-const String definitionsPathZip = '$fhirPath/definitions.json.zip';
-const String definitionsPath = '$fhirPath/definitions.json';
-const String examplesPathZip = '$fhirPath/examples-json.zip';
-const String examplesPath = '$fhirPath/examples-json';
-const String ndJsonExamplesPathZip = '$fhirPath/examples-ndjson.zip';
-const String ndJsonExamplesPath = '$fhirPath/examples-ndjson';
-const String fhirSchemaPath = '$definitionsPath/fhir.schema.json';
-const String valueSetPath = '$definitionsPath/valuesets.json';
-const String searchParametersPath = '$definitionsPath/search-parameters.json';
-const String resourceProfilesPath = '$definitionsPath/profiles-resources.json';
-const String typeProfilesPath = '$definitionsPath/profiles-types.json';
-const String schemaPathZip = '$definitionsPath/fhir.schema.json.zip';
-
-// Paths and Directory Names for Writing
-const String codeDirectory = '$writeDirectory/lib/src';
-const String fhirDirectory = '$codeDirectory/models';
-const String searchesDirectory = '$codeDirectory/rest/searches';
-const String testDirectory = '$writeDirectory/test/src';
-const String testFhirDirectory = '$testDirectory/models';
-const String testFhirAssetsDirectory = '$testFhirDirectory/assets';
-
 // Lists for Configuration
-const List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
+
 const List<String> ignoredClasses = ['ExampleScenario_Instance'];
 const List<String> enumNameOverlaps = ['propertytype'];
-const List<String> directories = ['data_types', 'resource_types'];
+
 const List<String> noParameters = [
   'LinkageSearch',
   'VerificationResultSearch',

@@ -1,58 +1,46 @@
 // ignore_for_file: avoid_print
 
+import 'package:args/args.dart';
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:fhir_generator/src/export.dart';
-// import 'package:fhir_generator/terminologies/loinc.dart';
-// import 'package:fhir_generator/terminologies/snomed.dart';
+import 'package:fhir_generator/src/fhir_version_config.dart';
 
-const String fhirVersion = 'fhir_r4';
-const String fhirResourceType = 'R4ResourceType';
-const String writeDirectory = '../fhir_r4';
-// const String fhirAntDirectory = '../fhir_ant';
-
-/// Snomed GPS: https://www.snomed.org/gps
-/// Snomed CT US: https://uts.nlm.nih.gov/uts/
-/// Loinc: https://loinc.org/downloads/
-/// RxNorm: https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html
-
-Future<void> main() async {
-  await processTerminologies();
-  await extractFhirResources();
-  generateClasses();
-  finalizeExports();
+Future<void> main(List<String> arguments) async {
+  ArgResults argResults = ArgParser().parse(arguments);
+  if (argResults.arguments.isEmpty) {
+    print('No arguments provided');
+    return;
+  }
+  if (!['r4', 'r5', 'r6'].contains(argResults.arguments.first.toLowerCase())) {
+    print('Invalid argument provided');
+    return;
+  }
+  final config =
+      FhirVersionConfig(version: argResults.arguments.first.toLowerCase());
+  await extractFhirResources(config);
+  generateClasses(config);
+  finalizeExports(config);
 }
 
-Future<void> processTerminologies() async {
-  // Add Snomed and LOINC processing here
-  print('Terminologies processed');
-}
-
-Future<void> extractFhirResources() async {
-  await extract();
-  print('FHIR extracted');
-  moveTerminologies();
-  print('Terminologies moved');
-}
-
-void generateClasses() {
+void generateClasses(FhirVersionConfig config) {
   final generator = Generator()
     ..addCodesAndVs(
-      codesAndValueSets(valueSetPath, examplesPath, ndJsonExamplesPath),
+      codesAndValueSets(
+          config.valueSetPath, config.examplesPath, config.ndJsonExamplesPath),
     )
-    ..addNames(populateNameMap(fhirSchemaPath));
+    ..addNames(populateNameMap(config.fhirSchemaPath));
   print('Classes and ValueSets added');
-  final enumMap = classesFromStructureDefinitions(generator);
-  writeEnums(generator);
+  final enumMap = classesFromStructureDefinitions(generator, config);
+  writeEnums(generator, config);
   print('Enums written');
-  writePolymorphicEnum(enumMap, generator);
-  generateResourceUtils();
+  writePolymorphicEnum(enumMap, generator, config.fhirDirectory);
+  generateResourceUtils(config);
   print('Resource utils generated');
-  parseSearchParameters();
+  parseSearchParameters(config);
   print('Search parameters parsed');
 }
 
-void finalizeExports() {
-  exportFiles();
-  deleteDirectories();
+void finalizeExports(FhirVersionConfig config) {
+  exportFiles(config);
+  deleteDirectories(config);
   print('Export and cleanup complete');
 }

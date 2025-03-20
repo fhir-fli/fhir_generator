@@ -4,30 +4,33 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
-
-import 'package:fhir_generator/src/export.dart';
+import 'package:fhir_generator/fhir_generator.dart';
 
 bool citationOne = false;
 bool implementationGuideOne = false;
 
-Map<String, List<String>> classesFromStructureDefinitions(Generator generator) {
-  final definitionBundles = _getStructureDefinitionBundles();
+Map<String, List<String>> classesFromStructureDefinitions(
+    Generator generator, FhirVersionConfig config) {
+  final definitionBundles = _getStructureDefinitionBundles(config);
   final fieldMapBuffer = StringBuffer();
   final classes = <String, WritableClass>{};
 
   for (final file in definitionBundles) {
-    classes.addAll(_processBundle(file, fieldMapBuffer, generator));
+    classes.addAll(_processBundle(file, fieldMapBuffer, generator, config));
   }
 
-  _writeFhirFieldMap(fieldMapBuffer);
+  _writeFhirFieldMap(fieldMapBuffer, config);
 
-  writeFromPath(classes);
+  writeFromPath(
+      classes, config.packageName, config.resourceType, config.codeDirectory);
 
   // Generate polymorphic types after processing all bundles
-  return _generatePolymorphicPartsFromClasses(classes, generator);
+  return _generatePolymorphicPartsFromClasses(
+      classes, generator, config.fhirDirectory);
 }
 
-String resolveFilePath(String className, Generator generator) {
+String resolveFilePath(
+    String className, Generator generator, String fhirDirectory) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
   // Early exit if no valid file name is found
@@ -50,6 +53,7 @@ String resolveFilePath(String className, Generator generator) {
 Map<String, List<String>> _generatePolymorphicPartsFromClasses(
   Map<String, WritableClass> classes,
   Generator generator,
+  String fhirDirectory,
 ) {
   final polymorphicBuffer = StringBuffer();
   final typesMap = <String, List<String>>{};
@@ -78,17 +82,19 @@ Map<String, List<String>> _generatePolymorphicPartsFromClasses(
     }
   }
 
-  return writePolymorphicFile(polymorphicBuffer, typesMap, generator);
+  return writePolymorphicFile(
+      polymorphicBuffer, typesMap, generator, fhirDirectory);
 }
 
-List<String> _getStructureDefinitionBundles() {
-  return <String>[resourceProfilesPath, typeProfilesPath];
+List<String> _getStructureDefinitionBundles(FhirVersionConfig config) {
+  return <String>[config.resourceProfilesPath, config.typeProfilesPath];
 }
 
 Map<String, WritableClass> _processBundle(
   String file,
   StringBuffer fieldMapBuffer,
   Generator generator,
+  FhirVersionConfig config,
 ) {
   final content = File(file).readAsStringSync();
   final bundle = jsonDecode(content) as Map<String, dynamic>;
@@ -101,6 +107,7 @@ Map<String, WritableClass> _processBundle(
           (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>,
           fieldMapBuffer,
           generator,
+          config,
         ),
       );
     }
@@ -108,7 +115,8 @@ Map<String, WritableClass> _processBundle(
   return classes;
 }
 
-void _writeFhirFieldMap(StringBuffer fhirFieldMapBuffer) {
+void _writeFhirFieldMap(
+    StringBuffer fhirFieldMapBuffer, FhirVersionConfig config) {
   // Add the opening lines for fhirFieldMap
   final finalBuffer = StringBuffer()
     ..writeln('''
@@ -170,7 +178,7 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
     ..writeln('};');
 
   // Write the result to a file (e.g., fhir_field_map.dart)
-  File('$codeDirectory/utils/fhir_field_map.dart')
+  File('${config.codeDirectory}/utils/fhir_field_map.dart')
       .writeAsStringSync(finalBuffer.toString());
 }
 
@@ -178,6 +186,7 @@ Map<String, WritableClass> _generateFromSd(
   Map<String, dynamic> sd,
   StringBuffer fhirFieldMapBuffer,
   Generator generator,
+  FhirVersionConfig config,
 ) {
   final className = sd['name'] as String;
   if (!className.shouldGenerate) return {};
@@ -192,9 +201,9 @@ Map<String, WritableClass> _generateFromSd(
   final classes = _buildWritableClasses(sd, sd['name'] as String, generator);
 
   final (buffer, polymorphicFields) =
-      generateClassBuffer(classes, fhirFieldMapBuffer);
+      generateClassBuffer(classes, fhirFieldMapBuffer, config);
 
-  writeToFile(buffer, sd['name'] as String, generator);
+  writeToFile(buffer, sd['name'] as String, generator, config.fhirDirectory);
   return classes;
 }
 

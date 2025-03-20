@@ -2,6 +2,7 @@ export 'main.dart';
 export 'src/class_buffer_dart.dart';
 export 'src/consts.dart';
 export 'src/fhir_generate_extension.dart';
+export 'src/fhir_version_config.dart';
 export 'src/file_io.dart';
 export 'src/generate.dart';
 export 'src/parse_search_parameters.dart';

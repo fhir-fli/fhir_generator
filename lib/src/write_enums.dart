@@ -3,7 +3,7 @@
 import 'dart:io';
 import 'package:fhir_generator/fhir_generator.dart';
 
-void writeEnums(Generator generator) {
+void writeEnums(Generator generator, FhirVersionConfig config) {
   for (final valueSetUrl in generator.valueSets) {
     final valueSet = generator.codesAndVS[valueSetUrl];
     if (valueSet == null) {
@@ -38,14 +38,15 @@ void writeEnums(Generator generator) {
       needsElementOnly,
     );
 
-    writeEnumToFile(enumName, enumString);
+    writeEnumToFile(enumName, enumString, config);
   }
-  _generateEnumExports();
+  _generateEnumExports(config);
 }
 
-void _generateEnumExports() {
+void _generateEnumExports(FhirVersionConfig config) {
   final exportEnums = <String>[];
-  final enumDirectory = Directory('$fhirDirectory/primitive_types/enums');
+  final enumDirectory =
+      Directory('${config.fhirDirectory}/primitive_types/enums');
 
   if (enumDirectory.existsSync()) {
     for (final file in enumDirectory.listSync()) {
@@ -56,7 +57,7 @@ void _generateEnumExports() {
   }
 
   exportEnums.sort();
-  writePrimitiveTypes(exportEnums.join());
+  writePrimitiveTypes(exportEnums.join(), config);
 }
 
 String getEnumNameFromValueSet(
