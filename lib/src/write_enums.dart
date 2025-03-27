@@ -261,11 +261,11 @@ String _buildEnumStringWithComments(
     ..writeln('      return $enumName.elementOnly.withElement(element);')
     ..writeln('    } else if (value == null && element == null) {')
     ..writeln(
-      "      throw ArgumentError('$enumName cannot be constructed from JSON.');",
+      "      throw ArgumentError('$enumName cannot be constructed from JSON.',);",
     )
     ..writeln('    }')
     ..writeln(
-      '    return $enumName._(validatedValue: value, element: element);',
+      '    return $enumName._(validatedValue: value, element: element,);',
     )
     ..writeln('  }\n');
 
