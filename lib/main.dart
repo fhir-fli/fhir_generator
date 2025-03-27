@@ -16,6 +16,7 @@ Future<void> main(List<String> arguments) async {
   final config =
       FhirVersionConfig(version: argResults.arguments.first.toLowerCase());
   await extractFhirResources(config);
+  print('extracted files');
   generateClasses(config);
   finalizeExports(config);
 }

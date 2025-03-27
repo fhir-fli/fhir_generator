@@ -85,7 +85,7 @@ void _generateFile(
 ) {
   final content =
       builder(resourceTypes, config.packageName, config.resourceType);
-  File('${config.codeDirectory}/utils/$fileName').writeAsStringSync(content);
+  File('${config.fhirDirectory}/utils/$fileName').writeAsStringSync(content);
 }
 
 String _buildFromType(
@@ -245,7 +245,7 @@ String _buildResourceNewVersion(
   String fhirVersion,
   String fhirResourceType,
 ) {
-  final buffer = StringBuffer()..writeln(updatedMeta);
+  final buffer = StringBuffer()..writeln(updatedMeta(fhirVersion));
 
   for (final resourceType in resourceTypes) {
     buffer

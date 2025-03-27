@@ -9,6 +9,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 // Utility method for populating the name map from FHIR schema
 Map<String, String> populateNameMap(String fhirSchemaPath) {
   final nameMap = <String, String>{};
+  print('Reading FHIR schema from: $fhirSchemaPath');
   final fileString = File(fhirSchemaPath).readAsStringSync();
   final jsonSchema = jsonDecode(fileString) as Map<String, dynamic>;
 

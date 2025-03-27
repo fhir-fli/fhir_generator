@@ -105,7 +105,9 @@ void _generateSearchFiles(
       final buffer = StringBuffer()
         ..writeln('// This file is auto-generated. Do not edit directly.\n\n')
         ..writeln('// ignore_for_file: avoid_returning_this\n')
-        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';");
+        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+        ..writeln(
+            "import 'package:${fhirVersion}_at_rest/${fhirVersion}_at_rest.dart';");
 
       final extendClause = resourceType == 'Resource'
           ? 'extends RestfulParameters '

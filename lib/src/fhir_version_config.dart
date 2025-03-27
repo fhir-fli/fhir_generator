@@ -14,9 +14,6 @@ class FhirVersionConfig {
   /// The resource type, derived from the version.
   final String resourceType;
 
-  /// The directory where generated files will be written.
-  String get writeDirectory => '../fhir_$version/packages/fhir_$version';
-
   /// The package name to be used in imports and references.
   String get packageName => 'fhir_$version';
 
@@ -63,21 +60,22 @@ class FhirVersionConfig {
 
   // ===== Output Directories =====
 
-  /// Base directory for generated source code.
-  String get codeDirectory => '$writeDirectory/lib/src';
+  /// The directory where generated files will be written.
+  String get writeDirectory => '../fhir_$version/packages/fhir_$version';
 
   /// Directory for generated FHIR model classes.
-  String get fhirDirectory => '$codeDirectory/models';
+  String get fhirDirectory => '$writeDirectory/lib/src';
 
   /// Directory for generated search files.
-  String get searchesDirectory => '$codeDirectory/rest/searches';
+  String get searchesDirectory =>
+      '../fhir_$version/packages/fhir_${version}_at_rest/lib/src/searches';
 
   /// Base directory for generated test files.
-  String get testDirectory => '$writeDirectory/test/src';
+  String get testDirectory => '$writeDirectory/test';
 
   /// Directory for generated test model files.
-  String get testFhirDirectory => '$testDirectory/models';
+  String get testFhirDirectory => '$testDirectory';
 
   /// Directory for test asset files (e.g., JSON examples).
-  String get testFhirAssetsDirectory => packageName;
+  String get testFhirAssetsDirectory => '$testDirectory/assets';
 }

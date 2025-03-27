@@ -4,17 +4,69 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
-
+import 'package:archive/src/io/posix.dart' as posix;
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:path/path.dart' as path;
 
 Future<void> extractFhirResources(FhirVersionConfig config) async {
   await extractFileToDisk(config.definitionsPathZip, config.fhirPath);
   await extractFileToDisk(config.examplesPathZip, config.fhirPath);
   await extractFileToDisk(config.ndJsonExamplesPathZip, config.fhirPath);
-  await extractFileToDisk(config.schemaPathZip, config.definitionsPath);
+  await extractZipWithPermissions(config.schemaPathZip, config.definitionsPath);
+  print('Extraction complete');
   _exampleFiles(config);
+  print('Example files moved');
   _ndExampleFiles(config);
+  print('ND Example files moved');
   _fixBrokenFiles(config);
+  print('Broken files fixed');
+}
+
+Future<void> extractZipWithPermissions(
+    String zipPath, String outputPath) async {
+  final input = InputFileStream(zipPath);
+  final archive = ZipDecoder().decodeStream(input);
+
+  for (final file in archive) {
+    final filePath = path.join(outputPath, path.normalize(file.name));
+
+    if (!path.isWithin(
+        path.canonicalize(outputPath), path.canonicalize(filePath))) {
+      continue;
+    }
+
+    if (file.isDirectory) {
+      Directory(filePath).createSync(recursive: true);
+      continue;
+    }
+
+    if (file.isFile) {
+      final output = OutputFileStream(filePath);
+      try {
+        file.writeContent(output);
+      } catch (_) {}
+      await output.close();
+
+      // Override permissions directly using posix.chmod
+      try {
+        if (Platform.isLinux || Platform.isMacOS) {
+          // Use dart:io to import posix.dart from the archive package
+          await _setPosixPermissions(filePath, "644");
+        }
+      } catch (e) {
+        print('Warning: Could not set permissions on $filePath: $e');
+      }
+    }
+  }
+
+  await input.close();
+  await archive.clear();
+}
+
+Future<void> _setPosixPermissions(String filePath, String permissions) async {
+  if (posix.isPosixSupported()) {
+    posix.chmod(filePath, permissions);
+  }
 }
 
 void _exampleFiles(FhirVersionConfig config) {

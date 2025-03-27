@@ -22,7 +22,7 @@ Map<String, List<String>> classesFromStructureDefinitions(
   _writeFhirFieldMap(fieldMapBuffer, config);
 
   writeFromPath(
-      classes, config.packageName, config.resourceType, config.codeDirectory);
+      classes, config.packageName, config.resourceType, config.fhirDirectory);
 
   // Generate polymorphic types after processing all bundles
   return _generatePolymorphicPartsFromClasses(
@@ -178,7 +178,7 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
     ..writeln('};');
 
   // Write the result to a file (e.g., fhir_field_map.dart)
-  File('${config.codeDirectory}/utils/fhir_field_map.dart')
+  File('${config.fhirDirectory}/utils/fhir_field_map.dart')
       .writeAsStringSync(finalBuffer.toString());
 }
 

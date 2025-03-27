@@ -547,7 +547,8 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
 
   _writeChildren(buffer, writableClass);
   _writegetChildrenByName(buffer, writableClass);
-  _writeGetChildValueByName(buffer, writableClass);
+  _writeGetListChildByName(buffer, writableClass);
+  _writeGetChildByName(buffer, writableClass);
   _writeSetChildByName(buffer, writableClass);
   _writeTypeByElement(buffer, writableClass);
   _writeCreateProperty(buffer, writableClass);
@@ -820,7 +821,57 @@ void _writegetChildrenByName(
     ..writeln('}');
 }
 
-void _writeGetChildValueByName(
+void _writeGetListChildByName(
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
+  buffer
+    ..writeln(
+      '/// Retrieves a property by name, but only if that propery is a list. If it',
+    )
+    ..writeln(
+        '/// is not a list, it returns null. If it is a list, but the list is null or')
+    ..writeln(
+        '/// if the list is empty (which really shouldn\'t happen in FHIR), it returns')
+    ..writeln('/// an empty list.')
+    ..writeln('@override')
+    ..writeln(
+      'List<FhirBase>? getListChildByName(String fieldName, [bool checkValid = false,]) {',
+    )
+    ..writeln('  switch (fieldName) {');
+
+  for (final field in writableClass.fields) {
+    final fieldNames = ['status', 'url', 'description', 'date'];
+
+    if (field.isList) {
+      buffer.writeln("    case '${field.fhirName}':");
+      buffer
+        ..writelnIf(
+          condition: !field.isRequired ||
+              (writableClass.isCanonicalResource &&
+                  fieldNames.contains(field.dartName)),
+          content: '      if (${field.dartName} != null) {',
+        )
+        ..writeln(
+          '        return ${field.dartName}'
+          '${field.isRequired && !(writableClass.isCanonicalResource && fieldNames.contains(field.dartName)) ? "" : "!"};',
+        )
+        ..writelnIf(
+          condition: !field.isRequired ||
+              (writableClass.isCanonicalResource &&
+                  fieldNames.contains(field.dartName)),
+          content: '      } else { return <FhirBase>[];}',
+        );
+    }
+  }
+
+  buffer
+    ..writeln('}')
+    ..writeln('      return null;')
+    ..writeln('}');
+}
+
+void _writeGetChildByName(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {
