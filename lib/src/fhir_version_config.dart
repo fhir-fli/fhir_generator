@@ -79,5 +79,5 @@ class FhirVersionConfig {
   String get testFhirDirectory => '$testDirectory/models';
 
   /// Directory for test asset files (e.g., JSON examples).
-  String get testFhirAssetsDirectory => '$testFhirDirectory/assets';
+  String get testFhirAssetsDirectory => packageName;
 }

@@ -20,7 +20,9 @@ Future<void> extractFhirResources(FhirVersionConfig config) async {
 void _exampleFiles(FhirVersionConfig config) {
   final examplesDir = Directory(config.examplesPath);
   for (final file in examplesDir.listSync()) {
-    if (file.path.endsWith('.json') && !file.path.contains('json-edge')) {
+    if (file.path.endsWith('.json') &&
+        !file.path.contains('json-edge') &&
+        !file.path.contains('__MACOSX')) {
       final fileName = file.path.split('/').last;
       file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
     }

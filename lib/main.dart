@@ -2,7 +2,6 @@
 
 import 'package:args/args.dart';
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:fhir_generator/src/fhir_version_config.dart';
 
 Future<void> main(List<String> arguments) async {
   ArgResults argResults = ArgParser().parse(arguments);
