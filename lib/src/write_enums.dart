@@ -407,6 +407,7 @@ String _toValidEnumValue(String value) {
     'int',
     'empty',
     'display',
+    'contains',
   ];
 
   // Append an underscore to avoid reserved words like `element`

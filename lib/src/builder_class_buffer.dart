@@ -454,6 +454,7 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('/// Converts a [${writableClass.dartName}Builder]')
     ..writeln('/// to [${writableClass.dartName}]')
+    ..writeln('@override')
     ..writeln(
         '${writableClass.dartName} build() => ${writableClass.dartName}.fromJson(toJson());')
     ..writeln('/// Converts a [${writableClass.dartName}Builder] ')
@@ -692,6 +693,12 @@ void _writeBuilderSetChildByName(
       innerType = 'ImplementationGuidePage1Builder';
     }
 
+    // Check if this is a number type
+    final isNumberType = innerType == 'FhirIntegerBuilder' ||
+        innerType == 'FhirDecimalBuilder' ||
+        innerType == 'FhirUnsignedIntBuilder' ||
+        innerType == 'FhirPositiveIntBuilder';
+
     if (!field.isPolymorphic) {
       // NON-POLYMORPHIC FIELD
       buffer.writeln("      case '$fieldFhirName': {");
@@ -707,26 +714,146 @@ void _writeBuilderSetChildByName(
           ..writeln(
               '          // Add single element to existing list or create new list')
           ..writeln('          $fieldName = [...($fieldName ?? []), child];')
-          ..writeln('          return;')
-          ..writeln('        } else {')
+          ..writeln('          return;');
+
+        // Add primitive conversion for list elements if field is primitive
+        if (field.isPrimitiveType) {
+          buffer
+            ..writeln(
+                '        } else if (child is List<PrimitiveTypeBuilder>) {')
+            ..writeln('          // Try to convert list of primitive types')
+            ..writeln('          final convertedList = <$innerType>[];')
+            ..writeln('          for (final element in child) {')
+            ..writeln('            try {')
+            ..writeln('              final stringValue = element.toString();');
+
+          if (isNumberType) {
+            buffer
+              ..writeln(
+                  '              // For number types, first parse to num then pass the number directly')
+              ..writeln(
+                  '              final numValue = num.tryParse(stringValue);')
+              ..writeln('              if (numValue != null) {')
+              ..writeln(
+                  '                final converted = $innerType.tryParse(numValue);')
+              ..writeln('                if (converted != null) {')
+              ..writeln('                  convertedList.add(converted);')
+              ..writeln('                }')
+              ..writeln('              }');
+          } else {
+            buffer
+              ..writeln(
+                  '              final converted = $innerType.tryParse(stringValue);')
+              ..writeln('              if (converted != null) {')
+              ..writeln('                convertedList.add(converted);')
+              ..writeln('              }');
+          }
+
+          buffer
+            ..writeln('            } catch (e) {')
+            ..writeln('              // Continue if conversion fails')
+            ..writeln('            }')
+            ..writeln('          }')
+            ..writeln('          if (convertedList.isNotEmpty) {')
+            ..writeln('            $fieldName = convertedList;')
+            ..writeln('            return;')
+            ..writeln('          }')
+            ..writeln('        } else if (child is PrimitiveTypeBuilder) {')
+            ..writeln('          // Try to convert a single primitive')
+            ..writeln('          try {')
+            ..writeln('            final stringValue = child.toString();');
+
+          if (isNumberType) {
+            buffer
+              ..writeln(
+                  '            // For number types, first parse to num then pass the number directly')
+              ..writeln(
+                  '            final numValue = num.tryParse(stringValue);')
+              ..writeln('            if (numValue != null) {')
+              ..writeln(
+                  '              final converted = $innerType.tryParse(numValue);')
+              ..writeln('              if (converted != null) {')
+              ..writeln(
+                  '                $fieldName = [...($fieldName ?? []), converted];')
+              ..writeln('                return;')
+              ..writeln('              }')
+              ..writeln('            }');
+          } else {
+            buffer
+              ..writeln(
+                  '            final converted = $innerType.tryParse(stringValue);')
+              ..writeln('            if (converted != null) {')
+              ..writeln(
+                  '              $fieldName = [...($fieldName ?? []), converted];')
+              ..writeln('              return;')
+              ..writeln('            }');
+          }
+
+          buffer
+            ..writeln('          } catch (e) {')
+            ..writeln('            // Continue if conversion fails')
+            ..writeln('          }');
+        }
+
+        buffer
+          ..writeln('        }')
           ..writeln(
-              r"          throw Exception('Invalid child type for $childName');")
-          ..writeln('        }');
+              r"        throw Exception('Invalid child type for $childName');");
       } else {
         // Single-value field handling
         buffer
           ..writeln('        if (child is $innerType) {')
           ..writeln('          $fieldName = child;')
-          ..writeln('          return;')
-          ..writeln('        } else {')
+          ..writeln('          return;');
+
+        // Add primitive conversion for single value if field is primitive
+        if (field.isPrimitiveType) {
+          buffer
+            ..writeln('        } else if (child is PrimitiveTypeBuilder) {')
+            ..writeln(
+                '          // Try to convert from one primitive type to another')
+            ..writeln('          try {')
+            ..writeln('            final stringValue = child.toString();');
+
+          if (isNumberType) {
+            buffer
+              ..writeln(
+                  '            // For number types, first parse to num then pass the number directly')
+              ..writeln(
+                  '            final numValue = num.tryParse(stringValue);')
+              ..writeln('            if (numValue != null) {')
+              ..writeln(
+                  '              final converted = $innerType.tryParse(numValue);')
+              ..writeln('              if (converted != null) {')
+              ..writeln('                $fieldName = converted;')
+              ..writeln('                return;')
+              ..writeln('              }')
+              ..writeln('            }');
+          } else {
+            buffer
+              ..writeln(
+                  '            final converted = $innerType.tryParse(stringValue);')
+              ..writeln('            if (converted != null) {')
+              ..writeln('              $fieldName = converted;')
+              ..writeln('              return;')
+              ..writeln('            }');
+          }
+
+          buffer
+            ..writeln('          } catch (e) {')
+            ..writeln('            // Continue if conversion fails')
+            ..writeln('          }');
+        }
+
+        buffer
+          ..writeln('        }')
           ..writeln(
-              r"          throw Exception('Invalid child type for $childName');")
-          ..writeln('        }');
+              r"        throw Exception('Invalid child type for $childName');");
       }
 
       buffer.writeln('      }');
     } else {
-      // POLYMORPHIC FIELD
+      // POLYMORPHIC FIELD - No primitive conversion for polymorphic types
       final baseName = field.dartName.split('X').first;
       final subTypes = field.polymorphicTypes;
 
