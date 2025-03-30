@@ -452,12 +452,12 @@ void _writeBuilderFields(
 
 void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
   buffer
-    ..writeln(
-        '/// Converts a ${writableClass.dartName}Builder to [${writableClass.dartName}]')
+    ..writeln('/// Converts a [${writableClass.dartName}Builder]')
+    ..writeln('/// to [${writableClass.dartName}]')
     ..writeln(
         '${writableClass.dartName} build() => ${writableClass.dartName}.fromJson(toJson());')
-    ..writeln(
-        '/// Converts a [${writableClass.dartName}Builder] to a [Map<String, dynamic>]')
+    ..writeln('/// Converts a [${writableClass.dartName}Builder] ')
+    ..writeln('/// to a [Map<String, dynamic>]')
     ..writeln('@override')
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};')
@@ -1036,9 +1036,7 @@ void _writeBuilderCopyFunction(
   }
 
   buffer
-    ..writeln('    );')
-    ..writeln('')
-    ..writeln('    newResult.objectPath = newObjectPath;')
+    ..writeln('    )..objectPath = newObjectPath;')
     ..writeln('    // Copy user data and annotations')
     ..writeln('    if (userData != null) {')
     ..writeln('      newResult.userData = userData;')

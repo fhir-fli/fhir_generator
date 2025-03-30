@@ -229,8 +229,8 @@ String _buildBuilderEnumStringWithComments(
     )
 
     // fromJson constructor
-    ..writeln(
-        '  /// Factory constructor to create [$builderEnumName] from JSON.')
+    ..writeln('  /// Factory constructor to create [$builderEnumName]')
+    ..writeln('/// from JSON.')
     ..writeln(
         '  factory $builderEnumName.fromJson(Map<String, dynamic> json) {')
     ..writeln("    final value = json['value'] as String?;")
