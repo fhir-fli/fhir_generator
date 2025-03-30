@@ -7,7 +7,6 @@ void writeEnums(Generator generator, FhirVersionConfig config) {
   for (final valueSetUrl in generator.valueSets) {
     final valueSet = generator.codesAndVS[valueSetUrl];
     if (valueSet == null) {
-      // print('ValueSetUrl not Found: $valueSetUrl');
       continue;
     }
 
@@ -27,7 +26,6 @@ void writeEnums(Generator generator, FhirVersionConfig config) {
     final needsElementOnly = _needsElementOnly(enumValuesWithComments);
 
     if (enumValuesWithComments.isEmpty) {
-      // print('No enum values found for ValueSet: $valueSetUrl');
       continue;
     }
 
@@ -58,25 +56,6 @@ void _generateEnumExports(FhirVersionConfig config) {
 
   exportEnums.sort();
   writePrimitiveTypes(exportEnums.join(), config);
-}
-
-String getEnumNameFromValueSet(
-  String valueSetUrl,
-  Map<String, dynamic> valueSet,
-  Map<String, String> nameMap,
-) {
-  final valueSetName = valueSet['name'] as String? ??
-      valueSet['title'] as String? ??
-      valueSetUrl.split('/').last.split('|').first;
-
-  final enumName = valueSetName.upperCamelCase;
-  if (enumName.isResource ||
-      nameMap.containsKey(enumName.toLowerCase()) ||
-      nameMap.containsValue(enumName.toLowerCase()) ||
-      enumNameOverlaps.contains(enumName.toLowerCase())) {
-    return '${enumName}Enum';
-  }
-  return enumName;
 }
 
 bool _needsElementOnly(List<Map<String, String>> enumValues) {
@@ -167,7 +146,7 @@ List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
   return enumValuesWithComments;
 }
 
-String fixValueDotValue(String value) =>
+String _fixValueDotValue(String value) =>
     ['value', 'equals', 'validate', 'id', 'copy'].contains(value)
         ? '${value}_'
         : value == 'extension_'
@@ -294,7 +273,7 @@ String _buildEnumStringWithComments(
     buffer
       ..writeln('  /// ${value.value}')
       ..writeln(
-        '  static final $enumName ${fixValueDotValue(value.value)} = $enumName._(',
+        '  static final $enumName ${_fixValueDotValue(value.value)} = $enumName._(',
       )
       ..writeln("    validatedValue: '${value.code}',");
     // If there's a known system from valueSet, version, etc.:
@@ -319,7 +298,7 @@ String _buildEnumStringWithComments(
     ..writeln('  static final List<$enumName> values = [');
 
   for (final value in addedEnumValues) {
-    buffer.writeln('    ${fixValueDotValue(value.value)},');
+    buffer.writeln('    ${_fixValueDotValue(value.value)},');
   }
   buffer
     ..writeln('  ];\n')
@@ -332,7 +311,7 @@ String _buildEnumStringWithComments(
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
     ..writeln(
-      '    return $enumName._(validatedValue: value, element: newElement);',
+      '    return $enumName._(validatedValue: value, element: newElement,);',
     )
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')

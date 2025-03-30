@@ -9,7 +9,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 bool citationOne = false;
 bool implementationGuideOne = false;
 
-Map<String, List<String>> classesFromStructureDefinitions(
+void classesFromStructureDefinitions(
     Generator generator, FhirVersionConfig config) {
   final definitionBundles = _getStructureDefinitionBundles(config);
   final fieldMapBuffer = StringBuffer();
@@ -25,8 +25,8 @@ Map<String, List<String>> classesFromStructureDefinitions(
       classes, config.packageName, config.resourceType, config.fhirDirectory);
 
   // Generate polymorphic types after processing all bundles
-  return _generatePolymorphicPartsFromClasses(
-      classes, generator, config.fhirDirectory);
+  _generatePolymorphicPartsFromClasses(
+      classes, generator, config.fhirDirectory, config.builderDirectory);
 }
 
 String resolveFilePath(
@@ -50,10 +50,11 @@ String resolveFilePath(
   return filePath;
 }
 
-Map<String, List<String>> _generatePolymorphicPartsFromClasses(
+void _generatePolymorphicPartsFromClasses(
   Map<String, WritableClass> classes,
   Generator generator,
   String fhirDirectory,
+  String builderDirectory,
 ) {
   final polymorphicBuffer = StringBuffer();
   final typesMap = <String, List<String>>{};
@@ -82,8 +83,10 @@ Map<String, List<String>> _generatePolymorphicPartsFromClasses(
     }
   }
 
-  return writePolymorphicFile(
-      polymorphicBuffer, typesMap, generator, fhirDirectory);
+  writeBuilderPolymorphicFile(
+      polymorphicBuffer, typesMap, generator, builderDirectory);
+
+  writePolymorphicFile(polymorphicBuffer, typesMap, generator, fhirDirectory);
 }
 
 List<String> _getStructureDefinitionBundles(FhirVersionConfig config) {
@@ -204,6 +207,13 @@ Map<String, WritableClass> _generateFromSd(
       generateClassBuffer(classes, fhirFieldMapBuffer, config);
 
   writeToFile(buffer, sd['name'] as String, generator, config.fhirDirectory);
+
+  final (builderBuffer, builderPolymorphicFields) =
+      generateBuilderClassBuffer(classes, fhirFieldMapBuffer, config);
+
+  writeToFile(
+      builderBuffer, sd['name'] as String, generator, config.builderDirectory);
+
   return classes;
 }
 
@@ -444,6 +454,25 @@ Map<String, WritableClass> _buildWritableClasses(
   }
 
   return classes;
+}
+
+String getEnumNameFromValueSet(
+  String valueSetUrl,
+  Map<String, dynamic> valueSet,
+  Map<String, String> nameMap,
+) {
+  final valueSetName = valueSet['name'] as String? ??
+      valueSet['title'] as String? ??
+      valueSetUrl.split('/').last.split('|').first;
+
+  final enumName = valueSetName.upperCamelCase;
+  if (enumName.isResource ||
+      nameMap.containsKey(enumName.toLowerCase()) ||
+      nameMap.containsValue(enumName.toLowerCase()) ||
+      enumNameOverlaps.contains(enumName.toLowerCase())) {
+    return '${enumName}Enum';
+  }
+  return enumName;
 }
 
 void _generateBackboneOrElementTypeClass(

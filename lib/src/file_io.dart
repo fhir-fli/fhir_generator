@@ -201,6 +201,20 @@ void writeEnumToFile(
   enumFile.writeAsStringSync(enumString);
 }
 
+void writeBuilderEnumToFile(
+    String enumName, String enumString, FhirVersionConfig config) {
+  final enumFileName = '${enumName.snakeCase}.dart';
+  final filePath =
+      '${config.builderDirectory}/primitive_types/enums/$enumFileName';
+
+  final enumFile = File(filePath);
+
+  if (!enumFile.existsSync()) {
+    enumFile.createSync(recursive: true);
+  }
+  enumFile.writeAsStringSync(enumString);
+}
+
 void writePrimitiveTypes(String enumString, FhirVersionConfig config) {
   final filePath =
       '${config.fhirDirectory}/primitive_types/primitive_types.dart';
@@ -210,9 +224,7 @@ void writePrimitiveTypes(String enumString, FhirVersionConfig config) {
     enumFile.createSync(recursive: true);
   }
   var primitiveFile = """
-library fhir_primitives;
-
-/// imports
+// imports
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:fhir_r4/fhir_r4.dart';
@@ -220,7 +232,7 @@ import 'package:uuid/uuid.dart';
 import 'package:xml/xml.dart';
 import 'package:yaml/yaml.dart';
 
-/// primitive types
+// primitive types
 part 'base64binary.dart';
 part 'boolean.dart';
 part 'canonical.dart';
@@ -250,7 +262,84 @@ part 'uuid.dart';
 part 'xhtml.dart';
 
 
-  /// enums
+  // enums
+  """;
+
+  enumFile.writeAsStringSync('$primitiveFile$enumString');
+}
+
+void writeBuilderPrimitiveTypes(String enumString, FhirVersionConfig config) {
+  final filePath =
+      '${config.builderDirectory}/primitive_types/primitive_types.dart';
+
+  final enumFile = File(filePath);
+  if (!enumFile.existsSync()) {
+    enumFile.createSync(recursive: true);
+  }
+  var primitiveFile = """
+// imports
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:fhir_r4/fhir_r4.dart'
+    show
+        FhirBase64Binary,
+        FhirBoolean,
+        FhirCanonical,
+        FhirCode,
+        FhirDate,
+        FhirDateTime,
+        FhirDecimal,
+        FhirId,
+        FhirInstant,
+        FhirInteger,
+        FhirInteger64,
+        FhirMarkdown,
+        FhirOid,
+        FhirPositiveInt,
+        FhirString,
+        FhirTime,
+        FhirUnsignedInt,
+        FhirUri,
+        FhirUrl,
+        FhirUuid,
+        FhirXhtml,
+        InvalidTypes;
+import 'package:fhir_r4_utils/fhir_r4_utils.dart';
+import 'package:uuid/uuid.dart';
+import 'package:xml/xml.dart';
+import 'package:yaml/yaml.dart';
+
+// primitive types
+part 'base64binary.dart';
+part 'boolean.dart';
+part 'canonical.dart';
+part 'code_enum.dart';
+part 'code.dart';
+part 'comparator.dart';
+part 'date.dart';
+part 'date_time.dart';
+part 'date_time_base.dart';
+part 'decimal.dart';
+part 'extended_duration.dart';
+part 'id.dart';
+part 'instant.dart';
+part 'integer.dart';
+part 'integer64.dart';
+part 'markdown.dart';
+part 'number.dart';
+part 'oid.dart';
+part 'positive_int.dart';
+part 'primitive_type.dart';
+part 'string.dart';
+part 'time.dart';
+part 'unsigned_int.dart';
+part 'uri.dart';
+part 'url.dart';
+part 'uuid.dart';
+part 'xhtml.dart';
+
+
+  // enums
   """;
 
   enumFile.writeAsStringSync('$primitiveFile$enumString');

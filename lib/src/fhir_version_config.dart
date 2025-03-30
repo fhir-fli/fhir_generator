@@ -78,4 +78,7 @@ class FhirVersionConfig {
 
   /// Directory for test asset files (e.g., JSON examples).
   String get testFhirAssetsDirectory => '$testDirectory/assets';
+
+  /// Directory for writing Builder classes.
+  String get builderDirectory => '${writeDirectory}_utils/lib/src/builders';
 }

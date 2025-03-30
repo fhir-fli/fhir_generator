@@ -2,6 +2,7 @@
 
 import 'package:args/args.dart';
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:fhir_generator/src/write_builder_enums.dart';
 
 Future<void> main(List<String> arguments) async {
   ArgResults argResults = ArgParser().parse(arguments);
@@ -29,10 +30,10 @@ void generateClasses(FhirVersionConfig config) {
     )
     ..addNames(populateNameMap(config.fhirSchemaPath));
   print('Classes and ValueSets added');
-  final enumMap = classesFromStructureDefinitions(generator, config);
+  classesFromStructureDefinitions(generator, config);
   writeEnums(generator, config);
+  writeBuilderEnums(generator, config);
   print('Enums written');
-  writePolymorphicEnum(enumMap, generator, config.fhirDirectory);
   generateResourceUtils(config);
   print('Resource utils generated');
   parseSearchParameters(config);

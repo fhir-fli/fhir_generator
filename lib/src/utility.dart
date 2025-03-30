@@ -85,13 +85,12 @@ void writeToFile(
   }
 }
 
-Map<String, List<String>> writePolymorphicFile(
+void writePolymorphicFile(
   StringBuffer buffer,
   Map<String, List<String>> map,
   Generator generator,
   String fhirDirectory,
 ) {
-  final returnMap = <String, List<String>>{};
   final filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
   final tempMap = <String, List<String>>{};
   final tempSet = <String>{};
@@ -128,9 +127,6 @@ Map<String, List<String>> writePolymorphicFile(
         'Warning: Skipping file update for class "$fileClassName". '
         'Reason: Not a data type, quantity, or backbone type.',
       );
-      if (!fileClassName.isPrimitiveType) {
-        returnMap[fileClassName] = interfaces;
-      }
       continue;
     }
 
@@ -182,7 +178,6 @@ Map<String, List<String>> writePolymorphicFile(
         );
       } else if (!className.isPrimitiveType) {
         print('Warning: Class "$className" not found in file "$filePath".');
-        returnMap[fileClassName] = interfaces;
       }
 
       // Write the updated content back to the file
@@ -193,57 +188,117 @@ Map<String, List<String>> writePolymorphicFile(
       );
     }
   }
-  return returnMap;
 }
 
-void writePolymorphicEnum(
+void writeBuilderPolymorphicFile(
+  StringBuffer buffer,
   Map<String, List<String>> map,
   Generator generator,
   String fhirDirectory,
 ) {
+  final filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
+  final tempMap = <String, List<String>>{};
+  final tempSet = <String>{};
+  map.forEach((key, value) {
+    tempSet.addAll(value);
+  });
+  for (final entry in tempSet) {
+    tempMap[entry] =
+        map.keys.where((element) => map[element]!.contains(entry)).toList();
+  }
+  File(filePath.replaceAll('.dart', '.json'))
+      .writeAsStringSync(jsonEncode(tempMap));
+  try {
+    var header = "import 'package:fhir_r4_utils/fhir_r4_utils.dart';\n\n";
+    header += '/// Polymorphic types for FHIR data types.\n';
+    header += 'abstract class PolymorphicTypeBuilder {}\n\n';
+    var fileString = buffer.toString();
+    fileString = fileString
+        .replaceAll('extends DataType', 'extends DataTypeBuilder')
+        .replaceAll(
+            'implements PolymorphicType', 'implements PolymorphicTypeBuilder')
+        .replaceAllMapped(
+          RegExp(r'abstract class ([A-Za-z0-9_]+)(?=\s)'),
+          (match) => 'abstract class ${match[1]}Builder',
+        );
+    fileString = '$header$fileString';
+    // Write the buffer content to the specified file path
+    File(filePath).writeAsStringSync(fileString);
+  } catch (e) {
+    print('Error: Failed to write polymorphic_types.dart. Details: $e');
+  }
+
   for (final entry in map.entries) {
     final fileClassName = entry.key;
-    final interfaces = entry.value;
+    final interfaces = entry.value.map((e) => '${e}Builder').toList();
+
+    // Determine if the class is a data type
+    if (!fileClassName.isDataType &&
+        !fileClassName.isQuantity &&
+        !fileClassName.isBackboneType) {
+      print(
+        'Warning: Skipping file update for class "$fileClassName". '
+        'Reason: Not a data type, quantity, or backbone type.',
+      );
+      continue;
+    }
 
     // Locate the file for the data type
-    final writeFileName = fileClassName.snakeCase;
+    final writeFileName =
+        fileClassName.fileNameFromClassName(generator.nameMap);
+    if (writeFileName == null) {
+      print(
+        'Warning: Skipping file update for class "$fileClassName". '
+        'Reason: Invalid file name.',
+      );
+      continue;
+    }
 
     final filePath =
-        '$fhirDirectory/enums/${writeFileName.properFileName}.dart';
+        '$fhirDirectory/data_types/${writeFileName.properFileName}.dart';
 
     try {
       // Read the file content
       final file = File(filePath);
       if (!file.existsSync()) {
         print(
-          'Warning: Enum file for class "$fileClassName" '
-          'not found at "$filePath".',
+          'Warning: File for class "$fileClassName" not found at "$filePath".',
         );
         continue;
       }
 
-      final className = fileClassName.fhirToDartTypes;
+      final className = '${fileClassName.fhirToDartTypes}Builder';
 
       var fileContent = file.readAsStringSync();
-      if (fileContent
-          .contains('class $className extends PrimitiveType<String>')) {
+      if (fileContent.contains('class $className extends DataTypeBuilder ')) {
         fileContent = fileContent.replaceAll(
-          'class $className extends PrimitiveType<String>',
-          'class $className extends PrimitiveType<String> implements '
+          'class $className extends DataTypeBuilder ',
+          'class $className extends DataTypeBuilder implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (fileContent
+          .contains('class $className extends QuantityBuilder ')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends QuantityBuilder ',
+          'class $className extends QuantityBuilder implements '
+              '${interfaces.toSet().join(', ')} ',
+        );
+      } else if (fileContent
+          .contains('class $className extends BackboneTypeBuilder ')) {
+        fileContent = fileContent.replaceAll(
+          'class $className extends BackboneTypeBuilder ',
+          'class $className extends BackboneTypeBuilder implements '
               '${interfaces.toSet().join(', ')} ',
         );
       } else if (!className.isPrimitiveType) {
-        print(
-          'Warning: Enum class "$className" not found in file "$filePath".',
-        );
+        print('Warning: Class "$className" not found in file "$filePath".');
       }
 
       // Write the updated content back to the file
       file.writeAsStringSync(fileContent);
     } catch (e) {
       print(
-        'Error: Failed to update enum file for class "$fileClassName". '
-        'Details: $e',
+        'Error: Failed to update file for class "$fileClassName". Details: $e',
       );
     }
   }

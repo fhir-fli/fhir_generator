@@ -1,5 +1,5 @@
-export 'main.dart';
-export 'src/class_buffer_dart.dart';
+export 'src/builder_class_buffer.dart';
+export 'src/class_buffer.dart';
 export 'src/consts.dart';
 export 'src/fhir_generate_extension.dart';
 export 'src/fhir_version_config.dart';
