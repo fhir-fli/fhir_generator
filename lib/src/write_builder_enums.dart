@@ -179,7 +179,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('class $builderEnumName extends FhirCodeEnumBuilder {')
     ..writeln('  // Private underscore constructor for internal use.')
     ..writeln('  $builderEnumName._({')
-    ..writeln('    required super.validatedValue,')
+    ..writeln('    required super.valueString,')
     ..writeln('    super.system,')
     ..writeln('    super.version,')
     ..writeln('    super.display,')
@@ -196,7 +196,7 @@ String _buildBuilderEnumStringWithComments(
     )
     ..writeln(' // ignore: sort_unnamed_constructors_first')
     ..writeln('  factory $builderEnumName(')
-    ..writeln('    String? raw, {')
+    ..writeln('    String? rawValue, {')
     ..writeln('      FhirUriBuilder? system,')
     ..writeln('      FhirStringBuilder? version,')
     ..writeln('      FhirStringBuilder? display,')
@@ -207,10 +207,10 @@ String _buildBuilderEnumStringWithComments(
     ..writeln("      String objectPath = 'Code',")
     ..writeln('    }) {')
     ..writeln(
-      '    final validated = raw != null ? FhirCodeBuilder._validateCode(raw) : null;',
+      '    final valueString = rawValue != null ? FhirCodeBuilder._validateCode(rawValue) : null;',
     )
     ..writeln('    return $builderEnumName._(')
-    ..writeln('      validatedValue: validated,')
+    ..writeln('      valueString: valueString,')
     ..writeln('      system: system,')
     ..writeln('      version: version,')
     ..writeln('      display: display,')
@@ -225,7 +225,7 @@ String _buildBuilderEnumStringWithComments(
     // empty() constructor if needed
     ..writeln('  /// Create empty [$builderEnumName] with element only')
     ..writeln(
-      "  factory $builderEnumName.empty() => $builderEnumName._(validatedValue: '');\n",
+      "  factory $builderEnumName.empty() => $builderEnumName._(valueString: '');\n",
     )
 
     // fromJson constructor
@@ -248,7 +248,7 @@ String _buildBuilderEnumStringWithComments(
     )
     ..writeln('    }')
     ..writeln(
-      '    return $builderEnumName._(validatedValue: value, element: element,);',
+      '    return $builderEnumName._(valueString: value, element: element,);',
     )
     ..writeln('  }\n');
 
@@ -279,7 +279,7 @@ String _buildBuilderEnumStringWithComments(
       ..writeln(
         '  static $builderEnumName ${_fixValueDotValue(value.value)} = $builderEnumName._(', // Removed 'final'
       )
-      ..writeln("    validatedValue: '${value.code}',");
+      ..writeln("    valueString: '${value.code}',");
     // If there's a known system from valueSet, version, etc.:
     if (valueSet['url'] != null) {
       buffer.writeln("    system: '${valueSet['url']}'.toFhirUriBuilder,");
@@ -298,7 +298,7 @@ String _buildBuilderEnumStringWithComments(
   buffer
     ..writeln('\n  /// For instances where an Element is present but not value')
     ..writeln(
-      "  static $builderEnumName elementOnly = $builderEnumName._(validatedValue: '');\n", // Removed 'final'
+      "  static $builderEnumName elementOnly = $builderEnumName._(valueString: '');\n", // Removed 'final'
     )
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static List<$builderEnumName> values = ['); // Removed 'final'
@@ -312,27 +312,28 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  @override')
     ..writeln('  $builderEnumName clone() =>')
     ..writeln(
-      '    $builderEnumName._(validatedValue: value, element: element?.clone() as ElementBuilder?,);\n',
+      '    $builderEnumName._(valueString: valueString, element: element?.clone() as ElementBuilder?,);\n',
     )
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $builderEnumName withElement(ElementBuilder? newElement) {')
     ..writeln(
-      '    return $builderEnumName._(validatedValue: value, element: newElement);',
+      '    return $builderEnumName._(valueString: valueString, element: newElement);',
     )
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  @override')
     ..writeln('  Map<String, dynamic> toJson() => {')
-    ..writeln("    'value': (value?.isEmpty ?? false) ? null : value,")
+    ..writeln(
+        "    'value': (valueString?.isEmpty ?? false) ? null : valueString,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => value ?? '';\n")
+    ..writeln("  String toString() => valueString ?? '';\n")
     ..writeln('  /// Creates a modified copy with updated properties.')
     ..writeln('  @override')
     ..writeln('  $builderEnumName copyWith({')
-    ..writeln('    String? newValue,')
+    ..writeln('    dynamic newValue,')
     ..writeln('    ElementBuilder? element,')
     ..writeln('    FhirStringBuilder? id,')
     ..writeln('    List<FhirExtensionBuilder>? extension_,')
@@ -343,13 +344,13 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('    bool? disallowExtensions,')
     ..writeln('    String? objectPath,')
     ..writeln('  }) {')
-    ..writeln('    if ((newValue ?? value) is! int) {')
+    ..writeln('    if (newValue is! String?) {')
     ..writeln(
-      r"      throw ArgumentError('Invalid input for FhirInteger: $newValue');",
+      "      throw ArgumentError('Invalid input for $enumName: \$newValue');",
     )
     ..writeln('    }')
     ..writeln('    return $builderEnumName._(')
-    ..writeln('      validatedValue: newValue ?? value,')
+    ..writeln('      valueString: newValue ?? valueString,')
     ..writeln('      element: (element ?? this.element)?.copyWith(')
     ..writeln('        userData: userData ?? this.element?.userData,')
     ..writeln(
@@ -363,7 +364,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln(
       '      disallowExtensions: disallowExtensions ?? this.disallowExtensions,',
     )
-    ..writeln('      objectPath: objectPath ?? this.objectPath,')
+    ..writeln('      objectPath: objectPath ?? this.objectPath!,')
     ..writeln('    );')
     ..writeln('  }')
     ..writeln('}');

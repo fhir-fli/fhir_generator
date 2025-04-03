@@ -177,7 +177,7 @@ String _buildEnumStringWithComments(
     ..writeln('class $enumName extends FhirCodeEnum {')
     ..writeln('  // Private underscore constructor for internal use.')
     ..writeln('  $enumName._({')
-    ..writeln('    required super.validatedValue,')
+    ..writeln('    required super.valueString,')
     ..writeln('    super.system,')
     ..writeln('    super.version,')
     ..writeln('    super.display,')
@@ -194,7 +194,7 @@ String _buildEnumStringWithComments(
     )
     ..writeln(' // ignore: sort_unnamed_constructors_first')
     ..writeln('  factory $enumName(')
-    ..writeln('    String? raw, {')
+    ..writeln('    String? rawValue, {')
     ..writeln('      FhirUri? system,')
     ..writeln('      FhirString? version,')
     ..writeln('      FhirString? display,')
@@ -205,10 +205,10 @@ String _buildEnumStringWithComments(
     ..writeln("      String objectPath = 'Code',")
     ..writeln('    }) {')
     ..writeln(
-      '    final validated = raw != null ? FhirCode._validateCode(raw) : null;',
+      '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
     )
     ..writeln('    return $enumName._(')
-    ..writeln('      validatedValue: validated,')
+    ..writeln('      valueString: valueString,')
     ..writeln('      system: system,')
     ..writeln('      version: version,')
     ..writeln('      display: display,')
@@ -223,7 +223,7 @@ String _buildEnumStringWithComments(
     // empty() constructor if needed
     ..writeln('  /// Create empty [$enumName] with element only')
     ..writeln(
-      "  factory $enumName.empty() => $enumName._(validatedValue: '');\n",
+      "  factory $enumName.empty() => $enumName._(valueString: '');\n",
     )
 
     // fromJson constructor
@@ -244,7 +244,7 @@ String _buildEnumStringWithComments(
     )
     ..writeln('    }')
     ..writeln(
-      '    return $enumName._(validatedValue: value, element: element,);',
+      '    return $enumName._(valueString: value, element: element,);',
     )
     ..writeln('  }\n');
 
@@ -275,7 +275,7 @@ String _buildEnumStringWithComments(
       ..writeln(
         '  static final $enumName ${_fixValueDotValue(value.value)} = $enumName._(',
       )
-      ..writeln("    validatedValue: '${value.code}',");
+      ..writeln("    valueString: '${value.code}',");
     // If there's a known system from valueSet, version, etc.:
     if (valueSet['url'] != null) {
       buffer.writeln("    system: '${valueSet['url']}'.toFhirUri,");
@@ -292,7 +292,7 @@ String _buildEnumStringWithComments(
   buffer
     ..writeln('\n  /// For instances where an Element is present but not value')
     ..writeln(
-      "  static final $enumName elementOnly = $enumName._(validatedValue: '');\n",
+      "  static final $enumName elementOnly = $enumName._(valueString: '');\n",
     )
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static final List<$enumName> values = [');
@@ -306,27 +306,28 @@ String _buildEnumStringWithComments(
     ..writeln('  @override')
     ..writeln('  $enumName clone() =>')
     ..writeln(
-      '    $enumName._(validatedValue: value, element: element?.clone() as Element?,);\n',
+      '    $enumName._(valueString: valueString, element: element?.clone() as Element?,);\n',
     )
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
     ..writeln(
-      '    return $enumName._(validatedValue: value, element: newElement,);',
+      '    return $enumName._(valueString: valueString, element: newElement,);',
     )
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  @override')
     ..writeln('  Map<String, dynamic> toJson() => {')
-    ..writeln("    'value': (value?.isEmpty ?? false) ? null : value,")
+    ..writeln(
+        "    'value': (valueString?.isEmpty ?? false) ? null : valueString,")
     ..writeln("    if (element != null) '_value': element!.toJson(),")
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => value ?? '';\n")
+    ..writeln("  String toString() => valueString ?? '';\n")
     ..writeln('  /// Creates a modified copy with updated properties.')
     ..writeln('  @override')
     ..writeln('  $enumName copyWith({')
-    ..writeln('    String? newValue,')
+    ..writeln('    dynamic newValue,')
     ..writeln('    Element? element,')
     ..writeln('    FhirString? id,')
     ..writeln('    List<FhirExtension>? extension_,')
@@ -337,13 +338,13 @@ String _buildEnumStringWithComments(
     ..writeln('    bool? disallowExtensions,')
     ..writeln('    String? objectPath,')
     ..writeln('  }) {')
-    ..writeln('    if ((newValue ?? value) is! int) {')
+    ..writeln('    if (newValue is! String?) {')
     ..writeln(
-      r"      throw ArgumentError('Invalid input for FhirInteger: $newValue');",
+      "      throw ArgumentError('Invalid input for $enumName: \$newValue');",
     )
     ..writeln('    }')
     ..writeln('    return $enumName._(')
-    ..writeln('      validatedValue: newValue ?? value,')
+    ..writeln('      valueString: newValue ?? valueString,')
     ..writeln('      element: (element ?? this.element)?.copyWith(')
     ..writeln('        userData: userData ?? this.element?.userData,')
     ..writeln(

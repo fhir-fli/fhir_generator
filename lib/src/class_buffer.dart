@@ -904,7 +904,7 @@ void _writeSetChildByName(StringBuffer buffer, WritableClass writableClass) {
           ..writeln(
               '          // Add single element to existing list or create new list')
           ..writeln(
-              '          final newList = [...${field.isRequired ? "" : "?"}$fieldName, child];')
+              '          final newList = [...${field.isRequired ? "" : "?"}$fieldName, child,];')
           ..writeln('          return copyWith($fieldName: newList);')
           ..writeln('        } else {')
           ..writeln(
@@ -1019,7 +1019,7 @@ void _writeTypeByElement(
       buffer
         ..writeln("    case '$baseName':")
         ..writeln("    case '${baseName}X':")
-        ..writeln('      return [$joinedAllSubTypes];');
+        ..writeln('      return [$joinedAllSubTypes,];');
 
       // --- cases for each polymorphic subfield name ---
       // e.g. 'onsetDateTime' => ['FhirDateTime']

@@ -9,18 +9,27 @@ import 'package:fhir_generator/fhir_generator.dart';
 ) {
   final fhirVersion = config.packageName;
   final utils = '${fhirVersion}_utils'; // Utils package for builders
-  final buffer = StringBuffer()
-    ..writeln("import 'dart:convert';")
-    ..writelnIf(
-        condition: classes.values.first.isResource,
-        content:
-            "import 'package:fhir_r4/fhir_r4.dart' show yamlMapToJson, yamlToJson, R4ResourceType, StringExtensionForFHIR, "
-            '${classes.values.map((e) => e.dartName).join(', ')};')
-    ..writelnIf(
-        condition: !classes.values.first.isResource,
-        content:
-            "import 'package:fhir_r4/fhir_r4.dart' show yamlMapToJson, yamlToJson, StringExtensionForFHIR, "
-            '${classes.values.map((e) => e.dartName).join(', ')};')
+  final buffer = StringBuffer()..writeln("import 'dart:convert';");
+  final show = <String>[];
+  if (classes.values.first.isResource) {
+    show.addAll(<String>[
+      'yamlMapToJson',
+      'yamlToJson',
+      'R4ResourceType',
+      'StringExtensionForFHIR',
+      ...classes.values.map((e) => e.dartName).toList()
+    ]);
+  } else {
+    show.addAll(<String>[
+      'yamlMapToJson',
+      'yamlToJson',
+      'StringExtensionForFHIR',
+      ...classes.values.map((e) => e.dartName).toList()
+    ]);
+  }
+  show.sort((a, b) => a.compareTo(b));
+  buffer
+    ..writeln("import 'package:fhir_r4/fhir_r4.dart' show ${show.join(', ')};")
     ..writeln(
         "import 'package:$utils/$utils.dart';") // Use utils instead of fhir
     ..writeln("import 'package:yaml/yaml.dart';");
@@ -713,11 +722,11 @@ void _writeBuilderSetChildByName(
           ..writeln('        } else if (child is $innerType) {')
           ..writeln(
               '          // Add single element to existing list or create new list')
-          ..writeln('          $fieldName = [...($fieldName ?? []), child];')
+          ..writeln('          $fieldName = [...($fieldName ?? []), child,];')
           ..writeln('          return;');
 
-        // Add primitive conversion for list elements if field is primitive
-        if (field.isPrimitiveType) {
+        // Add primitive conversion for list elements if field is primitive or enum
+        if (field.isPrimitiveType || field.isEnum) {
           buffer
             ..writeln(
                 '        } else if (child is List<PrimitiveTypeBuilder>) {')
@@ -729,8 +738,9 @@ void _writeBuilderSetChildByName(
 
           if (isNumberType) {
             buffer
+              ..writeln('              // For number types,')
               ..writeln(
-                  '              // For number types, first parse to num then pass the number directly')
+                  '              // first parse to num then pass the number directly')
               ..writeln(
                   '              final numValue = num.tryParse(stringValue);')
               ..writeln('              if (numValue != null) {')
@@ -739,6 +749,17 @@ void _writeBuilderSetChildByName(
               ..writeln('                if (converted != null) {')
               ..writeln('                  convertedList.add(converted);')
               ..writeln('                }')
+              ..writeln('              }');
+          } else if (field.isEnum) {
+            buffer
+              ..writeln(
+                  '              // For enums, try to create directly from the string value')
+              ..writeln('              try {')
+              ..writeln(
+                  '                final converted = $innerType(stringValue);')
+              ..writeln('                convertedList.add(converted);')
+              ..writeln('              } catch (e) {')
+              ..writeln('                // Continue if enum creation fails')
               ..writeln('              }');
           } else {
             buffer
@@ -765,8 +786,9 @@ void _writeBuilderSetChildByName(
 
           if (isNumberType) {
             buffer
+              ..writeln('              // For number types,')
               ..writeln(
-                  '            // For number types, first parse to num then pass the number directly')
+                  '              // first parse to num then pass the number directly')
               ..writeln(
                   '            final numValue = num.tryParse(stringValue);')
               ..writeln('            if (numValue != null) {')
@@ -777,6 +799,19 @@ void _writeBuilderSetChildByName(
                   '                $fieldName = [...($fieldName ?? []), converted];')
               ..writeln('                return;')
               ..writeln('              }')
+              ..writeln('            }');
+          } else if (field.isEnum) {
+            buffer
+              ..writeln(
+                  '            // For enums, try to create directly from the string value')
+              ..writeln('            try {')
+              ..writeln(
+                  '              final converted = $innerType(stringValue);')
+              ..writeln(
+                  '              $fieldName = [...($fieldName ?? []), converted];')
+              ..writeln('              return;')
+              ..writeln('            } catch (e) {')
+              ..writeln('              // Continue if enum creation fails')
               ..writeln('            }');
           } else {
             buffer
@@ -806,8 +841,8 @@ void _writeBuilderSetChildByName(
           ..writeln('          $fieldName = child;')
           ..writeln('          return;');
 
-        // Add primitive conversion for single value if field is primitive
-        if (field.isPrimitiveType) {
+        // Add primitive conversion for single value if field is primitive or enum
+        if (field.isPrimitiveType || field.isEnum) {
           buffer
             ..writeln('        } else if (child is PrimitiveTypeBuilder) {')
             ..writeln(
@@ -817,8 +852,9 @@ void _writeBuilderSetChildByName(
 
           if (isNumberType) {
             buffer
+              ..writeln('              // For number types,')
               ..writeln(
-                  '            // For number types, first parse to num then pass the number directly')
+                  '              // first parse to num then pass the number directly')
               ..writeln(
                   '            final numValue = num.tryParse(stringValue);')
               ..writeln('            if (numValue != null) {')
@@ -828,6 +864,18 @@ void _writeBuilderSetChildByName(
               ..writeln('                $fieldName = converted;')
               ..writeln('                return;')
               ..writeln('              }')
+              ..writeln('            }');
+          } else if (field.isEnum) {
+            buffer
+              ..writeln(
+                  '            // For enums, try to create directly from the string value')
+              ..writeln('            try {')
+              ..writeln(
+                  '              final converted = $innerType(stringValue);')
+              ..writeln('              $fieldName = converted;')
+              ..writeln('              return;')
+              ..writeln('            } catch (e) {')
+              ..writeln('              // Continue if enum creation fails')
               ..writeln('            }');
           } else {
             buffer
@@ -1037,7 +1085,7 @@ void _writeBuilderTypeByElement(
       buffer
         ..writeln("    case '$baseName':")
         ..writeln("    case '${baseName}X':")
-        ..writeln('      return [$joinedAllSubTypes];');
+        ..writeln('      return [$joinedAllSubTypes,];');
 
       for (final type in field.polymorphicTypes) {
         final subtypeName = '$baseName${type.capitalize}';
