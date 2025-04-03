@@ -227,8 +227,9 @@ String _buildEnumStringWithComments(
     )
 
     // fromJson constructor
-    ..writeln('  /// Factory constructor to create [$enumName] from JSON.')
-    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json) {')
+    ..writeln('  /// Factory constructor to create [$enumName]')
+    ..writeln('  /// from JSON.')
+    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
     ..writeln(
       "    final elementJson = json['_value'] as Map<String, dynamic>?;",
@@ -340,7 +341,7 @@ String _buildEnumStringWithComments(
     ..writeln('  }) {')
     ..writeln('    if (newValue is! String?) {')
     ..writeln(
-      "      throw ArgumentError('Invalid input for $enumName: \$newValue');",
+      "      throw ArgumentError('Invalid input for $enumName: \$newValue',);",
     )
     ..writeln('    }')
     ..writeln('    return $enumName._(')

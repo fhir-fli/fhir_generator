@@ -476,34 +476,60 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};')
 
-    // Add a reusable helper function for field addition
+    // Helper to check for non-empty
+    ..writeln('  bool isNonEmpty(dynamic val) {')
+    ..writeln('    if (val == null) return false;')
+    ..writeln('    if (val is List && val.isEmpty) return false;')
+    ..writeln('    if (val is Map && val.isEmpty) return false;')
+    ..writeln('    return true;')
+    ..writeln('  }')
     ..writeln('  void addField(String key, dynamic field) {')
-    ..writeln('    if (!(field is FhirBase? || field is List<FhirBase>?)) {')
+    ..writeln('    if (field == null) return;')
+    ..writeln("    if (!(field is FhirBase? || field is List<FhirBase>?)) {")
     ..writeln("      throw ArgumentError('\"field\" must be a FhirBase type');")
     ..writeln('    }')
-    ..writeln('    if (field == null) return;')
     ..writeln('    if (field is PrimitiveType) {')
-    ..writeln("      json[key] = field.toJson()['value'];")
-    ..writeln("      if (field.toJson()['_value'] != null) {")
-    ..writeln(r"        json['_$key'] = field.toJson()['_value'];")
-    ..writeln('      }')
+    ..writeln('      final fieldMap = field.toJson();')
+    ..writeln("      final val = fieldMap['value'];")
+    ..writeln("      final ext = fieldMap['_value'];")
+    ..writeln('      final hasVal = isNonEmpty(val);')
+    ..writeln('      final hasExt = isNonEmpty(ext);')
+    ..writeln('      if (hasVal) json[key] = val;')
+    ..writeln("      if (hasExt) json['_\$key'] = ext;")
     ..writeln('    } else if (field is List<FhirBase>) {')
     ..writeln('      if (field.isEmpty) return;')
-    ..writeln('      if (field.first is PrimitiveType) {')
-    ..writeln(
-      '        final fieldJson = field.map((e) => e.toJson()).toList();',
-    )
-    ..writeln("        json[key] = fieldJson.map((e) => e['value']).toList();")
-    ..writeln("        if (fieldJson.any((e) => e['_value'] != null)) {")
-    ..writeln(
-      r"          json['_$key'] = fieldJson.map((e) => e['_value']).toList();",
-    )
+    ..writeln('      final isPrimitive = field.first is PrimitiveType;')
+    ..writeln('      final tempList = <dynamic>[];')
+    ..writeln('      final tempExtensions = <dynamic>[];')
+    ..writeln('      for (final e in field) {')
+    ..writeln('        final itemMap = e.toJson();')
+    ..writeln('        if (!isNonEmpty(itemMap)) {')
+    ..writeln('          continue;')
+    ..writeln('        }')
+    ..writeln('        if (isPrimitive) {')
+    ..writeln("          final v = itemMap['value'];")
+    ..writeln("          final x = itemMap['_value'];")
+    ..writeln('          tempList.add(v);')
+    ..writeln('          tempExtensions.add(x);')
+    ..writeln('        } else {')
+    ..writeln('          tempList.add(itemMap);')
+    ..writeln('        }')
+    ..writeln('      }')
+    ..writeln('      if (tempList.isEmpty) return;')
+    ..writeln('      if (isPrimitive) {')
+    ..writeln('        json[key] = tempList;')
+    ..writeln('        final anyExt = tempExtensions.any(isNonEmpty);')
+    ..writeln('        if (anyExt) {')
+    ..writeln("          json['_\$key'] = tempExtensions;")
     ..writeln('        }')
     ..writeln('      } else {')
-    ..writeln('        json[key] = field.map((e) => e.toJson()).toList();')
+    ..writeln('        json[key] = tempList;')
     ..writeln('      }')
     ..writeln('    } else if (field is FhirBase) {')
-    ..writeln('      json[key] = field.toJson();')
+    ..writeln('      final subMap = field.toJson();')
+    ..writeln('      if (isNonEmpty(subMap)) {')
+    ..writeln('        json[key] = subMap;')
+    ..writeln('      }')
     ..writeln('    }')
     ..writeln('  }');
 
@@ -528,16 +554,14 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
           addField('${jsonFieldName.split('X').first}\${${fieldName}FhirType.capitalize()}', $fieldName,);
         ''');
       } else {
-        // Handle polymorphic types
         buffer.writeln('''
-        if ($fieldName != null) {
-          final fhirType = $fieldName!.fhirType;
-          addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName,);
-        }
-      ''');
+          if ($fieldName != null) {
+            final fhirType = $fieldName!.fhirType;
+            addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName,);
+          }
+        ''');
       }
     } else {
-      // Use the helper function to add fields
       buffer.writeln("addField('$jsonFieldName', $fieldName,);");
     }
   }
@@ -929,6 +953,7 @@ void _writeSetChildByName(StringBuffer buffer, WritableClass writableClass) {
 
       // Handle the "umbrella" case
       buffer
+        ..writeln("      case '$baseName':")
         ..writeln("      case '${baseName}X': {")
         ..writeln('        if (child is $innerType) {')
         ..writeln('          return copyWith($fieldName: child);')

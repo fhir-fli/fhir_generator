@@ -232,7 +232,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  /// Factory constructor to create [$builderEnumName]')
     ..writeln('/// from JSON.')
     ..writeln(
-        '  factory $builderEnumName.fromJson(Map<String, dynamic> json) {')
+        '  factory $builderEnumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
     ..writeln(
       "    final elementJson = json['_value'] as Map<String, dynamic>?;",
@@ -315,9 +315,9 @@ String _buildBuilderEnumStringWithComments(
       '    $builderEnumName._(valueString: valueString, element: element?.clone() as ElementBuilder?,);\n',
     )
     ..writeln('  /// Returns the enum value with an element attached')
-    ..writeln('  $builderEnumName withElement(ElementBuilder? newElement) {')
+    ..writeln('  $builderEnumName withElement(ElementBuilder? newElement,) {')
     ..writeln(
-      '    return $builderEnumName._(valueString: valueString, element: newElement);',
+      '    return $builderEnumName._(valueString: valueString, element: newElement,);',
     )
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
@@ -346,7 +346,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  }) {')
     ..writeln('    if (newValue is! String?) {')
     ..writeln(
-      "      throw ArgumentError('Invalid input for $enumName: \$newValue');",
+      "      throw ArgumentError('Invalid input for $enumName: \$newValue',);",
     )
     ..writeln('    }')
     ..writeln('    return $builderEnumName._(')
