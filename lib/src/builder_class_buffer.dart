@@ -154,12 +154,74 @@ void _writeBuilderEmptyConstructor(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {
-  final builderName = '${writableClass.dartName}Builder';
+  final className = '${writableClass.dartName}Builder';
 
   buffer
     ..writeln('/// An empty constructor for partial usage.')
-    ..writeln('/// For Builder classes, no fields are required')
-    ..writeln('factory $builderName.empty() => $builderName();\n');
+    ..writeln('/// For Builder classes, no fields are required');
+  final requiredBuffer = StringBuffer();
+  // For each field, if it's required, assign some placeholder value
+  for (final field in writableClass.fields) {
+    if (field.isRequired) {
+      // Figure out an appropriate placeholder
+      final placeholderValue = _placeholderForField(field, writableClass);
+      final paramName = field.isPolymorphic
+          ? '${field.dartName.split('X').first}X'
+          : field.dartName;
+
+      requiredBuffer.writeln('  $paramName: $placeholderValue,');
+    }
+  }
+
+  if (requiredBuffer.isEmpty) {
+    buffer.writeln('factory $className.empty() => $className();\n');
+  } else {
+    buffer..writeln('factory $className.empty() => $className(');
+    buffer.write(requiredBuffer.toString());
+    buffer.writeln(');\n');
+  }
+}
+
+String _placeholderForField(Field field, WritableClass writableClass) {
+  // 1) If it's a list, return an empty list
+  if (field.isList) {
+    // e.g. List<SomeType>.
+    // We'll remove any '?' from the type in case generator uses "SomeType?"
+    final rawType = field.dartType.replaceAll('?', '');
+    if (writableClass.dartName == 'ImplementationGuideManifest' &&
+        rawType == 'ImplementationGuideResource') {
+      return '<ImplementationGuideResource1Builder>[]';
+    }
+    return '<${rawType}Builder>[]';
+  }
+
+  // 2) If it's an enum, pick the first enumerated value
+  if (field.isEnum) {
+    // e.g. MyEnum.values.first
+    return '${field.dartType}Builder.values.first';
+  }
+
+  // 3) If it's a known FHIR primitive like `FhirString` or `FhirUri`:
+  //    provide some minimal initializer, e.g. FhirString(''), FhirUri(''), etc.
+  //    If it's just `String`, you might do "''".
+  if (field.isPrimitiveType) {
+    // If it's `String`, just return "''"
+    if (field.dartType == 'String') {
+      return "''";
+    }
+    // For other FHIR primitives like FhirDateTime, FhirUri, Code, etc.
+    // pick a minimal default
+    return '${field.dartType}Builder.empty()';
+  }
+
+  // 4) If it’s a complex type (e.g. CodeableConcept, Patient, Period, etc.)
+  //    you might call that type’s `.empty()` constructor *if it exists*
+  //    or just instantiate it with minimal constructor.
+  //    But you only can do this if you also generate `.empty()` for *every* class.
+  //    Otherwise, provide something minimal.
+  //
+  //    For instance:
+  return '${field.dartType}Builder.empty()';
 }
 
 void _writeBuilderFromJson(StringBuffer buffer, WritableClass writableClass) {
@@ -472,64 +534,36 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};')
 
-    // Add a small helper to check if a map/list is non-empty
-    ..writeln('  bool isNonEmpty(dynamic val) {')
-    ..writeln('    if (val == null) return false;')
-    ..writeln('    if (val is List && val.isEmpty) return false;')
-    ..writeln('    if (val is Map && val.isEmpty) return false;')
-    ..writeln('    return true;')
-    ..writeln('  }')
+    // Add a reusable helper function for field addition
     ..writeln('  void addField(String key, dynamic field) {')
-    ..writeln("    if (field == null) return;")
     ..writeln(
-        "    if (!(field is FhirBaseBuilder? || field is List<FhirBaseBuilder>?)) {")
+        '    if (!(field is FhirBaseBuilder? || field is List<FhirBaseBuilder>?)) {')
     ..writeln(
         "      throw ArgumentError('\"field\" must be a FhirBaseBuilder type');")
     ..writeln('    }')
+    ..writeln('    if (field == null) return;')
     ..writeln('    if (field is PrimitiveTypeBuilder) {')
-    ..writeln('      final fieldMap = field.toJson();')
-    ..writeln("      final val = fieldMap['value'];")
-    ..writeln("      final ext = fieldMap['_value'];")
-    ..writeln('      // Skip if it has no actual value and no extension')
-    ..writeln('      final hasVal = isNonEmpty(val);')
-    ..writeln('      final hasExt = isNonEmpty(ext);')
-    ..writeln('      if (hasVal) json[key] = val;')
-    ..writeln("      if (hasExt) json['_\$key'] = ext;")
+    ..writeln("      json[key] = field.toJson()['value'];")
+    ..writeln("      if (field.toJson()['_value'] != null) {")
+    ..writeln(r"        json['_$key'] = field.toJson()['_value'];")
+    ..writeln('      }')
     ..writeln('    } else if (field is List<FhirBaseBuilder>) {')
     ..writeln('      if (field.isEmpty) return;')
-    ..writeln("      // We'll collect non-empty child items in a temp list")
-    ..writeln('      final tempList = <dynamic>[];')
-    ..writeln('      final tempExtensions = <dynamic>[];')
-    ..writeln('      final isPrimitive = field.first is PrimitiveTypeBuilder;')
-    ..writeln('      for (final e in field) {')
-    ..writeln('        final itemMap = e.toJson();')
-    ..writeln('        if (!isNonEmpty(itemMap)) {')
-    ..writeln('          continue; // skip empty child')
-    ..writeln('        }')
-    ..writeln('        if (isPrimitive) {')
-    ..writeln("          final v = itemMap['value'];")
-    ..writeln("          final x = itemMap['_value'];")
-    ..writeln('          tempList.add(v);')
-    ..writeln('          tempExtensions.add(x);')
-    ..writeln('        } else {')
-    ..writeln('          tempList.add(itemMap);')
-    ..writeln('        }')
-    ..writeln('      }')
-    ..writeln('      if (tempList.isEmpty) return; // no non-empty items')
-    ..writeln('      if (isPrimitive) {')
-    ..writeln('        json[key] = tempList;')
-    ..writeln("        final anyExt = tempExtensions.any(isNonEmpty);")
-    ..writeln('        if (anyExt) {')
-    ..writeln("          json['_\$key'] = tempExtensions;")
+    ..writeln('      if (field.first is PrimitiveTypeBuilder) {')
+    ..writeln(
+      '        final fieldJson = field.map((e) => e.toJson()).toList();',
+    )
+    ..writeln("        json[key] = fieldJson.map((e) => e['value']).toList();")
+    ..writeln("        if (fieldJson.any((e) => e['_value'] != null)) {")
+    ..writeln(
+      r"          json['_$key'] = fieldJson.map((e) => e['_value']).toList();",
+    )
     ..writeln('        }')
     ..writeln('      } else {')
-    ..writeln('        json[key] = tempList;')
+    ..writeln('        json[key] = field.map((e) => e.toJson()).toList();')
     ..writeln('      }')
     ..writeln('    } else if (field is FhirBaseBuilder) {')
-    ..writeln('      final subMap = field.toJson();')
-    ..writeln('      if (isNonEmpty(subMap)) {')
-    ..writeln('        json[key] = subMap;')
-    ..writeln('      }')
+    ..writeln('      json[key] = field.toJson();')
     ..writeln('    }')
     ..writeln('  }');
 
@@ -552,11 +586,12 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
       buffer.writeln('''
         if ($fieldName != null) {
           final fhirType = $fieldName!.fhirType;
-          addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName,);
+          addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName);
         }
       ''');
     } else {
-      buffer.writeln("addField('$jsonFieldName', $fieldName,);");
+      // Use the helper function to add fields
+      buffer.writeln("addField('$jsonFieldName', $fieldName);");
     }
   }
 
