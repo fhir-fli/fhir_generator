@@ -575,6 +575,33 @@ extension FhirGenerate on String {
     return camelCaseString.toString();
   }
 
+  String get snakeCaseToCamelCase {
+    final parts = split('_');
+    if (parts.isEmpty) {
+      return '';
+    }
+    if (parts.length == 1) {
+      if (parts.first.isNotEmpty) {
+        if (parts.first.length == 1) {
+          return parts.first.toLowerCase();
+        } else {
+          return parts.first[0].toLowerCase() + parts.first.substring(1);
+        }
+      }
+      return parts.first;
+    }
+    final camelCaseString = StringBuffer(parts.first.toLowerCase());
+    for (var i = 1; i < parts.length; i++) {
+      final part = parts[i];
+      if (part.isEmpty) {
+        continue;
+      }
+      camelCaseString
+          .write(part[0].toUpperCase() + part.substring(1).toLowerCase());
+    }
+    return camelCaseString.toString();
+  }
+
   // Convert a string to snake_case
   String get snakeCase {
     return replaceAllMapped(

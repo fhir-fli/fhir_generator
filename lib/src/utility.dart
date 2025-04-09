@@ -57,8 +57,9 @@ void writeToFile(
   StringBuffer buffer,
   String className,
   Generator generator,
-  String fhirDirectory,
-) {
+  String fhirDirectory, [
+  bool generated = false,
+]) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
   // Early exit if no valid file name is found
@@ -73,8 +74,18 @@ void writeToFile(
   // Prepare the file path based on the class type (resource or data type)
   final fileTypeDirectory =
       className.isResource ? 'resource_types' : 'data_types';
-  final filePath =
-      '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
+  String filePath;
+  if (generated) {
+    filePath =
+        '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.g.dart';
+  } else {
+    filePath =
+        '$fhirDirectory/$fileTypeDirectory/${writeFileName.properFileName}.dart';
+  }
+
+  if (filePath.contains('builders') && filePath.contains('.g.dart')) {
+    return;
+  }
 
   try {
     final fileString = buffer.toString();

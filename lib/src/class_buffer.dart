@@ -4,6 +4,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 
 (StringBuffer, List<Field>) generateClassBuffer(
   Map<String, WritableClass> classes,
+  String fileName,
   StringBuffer fhirFieldMapBuffer,
   FhirVersionConfig config,
 ) {
@@ -11,13 +12,15 @@ import 'package:fhir_generator/fhir_generator.dart';
   final buffer = StringBuffer()
     ..writeln("import 'dart:convert';")
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    ..writeln("import 'package:yaml/yaml.dart';");
+    ..writeln("import 'package:yaml/yaml.dart';\n");
+
+    buffer.writeln("part '$fileName.g.dart';");
 
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer);
     polymorphicFields.addAll(_writeConstructor(buffer, writableClass));
-    _writeEmptyConstructor(buffer, writableClass);
+    // _writeEmptyConstructor(buffer, writableClass);
     _writeFromJson(buffer, writableClass);
     _writeFromYamlFactory(buffer, writableClass);
     _writeFromJsonStringFactory(buffer, writableClass);
@@ -78,21 +81,12 @@ List<Field> _writeConstructor(
           !writableClass.isCanonicalResource &&
           !writableClass.isResource,
       content: '    super.disallowExtensions,',
-    )
-    ..writelnIf(
-      condition: !writableClass.isResource && !writableClass.isBackboneElement,
-      content: 'super.objectPath = ',
-    )
-    ..writelnIf(
-      condition: !writableClass.isResource && !writableClass.isBackboneElement,
-      content: "'$writableName',",
     );
 
   // Close constructor
   if (writableClass.isResource) {
     buffer
       ..writeln('  }) : super(')
-      ..writeln("        objectPath: '${writableClass.classPath}',")
       ..writeln(
         '        resourceType: R4ResourceType.$writableName,',
       )
@@ -100,7 +94,6 @@ List<Field> _writeConstructor(
   } else if (writableClass.isBackboneElement) {
     buffer
       ..writeln('  }) : super(')
-      ..writeln("        objectPath: '${writableClass.classPath}',")
       ..writeln('      );\n');
   } else {
     buffer.writeln('  });\n');
@@ -137,7 +130,7 @@ void _writeEmptyConstructor(
   if (requiredBuffer.isEmpty) {
     buffer.writeln('factory $className.empty() => const $className();\n');
   } else {
-    buffer..writeln('factory $className.empty() => $className(');
+    buffer..writeln('factory $className.empty() => const $className(');
     buffer.write(requiredBuffer.toString());
     buffer.writeln(');\n');
   }
@@ -194,16 +187,6 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     )
     ..writeln('factory $writableName.fromJson(')
     ..writeln('    Map<String, dynamic> json,) {')
-    ..writeln(
-      writableClass.isResource || writableClass.isBackboneElement
-          ? '  const objectPath = '
-          : '  final objectPath = ',
-    )
-    ..writeln(
-      writableClass.isResource || writableClass.isBackboneElement
-          ? "'${writableClass.classPath}';"
-          : "    json['resourceType'] as String? ?? '$writableName';",
-    )
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
@@ -266,14 +249,14 @@ void _writePrimitiveField(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      "'\$objectPath.$jsonFieldName',)$required,",
+      ")$required,",
     );
   } else {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitive<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      "'\$objectPath.$jsonFieldName',)$required,",
+      ")$required,",
     );
   }
 }
@@ -288,8 +271,7 @@ void _writeListField(
   buffer.writeln("$fieldName: (json['$jsonFieldName'] as List<dynamic>"
       "${!field.isRequired ? '?)?' : ')'}"
       '.map<$fieldType>((v) => $fieldType.fromJson('
-      '{...v as Map<String, dynamic>,'
-      "'objectPath': '\$objectPath.$jsonFieldName',},),"
+      '{...v as Map<String, dynamic>},),'
       ').toList(),');
 }
 
@@ -312,7 +294,7 @@ void _writePolymorphicField(
     );
   }
 
-  buffer.writeln('      },objectPath,)${field.isRequired ? "!" : ""},');
+  buffer.writeln('      },)${field.isRequired ? "!" : ""},');
 }
 
 void _writeComplexField(
@@ -326,7 +308,6 @@ void _writeComplexField(
     '    $fieldName: JsonParser.parseObject<$fieldType>('
     "json, '$jsonFieldName', "
     '$fieldType.fromJson,'
-    "'\$objectPath.$jsonFieldName',"
     ")${field.isRequired ? '!' : ''},",
   );
 }
@@ -574,17 +555,17 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
 void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
-  _writeChildren(buffer, writableClass);
-  _writegetChildrenByName(buffer, writableClass);
-  _writeGetChildByName(buffer, writableClass);
-  _writeSetChildByName(buffer, writableClass);
-  _writeTypeByElement(buffer, writableClass);
-  _writeCreateProperty(buffer, writableClass);
-  _writeClearFunction(buffer, writableClass);
+  // _writeChildren(buffer, writableClass);
+  // _writegetChildrenByName(buffer, writableClass);
+  // _writeGetChildByName(buffer, writableClass);
+  // _writeSetChildByName(buffer, writableClass);
+  // _writeTypeByElement(buffer, writableClass);
+  // _writeCreateProperty(buffer, writableClass);
+  // _writeClearFunction(buffer, writableClass);
 
   buffer
     ..writeln('@override')
-    ..writeln('$writableName clone() => throw UnimplementedError();');
+    ..writeln('$writableName clone() => copyWith();');
 
   _writeCopyFunction(buffer, writableClass);
   _writeEqualsDeep(buffer, writableClass);
@@ -592,110 +573,176 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   buffer.writeln('}\n');
 }
 
-void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
+void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass){
   final writableName = writableClass.dartName;
-
-  buffer
+  buffer..writeln('/// Copy function for [$writableName]')
+    ..writeln('/// Returns a copy of the current instance with the provided fields modified.')
+    ..writeln('/// If a field is not provided, it will retain its original value.')
+    ..writeln('/// If a null is provided, this will clearn the field, unless the ')
+    ..writeln('/// field is required, in which case it will keep its current value.')
     ..writeln('@override')
-    ..writeln('$writableName copyWith({');
-
-  // Add each field as an optional parameter
-  for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    var fieldType =
-        field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-
-    if (fieldType == 'ImplementationGuideResource' &&
-        writableClass.dartName == 'ImplementationGuideManifest') {
-      fieldType = 'ImplementationGuideResource1';
-    }
-    if (fieldType == 'ImplementationGuidePage' &&
-        writableClass.dartName == 'ImplementationGuideManifest') {
-      fieldType = 'ImplementationGuidePage1';
-    }
-
-    final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
-
-    buffer.writeln('    $fieldDeclaration $fieldName,');
-  }
-
-  // Add FhirBase-specific fields
-  buffer
-    ..writeln('    Map<String, dynamic>? userData,')
-    ..writeln('    List<String>? formatCommentsPre,')
-    ..writeln('    List<String>? formatCommentsPost,')
-    ..writeln('    List<dynamic>? annotations,')
-    ..writelnIf(
-      condition: !writableClass.isResource,
-      content: '    String? objectPath,',
-    )
-    ..writeln('  }) {')
-    ..writelnIf(
-      condition: !writableClass.isResource && !writableClass.isBackboneElement,
-      content: 'final newObjectPath = objectPath ?? this.objectPath;',
-    )
-    ..writelnIf(
-      condition: writableClass.isBackboneElement,
-      content: 'final newObjectPath = this.objectPath;',
-    )
-    ..writelnIf(
-      condition: writableClass.isResource,
-      content: 'final newObjectPath = objectPath;',
-    )
-    ..writeln('    return $writableName(');
-
-  // Assign each field in the constructor
-  for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    if (!writableClass.isResource &&
-        !writableClass.isBackboneElement &&
-        field.dartName == 'element') {
-      buffer
-        ..writeln('element: (element ?? this.element)?.copyWith(')
-        ..writeln('userData: userData ?? this.element?.userData,')
-        ..writeln(
-          'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
-        )
-        ..writeln(
-          'formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
-        )
-        ..writeln('annotations: annotations ?? this.element?.annotations,')
-        ..writeln('),');
-    } else {
-      final jsonFieldName = fieldName.endsWith('_')
-          ? fieldName.substring(0, fieldName.length - 1)
-          : fieldName;
-      if (field.isList) {
-        if (field.dartType == 'Resource') {
-          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
-        } else {
-          buffer.writeln('$fieldName:'
-              " $fieldName?.map((e) => e.copyWith(objectPath: '\$newObjectPath.$jsonFieldName',),).toList()"
-              '${field.isPolymorphic ? "as List<${field.dartName.capitalize}>? " : ''}'
-              '?? this.$fieldName,');
-        }
-      } else {
-        if (field.dartType == 'Resource') {
-          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
-        } else {
-          buffer.writeln('$fieldName:'
-              " $fieldName?.copyWith(objectPath: '\$newObjectPath.$jsonFieldName',)"
-              '${field.isPolymorphic ? "as ${field.dartName.capitalize}? " : ''}'
-              '?? this.$fieldName,');
-        }
-      }
-    }
-  }
-
-  // Assign FhirBase fields
-  buffer
-    ..writeln('    );')
-    ..writeln('  }');
+    ..writeln(' \$${writableName}CopyWith<$writableName> get copyWith =>')
+    ..writeln('     _\$${writableName}CopyWithImpl<$writableName>(this, (value) => value,);');
 }
+// void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
+//   final writableName = writableClass.dartName;
+
+//   // First, write the private _copyWith method with sentinel values
+//   buffer
+//     ..writeln('  $writableName _copyWith<T>({')
+//     ..writeln('    required T Function(T) then,');
+
+//   // Add each field as an optional parameter with sentinel, but only for non-required fields
+//   for (final field in writableClass.fields) {
+//     final fieldName = field.isPolymorphic
+//         ? '${field.dartName.split('X').first}X'
+//         : field.dartName;
+
+//     buffer.writeln('    Object? $fieldName = fhirSentinel,');
+//   }
+
+//   buffer.writeln('    Object? disallowExtensions = fhirSentinel,');
+
+//   // Add FhirBase-specific fields with sentinel
+//   buffer.writeln('  }) {');
+
+//   // Return with the then function
+//   buffer
+//     ..writeln('    return then(')
+//     ..writeln('      $writableName(');
+
+//   // Assign each field in the constructor, respecting sentinel for optional fields
+//   for (final field in writableClass.fields) {
+//     final fieldName = field.isPolymorphic
+//         ? '${field.dartName.split('X').first}X'
+//         : field.dartName;
+//     var fieldType =
+//         field.isPolymorphic ? field.dartName.capitalize : field.dartType;
+
+//     if (fieldType == 'ImplementationGuideResource' &&
+//         writableClass.dartName == 'ImplementationGuideManifest') {
+//       fieldType = 'ImplementationGuideResource1';
+//     }
+//     if (fieldType == 'ImplementationGuidePage' &&
+//         writableClass.dartName == 'ImplementationGuideManifest') {
+//       fieldType = 'ImplementationGuidePage1';
+//     }
+
+//     if (!writableClass.isResource &&
+//         !writableClass.isBackboneElement &&
+//         field.dartName == 'element') {
+//       // Special handling for element field
+//       buffer
+//         ..writeln('        element: identical($fieldName, fhirSentinel)')
+//         ..writeln('            ? this.element?.copyWith(');
+//     } else {
+//       if (field.isRequired) {
+//         final immediateType =
+//             field.isList ? 'List<$fieldType>' : '$fieldType';
+//         // Required fields - just pass through directly
+//         if (field.isList) {
+//           buffer.writeln(
+//               '        $fieldName: $fieldName as $immediateType? ?? this.$fieldName,');
+//         } else {
+//           buffer.writeln(
+//               '        $fieldName: $fieldName as $immediateType? ?? this.$fieldName,');
+//         }
+//       } else {
+//         // Optional fields - use sentinel pattern
+//         if (field.isList) {
+//           if (field.dartType == 'Resource') {
+//             buffer.writeln(
+//                 '        $fieldName: identical($fieldName, fhirSentinel) ? this.$fieldName : $fieldName as List<$fieldType>?,');
+//           } else {
+//             buffer
+//               ..writeln(
+//                   '        $fieldName: identical($fieldName, fhirSentinel)')
+//               ..writeln('            ? this.$fieldName')
+//               ..writeln(
+//                   '            : ($fieldName as List<$fieldType>?)?.map((e) => e,).toList()')
+//               ..writeln(
+//                   '              ${field.isPolymorphic ? "as List<${field.dartName.capitalize}>?" : ""},');
+//           }
+//         } else {
+//           if (field.dartType == 'Resource') {
+//             buffer.writeln(
+//                 '        $fieldName: identical($fieldName, fhirSentinel) ? this.$fieldName : $fieldName as $fieldType?,');
+//           } else {
+//             buffer
+//               ..writeln(
+//                   '        $fieldName: identical($fieldName, fhirSentinel)')
+//               ..writeln('            ? this.$fieldName')
+//               ..writeln('            : $fieldName as $fieldType?,');
+//           }
+//         }
+//       }
+//     }
+//   }
+
+//   if (!writableClass.isResource) {
+//     buffer.writeln(
+//         '        disallowExtensions: identical(disallowExtensions, fhirSentinel) ? this.disallowExtensions : disallowExtensions as bool?,');
+//   }
+
+//   // Close private method
+//   buffer
+//     ..writeln('      ) as T,')
+//     ..writeln('    ) as $writableName;')
+//     ..writeln('  }');
+
+//   // Now write the public copyWith method that calls the private one
+//   buffer
+//     ..writeln('@override')
+//     ..writeln('$writableName copyWith({');
+
+//   // Add each field as an optional parameter
+//   for (final field in writableClass.fields) {
+//     final fieldName = field.isPolymorphic
+//         ? '${field.dartName.split('X').first}X'
+//         : field.dartName;
+//     var fieldType =
+//         field.isPolymorphic ? field.dartName.capitalize : field.dartType;
+
+//     if (fieldType == 'ImplementationGuideResource' &&
+//         writableClass.dartName == 'ImplementationGuideManifest') {
+//       fieldType = 'ImplementationGuideResource1';
+//     }
+//     if (fieldType == 'ImplementationGuidePage' &&
+//         writableClass.dartName == 'ImplementationGuideManifest') {
+//       fieldType = 'ImplementationGuidePage1';
+//     }
+
+//     // Skip required fields in the public interface if they can't be null
+//     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
+//     buffer.writeln('    $fieldDeclaration $fieldName,');
+//   }
+
+//   buffer.writeln('   bool? disallowExtensions,');
+
+//   // Add FhirBase-specific fields
+//   buffer..writeln('  }) {');
+
+//   // Call the private method with the parameters
+//   buffer
+//     ..writeln('    return _copyWith<$writableName>(')
+//     ..writeln('      then: (value) => value,');
+
+//   // Pass each non-required field to the private method
+//   for (final field in writableClass.fields) {
+//     final fieldName = field.isPolymorphic
+//         ? '${field.dartName.split('X').first}X'
+//         : field.dartName;
+
+//     buffer.writeln('      $fieldName: $fieldName,');
+//   }
+
+//   buffer.writeln('      disallowExtensions: disallowExtensions,');
+
+//   // Pass the remaining parameters
+//   buffer
+//     ..writeln('    );')
+//     ..writeln('  }');
+// }
 
 void _writeEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;

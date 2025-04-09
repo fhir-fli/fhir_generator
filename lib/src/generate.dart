@@ -203,10 +203,24 @@ Map<String, WritableClass> _generateFromSd(
 
   final classes = _buildWritableClasses(sd, sd['name'] as String, generator);
 
+  final classFileName = (sd['name'] as String);
+
+  final writeFileName =
+      (sd['name'] as String).fileNameFromClassName(generator.nameMap)?.properFileName;
+  if (writeFileName == null) {
+    throw Exception(
+        'Unable to generate file name from class name $classFileName.');
+  }
+
   final (buffer, polymorphicFields) =
-      generateClassBuffer(classes, fhirFieldMapBuffer, config);
+      generateClassBuffer(classes, writeFileName, fhirFieldMapBuffer, config);
 
   writeToFile(buffer, sd['name'] as String, generator, config.fhirDirectory);
+
+  final copyWith = generateCopyWithFile(classes, writeFileName);
+
+  writeToFile(
+      copyWith, sd['name'] as String, generator, config.fhirDirectory, true);
 
   final (builderBuffer, builderPolymorphicFields) =
       generateBuilderClassBuffer(classes, fhirFieldMapBuffer, config);

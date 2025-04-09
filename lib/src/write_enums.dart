@@ -151,7 +151,9 @@ String _fixValueDotValue(String value) =>
         ? '${value}_'
         : value == 'extension_'
             ? 'extensionValue'
-            : value;
+            : value.endsWith('_')
+                ? '${value.substring(0, value.length - 1).snakeCaseToCamelCase}_'
+                : value.snakeCaseToCamelCase;
 
 String _buildEnumStringWithComments(
   String enumName,
@@ -159,96 +161,6 @@ String _buildEnumStringWithComments(
   Map<String, dynamic> valueSet,
   bool needsElementOnly,
 ) {
-  final buffer = StringBuffer()
-    // Linter ignores & library part
-    ..writeln(
-      '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
-    )
-    ..writeln("part of '../primitive_types.dart';\n");
-
-  // If the ValueSet has a 'description', we add it as a doc comment
-  if (valueSet.containsKey('description')) {
-    final description = _sanitizeComment(valueSet['description'].toString());
-    buffer.writeln('/// $description');
-  }
-
-  // Class header: define the class that extends FhirCodeEnum
-  buffer
-    ..writeln('class $enumName extends FhirCodeEnum {')
-    ..writeln('  // Private underscore constructor for internal use.')
-    ..writeln('  $enumName._({')
-    ..writeln('    required super.valueString,')
-    ..writeln('    super.system,')
-    ..writeln('    super.version,')
-    ..writeln('    super.display,')
-    ..writeln('    super.element,')
-    ..writeln('    super.id,')
-    ..writeln('    super.extension_,')
-    ..writeln('    super.disallowExtensions,')
-    ..writeln("    super.objectPath = 'Code',")
-    ..writeln('  }) : super._();\n')
-
-    // Optional “public fallback factory” (if you want dynamic creation)
-    ..writeln(
-      '  /// Public factory if you want a fallback approach or custom creation.',
-    )
-    ..writeln(' // ignore: sort_unnamed_constructors_first')
-    ..writeln('  factory $enumName(')
-    ..writeln('    String? rawValue, {')
-    ..writeln('      FhirUri? system,')
-    ..writeln('      FhirString? version,')
-    ..writeln('      FhirString? display,')
-    ..writeln('      Element? element,')
-    ..writeln('      FhirString? id,')
-    ..writeln('      List<FhirExtension>? extension_,')
-    ..writeln('      bool? disallowExtensions,')
-    ..writeln("      String objectPath = 'Code',")
-    ..writeln('    }) {')
-    ..writeln(
-      '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
-    )
-    ..writeln('    return $enumName._(')
-    ..writeln('      valueString: valueString,')
-    ..writeln('      system: system,')
-    ..writeln('      version: version,')
-    ..writeln('      display: display,')
-    ..writeln('      element: element,')
-    ..writeln('      id: id,')
-    ..writeln('      extension_: extension_,')
-    ..writeln('      disallowExtensions: disallowExtensions,')
-    ..writeln('      objectPath: objectPath,')
-    ..writeln('    );')
-    ..writeln('  }\n')
-
-    // empty() constructor if needed
-    ..writeln('  /// Create empty [$enumName] with element only')
-    ..writeln(
-      "  factory $enumName.empty() => $enumName._(valueString: '');\n",
-    )
-
-    // fromJson constructor
-    ..writeln('  /// Factory constructor to create [$enumName]')
-    ..writeln('  /// from JSON.')
-    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
-    ..writeln("    final value = json['value'] as String?;")
-    ..writeln(
-      "    final elementJson = json['_value'] as Map<String, dynamic>?;",
-    )
-    ..writeln(
-      '    final element = elementJson != null ? Element.fromJson(elementJson) : null;',
-    )
-    ..writeln('    if (value == null && element != null) {')
-    ..writeln('      return $enumName.elementOnly.withElement(element);')
-    ..writeln('    } else if (value == null && element == null) {')
-    ..writeln(
-      "      throw ArgumentError('$enumName cannot be constructed from JSON.',);",
-    )
-    ..writeln('    }')
-    ..writeln(
-      '    return $enumName._(valueString: value, element: element,);',
-    )
-    ..writeln('  }\n');
-
   // Gather unique codes from enumValuesWithComments
   final addedEnumValues = <EnumValue>[];
   for (final value in enumValuesWithComments) {
@@ -269,32 +181,133 @@ String _buildEnumStringWithComments(
     }
   }
 
+  final buffer = StringBuffer()
+    // Linter ignores & library part
+    ..writeln(
+      '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
+    )
+    ..writeln("part of '../primitive_types.dart';\n");
+
+  final enumString = _writeRealEnum(enumName, addedEnumValues);
+  buffer.writeln(enumString);
+
+  // If the ValueSet has a 'description', we add it as a doc comment
+  if (valueSet.containsKey('description')) {
+    final description = _sanitizeComment(valueSet['description'].toString());
+    buffer.writeln('/// $description');
+  }
+
+  // Class header: define the class that extends FhirCodeEnum
+  buffer
+    ..writeln('class $enumName extends FhirCodeEnum {')
+    ..writeln('  // Private underscore constructor for internal use.')
+    ..writeln('  const $enumName._({')
+    ..writeln('    required super.valueString,')
+    ..writeln('    this.valueEnum,')
+    ..writeln('    super.system,')
+    ..writeln('    super.version,')
+    ..writeln('    super.display,')
+    ..writeln('    super.element,')
+    ..writeln('    super.id,')
+    ..writeln('    super.extension_,')
+    ..writeln('    super.disallowExtensions,')
+    ..writeln('  }) : super._();\n')
+
+    // Optional “public fallback factory” (if you want dynamic creation)
+    ..writeln(
+      '  /// Public factory if you want a fallback approach or custom creation.',
+    )
+    ..writeln(' // ignore: sort_unnamed_constructors_first')
+    ..writeln('  factory $enumName(')
+    ..writeln('    String? rawValue, {')
+    ..writeln('      FhirUri? system,')
+    ..writeln('      FhirString? version,')
+    ..writeln('      FhirString? display,')
+    ..writeln('      Element? element,')
+    ..writeln('      FhirString? id,')
+    ..writeln('      List<FhirExtension>? extension_,')
+    ..writeln('      bool? disallowExtensions,')
+    ..writeln('    }) {')
+    ..writeln(
+      '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
+    )
+    ..writeln('    final valueEnum = ${enumName}Enum.fromString(valueString);')
+    ..writeln('    return $enumName._(')
+    ..writeln('      valueString: valueString,')
+    ..writeln('      valueEnum: valueEnum,')
+    ..writeln('      system: system,')
+    ..writeln('      version: version,')
+    ..writeln('      display: display,')
+    ..writeln('      element: element,')
+    ..writeln('      id: id,')
+    ..writeln('      extension_: extension_,')
+    ..writeln('      disallowExtensions: disallowExtensions,')
+    ..writeln('    );')
+    ..writeln('  }\n')
+
+    // empty() constructor if needed
+    // ..writeln('  /// Create empty [$enumName] with element only')
+    // ..writeln(
+    //   "  factory $enumName.empty() => const $enumName._(valueString: '');\n",
+    // )
+
+    // fromJson constructor
+    ..writeln('  /// Factory constructor to create [$enumName]')
+    ..writeln('  /// from JSON.')
+    ..writeln('  factory $enumName.fromJson(Map<String, dynamic> json,) {')
+    ..writeln("    final value = json['value'] as String?;")
+    ..writeln('    final valueEnum = ${enumName}Enum.fromString(value);')
+    ..writeln(
+      "    final elementJson = json['_value'] as Map<String, dynamic>?;",
+    )
+    ..writeln(
+      '    final element = elementJson != null ? Element.fromJson(elementJson) : null;',
+    )
+    ..writeln('    if (value == null && element != null) {')
+    ..writeln('      return $enumName._(valueString: null, element: element);')
+    ..writeln('    } else if (value == null && element == null) {')
+    ..writeln(
+      "      throw ArgumentError('$enumName cannot be constructed from JSON.',);",
+    )
+    ..writeln('    }')
+    ..writeln(
+      '    return $enumName._(valueString: value, valueEnum: valueEnum, element: element,);',
+    )
+    ..writeln('  }\n')
+    ..writeln('  /// An actual enum that can be used for $enumName')
+    ..writeln(' final ${enumName}Enum? valueEnum;');
+
   // Output static final references for known codes
   for (final value in addedEnumValues) {
     buffer
       ..writeln('  /// ${value.value}')
       ..writeln(
-        '  static final $enumName ${_fixValueDotValue(value.value)} = $enumName._(',
+        '  static const $enumName ${_fixValueDotValue(value.value)} = $enumName._(',
       )
-      ..writeln("    valueString: '${value.code}',");
+      ..writeln("    valueString: '${value.code}',")
+      ..writeln(
+          "    valueEnum: ${enumName}Enum.${_fixValueDotValue(value.value)},");
     // If there's a known system from valueSet, version, etc.:
     if (valueSet['url'] != null) {
-      buffer.writeln("    system: '${valueSet['url']}'.toFhirUri,");
+      buffer.writeln(
+          "    system: FhirUri._(valueString: '${valueSet['url']}',),");
     }
     if (valueSet['version'] != null) {
-      buffer.writeln("    version: '${valueSet['version']}'.toFhirString,");
+      buffer.writeln(
+          "    version: FhirString._(valueString:'${valueSet['version']}'),");
     }
     buffer
-      ..writeln('    display: ${_sanitizeDisplay(value.display)}.toFhirString,')
+      ..writeln(
+          '    display: FhirString._(valueString:${_sanitizeDisplay(value.display)},),')
       ..writeln('  );');
   }
 
   // If you want an elementOnly static reference:
   buffer
-    ..writeln('\n  /// For instances where an Element is present but not value')
-    ..writeln(
-      "  static final $enumName elementOnly = $enumName._(valueString: '');\n",
-    )
+    // ..writeln('\n  /// For instances where an Element is present but not value')
+    // ..writeln(
+    //     "  static final $enumName elementOnly = $enumName._(valueString: null,")
+    // ..writeln(" element: Element.empty(),);\n")
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static final List<$enumName> values = [');
 
@@ -303,12 +316,6 @@ String _buildEnumStringWithComments(
   }
   buffer
     ..writeln('  ];\n')
-    ..writeln('  /// Clones the current instance')
-    ..writeln('  @override')
-    ..writeln('  $enumName clone() =>')
-    ..writeln(
-      '    $enumName._(valueString: valueString, element: element?.clone() as Element?,);\n',
-    )
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
     ..writeln(
@@ -324,48 +331,73 @@ String _buildEnumStringWithComments(
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => valueString ?? '';\n")
-    ..writeln('  /// Creates a modified copy with updated properties.')
-    ..writeln('  @override')
-    ..writeln('  $enumName copyWith({')
-    ..writeln('    dynamic newValue,')
-    ..writeln('    Element? element,')
-    ..writeln('    FhirString? id,')
-    ..writeln('    List<FhirExtension>? extension_,')
-    ..writeln('    Map<String, dynamic>? userData,')
-    ..writeln('    List<String>? formatCommentsPre,')
-    ..writeln('    List<String>? formatCommentsPost,')
-    ..writeln('    List<dynamic>? annotations,')
-    ..writeln('    bool? disallowExtensions,')
-    ..writeln('    String? objectPath,')
-    ..writeln('  }) {')
-    ..writeln('    if (newValue is! String?) {')
-    ..writeln(
-      "      throw ArgumentError('Invalid input for $enumName: \$newValue',);",
-    )
-    ..writeln('    }')
-    ..writeln('    return $enumName._(')
-    ..writeln('      valueString: newValue ?? valueString,')
-    ..writeln('      element: (element ?? this.element)?.copyWith(')
-    ..writeln('        userData: userData ?? this.element?.userData,')
-    ..writeln(
-      '        formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
-    )
-    ..writeln(
-      '        formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
-    )
-    ..writeln('        annotations: annotations ?? this.element?.annotations,')
-    ..writeln('      ),')
-    ..writeln(
-      '      disallowExtensions: disallowExtensions ?? this.disallowExtensions,',
-    )
-    ..writeln('      objectPath: objectPath ?? this.objectPath!,')
-    ..writeln('    );')
-    ..writeln('  }')
-    ..writeln('}');
+    ..writeln("  String toString() => valueString ?? '';\n");
+
+  buffer.writeln(_copyWithFunction(enumName));
+  buffer.writeln('}\n');
+
+  buffer.writeln(copyWithClass(enumName));
 
   return buffer.toString();
 }
+
+String _copyWithFunction(String enumName) => """
+  @override
+  $enumName clone() => copyWith();
+
+  /// Creates a new instance with the specified fields replaced.
+  @override
+  ${enumName}CopyWithImpl<$enumName> get copyWith =>
+      ${enumName}CopyWithImpl<$enumName>(
+        this,
+        (v) => v as $enumName,
+      );
+  """;
+
+String copyWithClass(String enumName) => """
+
+/// The generated implementation of the copyWith helper for Element.
+/// The call method uses parameters of type Object? with a default value of
+/// [fhirSentinel] so that omitted parameters retain the sentinel value while
+/// explicit nulls do not.
+class ${enumName}CopyWithImpl<T> extends \$FhirCodeCopyWithImpl<T> {
+  /// Constructor for the copyWith implementation.
+  ${enumName}CopyWithImpl(super._value, super._then);
+
+  @override
+  T call({
+    Object? newValue = fhirSentinel,
+    Object? element = fhirSentinel,
+    Object? id = fhirSentinel,
+    Object? extension_ = fhirSentinel,
+    Object? disallowExtensions = fhirSentinel,
+  }) {
+    if (!identical(newValue, fhirSentinel) && newValue is! String?) {
+      throw ArgumentError(
+        'newValue must be a String or null, but found \${newValue.runtimeType}',
+        'newValue',
+      );
+    }
+    return _then(
+      $enumName(
+        identical(newValue, fhirSentinel)
+            ? _value.valueString
+            : newValue as String?,
+        element: identical(element, fhirSentinel)
+            ? _value.element
+            : element as Element?,
+        id: identical(id, fhirSentinel) ? _value.id : id as FhirString?,
+        extension_: identical(extension_, fhirSentinel)
+            ? _value.extension_
+            : extension_ as List<FhirExtension>?,
+        disallowExtensions: identical(disallowExtensions, fhirSentinel)
+            ? _value.disallowExtensions
+            : disallowExtensions as bool?,
+      ),
+    );
+  }
+}
+""";
 
 String _toValidEnumValue(String value) {
   // Handle specific symbols by replacing them with the corresponding
@@ -410,6 +442,7 @@ String _toValidEnumValue(String value) {
     'empty',
     'display',
     'contains',
+    'identical',
   ];
 
   // Append an underscore to avoid reserved words like `element`
@@ -423,6 +456,65 @@ String _toValidEnumValue(String value) {
   }
 
   return modifiedValue.fhirFieldToDartName;
+}
+
+String _writeRealEnum(String enumName, List<EnumValue> addedEnumValues) {
+  final buffer = StringBuffer()
+    ..writeln('/// Actual enum for $enumName')
+    ..writeln('enum ${enumName}Enum {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln('  /// ${value.code}')
+      ..writeln('  ${_fixValueDotValue(value.value)},');
+  }
+  buffer
+    ..writeln(';')
+    ..writeln('/// Converts the enum value to a string.')
+    ..writeln('String toJson() => toString();\n')
+    ..writeln('/// Returns the enum value as a string.')
+    ..writeln('@override')
+    ..writeln('String toString() {')
+    ..writeln('  switch (this) {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln('    case ${enumName}Enum.${_fixValueDotValue(value.value)}:')
+      ..writeln("      return '${value.code}';");
+  }
+  buffer
+    ..writeln('}\n}')
+    ..writeln(
+        '/// Converts a string/JSON value to the corresponding enum value.')
+    ..writeln('static ${enumName}Enum? fromJson(dynamic json) {')
+    ..writeln('  if (json == null || json is! String) {')
+    ..writeln('    return null;')
+    ..writeln('  }')
+    ..writeln(' return ${enumName}Enum.fromString(json);')
+    ..writeln('}\n');
+
+  buffer
+    ..writeln('/// Converts a string to the corresponding enum value.')
+    ..writeln('static ${enumName}Enum? fromString(String? value) {')
+    ..writeln('  if(value == null) {')
+    ..writeln('    return null;')
+    ..writeln('  }')
+    ..writeln('  switch (value) {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln(
+        "    case '${value.code}':",
+      )
+      ..writeln(
+        '      return ${enumName}Enum.${_fixValueDotValue(value.value)};',
+      );
+  }
+  buffer
+    ..writeln('  }')
+    ..writeln('  return null;')
+    ..writeln('}\n}');
+  return buffer.toString();
 }
 
 String _sanitizeComment(String comment) {
