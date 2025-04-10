@@ -122,7 +122,7 @@ StringBuffer generateCopyWithFile(
       // The assignment uses identical() with fhirSentinel to determine if the parameter was omitted.
       if (field.isRequired) {
         buffer.writeln(
-            '        $paramName: $paramName as $actualType? ?? _value.$paramName,');
+            '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : ($paramName as $actualType?) ?? _value.$paramName,');
       } else {
         buffer.writeln(
             '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : $paramName as $actualType?,');

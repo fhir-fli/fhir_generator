@@ -610,7 +610,7 @@ void _writeBuilderClassFooter(
   _writeBuilderSetChildByName(buffer, writableClass);
   _writeBuilderTypeByElement(buffer, writableClass);
   _writeBuilderCreateProperty(buffer, writableClass);
-  _writeBuilderClearFunction(buffer, writableClass);
+  // _writeBuilderClearFunction(buffer, writableClass);
 
   buffer
     ..writeln('@override')

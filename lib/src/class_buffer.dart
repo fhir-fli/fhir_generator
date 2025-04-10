@@ -555,9 +555,9 @@ void _writeToJson(StringBuffer buffer, WritableClass writableClass) {
 void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
-  // _writeChildren(buffer, writableClass);
-  // _writegetChildrenByName(buffer, writableClass);
-  // _writeGetChildByName(buffer, writableClass);
+  _writeChildren(buffer, writableClass);
+  _writegetChildrenByName(buffer, writableClass);
+  _writeGetChildByName(buffer, writableClass);
   // _writeSetChildByName(buffer, writableClass);
   // _writeTypeByElement(buffer, writableClass);
   // _writeCreateProperty(buffer, writableClass);
