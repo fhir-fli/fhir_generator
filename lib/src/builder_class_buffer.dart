@@ -16,14 +16,12 @@ import 'package:fhir_generator/fhir_generator.dart';
       'yamlMapToJson',
       'yamlToJson',
       'R4ResourceType',
-      'StringExtensionForFHIR',
       ...classes.values.map((e) => e.dartName).toList()
     ]);
   } else {
     show.addAll(<String>[
       'yamlMapToJson',
       'yamlToJson',
-      'StringExtensionForFHIR',
       ...classes.values.map((e) => e.dartName).toList()
     ]);
   }
@@ -586,7 +584,7 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
       buffer.writeln('''
         if ($fieldName != null) {
           final fhirType = $fieldName!.fhirType;
-          addField('${jsonFieldName.split('X').first}\${fhirType.capitalize()}', $fieldName);
+          addField('${jsonFieldName.split('X').first}\${fhirType.capitalizeFirstLetter()}', $fieldName);
         }
       ''');
     } else {
@@ -1298,35 +1296,4 @@ void _writeBuilderCreateProperty(
         r"      throw ArgumentError('No matching property: $propertyName');")
     ..writeln('  }')
     ..writeln('}');
-}
-
-void _writeBuilderClearFunction(
-    StringBuffer buffer, WritableClass writableClass) {
-  buffer
-    ..writeln('  /// Clears specific fields in this object')
-    ..writeln('  @override')
-    ..writeln('  void clear({');
-
-  // All fields can be cleared in builders
-  for (final field in writableClass.fields) {
-    final paramName =
-        field.isPolymorphic ? field.dartName.split('X').first : field.dartName;
-    buffer.writeln('    bool $paramName = false,');
-  }
-
-  buffer..writeln('  }) {');
-
-  // For each field, set to null if its flag is true
-  for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    final paramName =
-        field.isPolymorphic ? field.dartName.split('X').first : field.dartName;
-
-    buffer.writeln(
-        '    if ($paramName) ${field.isPolymorphic ? "" : "this."}$fieldName = null;');
-  }
-
-  buffer.writeln('  }');
 }
