@@ -151,7 +151,9 @@ String _fixValueDotValue(String value) =>
         ? '${value}_'
         : value == 'extension_'
             ? 'extensionValue'
-            : value;
+            : value.endsWith('_')
+                ? '${value.substring(0, value.length - 1).snakeCaseToCamelCase}_'
+                : value.snakeCaseToCamelCase;
 
 String _buildBuilderEnumStringWithComments(
   String enumName,
@@ -159,6 +161,26 @@ String _buildBuilderEnumStringWithComments(
   Map<String, dynamic> valueSet,
   bool needsElementOnly,
 ) {
+  // Gather unique codes from enumValuesWithComments
+  final addedEnumValues = <EnumValue>[];
+  for (final value in enumValuesWithComments) {
+    final code = value['code']!;
+    final display = value['display']!;
+    final definition = value['definition']!;
+    final validEnumValue = _toValidEnumValue(code);
+    final index = addedEnumValues.indexWhere((e) => e.value == validEnumValue);
+    if (index == -1) {
+      addedEnumValues.add(
+        EnumValue(
+          code: code,
+          display: display,
+          definition: definition,
+          value: validEnumValue,
+        ),
+      );
+    }
+  }
+
   final builderEnumName = '${enumName}Builder';
 
   final buffer = StringBuffer()
@@ -167,6 +189,9 @@ String _buildBuilderEnumStringWithComments(
       '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
     )
     ..writeln("part of '../primitive_types.dart';\n");
+
+  final enumString = _writeRealEnum(enumName, addedEnumValues);
+  buffer.writeln(enumString);
 
   // If the ValueSet has a 'description', we add it as a doc comment
   if (valueSet.containsKey('description')) {
@@ -180,6 +205,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  // Private underscore constructor for internal use.')
     ..writeln('  $builderEnumName._({')
     ..writeln('    required super.valueString,')
+    ..writeln('    this.valueEnum,')
     ..writeln('    super.system,')
     ..writeln('    super.version,')
     ..writeln('    super.display,')
@@ -209,8 +235,10 @@ String _buildBuilderEnumStringWithComments(
     ..writeln(
       '    final valueString = rawValue != null ? FhirCodeBuilder._validateCode(rawValue) : null;',
     )
+    ..writeln('    final valueEnum = ${builderEnumName}Enum.fromString(valueString,);')
     ..writeln('    return $builderEnumName._(')
     ..writeln('      valueString: valueString,')
+    ..writeln('      valueEnum: valueEnum,')
     ..writeln('      system: system,')
     ..writeln('      version: version,')
     ..writeln('      display: display,')
@@ -223,14 +251,15 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  }\n')
 
     // empty() constructor if needed
-    ..writeln('  /// Create empty [$builderEnumName] with element only')
+    ..writeln('  /// Create empty [$builderEnumName]')
+    ..writeln('  /// with element only')
     ..writeln(
-      "  factory $builderEnumName.empty() => $builderEnumName._(valueString: '');\n",
+      "  factory $builderEnumName.empty() => $builderEnumName._(valueString: null);\n",
     )
 
     // fromJson constructor
-    ..writeln('  /// Factory constructor to create [$builderEnumName]')
-    ..writeln('/// from JSON.')
+    ..writeln('  /// Factory constructor to create ')
+    ..writeln(' /// [$builderEnumName] from JSON.')
     ..writeln(
         '  factory $builderEnumName.fromJson(Map<String, dynamic> json,) {')
     ..writeln("    final value = json['value'] as String?;")
@@ -241,7 +270,8 @@ String _buildBuilderEnumStringWithComments(
       '    final element = elementJson != null ? ElementBuilder.fromJson(elementJson) : null;',
     )
     ..writeln('    if (value == null && element != null) {')
-    ..writeln('      return $builderEnumName.elementOnly.withElement(element);')
+    ..writeln(
+        '      return $builderEnumName._(valueString: null, element: element,);')
     ..writeln('    } else if (value == null && element == null) {')
     ..writeln(
       "      throw ArgumentError('$builderEnumName cannot be constructed from JSON.',);",
@@ -250,27 +280,9 @@ String _buildBuilderEnumStringWithComments(
     ..writeln(
       '    return $builderEnumName._(valueString: value, element: element,);',
     )
-    ..writeln('  }\n');
-
-  // Gather unique codes from enumValuesWithComments
-  final addedEnumValues = <EnumValue>[];
-  for (final value in enumValuesWithComments) {
-    final code = value['code']!;
-    final display = value['display']!;
-    final definition = value['definition']!;
-    final validEnumValue = _toValidEnumValue(code);
-    final index = addedEnumValues.indexWhere((e) => e.value == validEnumValue);
-    if (index == -1) {
-      addedEnumValues.add(
-        EnumValue(
-          code: code,
-          display: display,
-          definition: definition,
-          value: validEnumValue,
-        ),
-      );
-    }
-  }
+    ..writeln('  }\n')
+    ..writeln('  ///  An actual enum that can be used for $builderEnumName')
+    ..writeln(' final ${builderEnumName}Enum? valueEnum;');
 
   // Output static variables for known codes
   for (final value in addedEnumValues) {
@@ -279,18 +291,21 @@ String _buildBuilderEnumStringWithComments(
       ..writeln(
         '  static $builderEnumName ${_fixValueDotValue(value.value)} = $builderEnumName._(', // Removed 'final'
       )
-      ..writeln("    valueString: '${value.code}',");
+      ..writeln("    valueString: '${value.code}',")
+      ..writeln(
+          "  valueEnum: ${builderEnumName}Enum.${_fixValueDotValue(value.value)},");
     // If there's a known system from valueSet, version, etc.:
     if (valueSet['url'] != null) {
-      buffer.writeln("    system: '${valueSet['url']}'.toFhirUriBuilder,");
+      buffer.writeln(
+          "    system: FhirUriBuilder._(valueString: '${valueSet['url']}',),");
     }
     if (valueSet['version'] != null) {
       buffer.writeln(
-          "    version: '${valueSet['version']}'.toFhirStringBuilder,");
+          "    version: FhirStringBuilder._(valueString: '${valueSet['version']}'),");
     }
     buffer
       ..writeln(
-          '    display: ${_sanitizeDisplay(value.display)}.toFhirStringBuilder,')
+          '    display: FhirStringBuilder._(valueString: ${_sanitizeDisplay(value.display)},),')
       ..writeln('  );');
   }
 
@@ -298,7 +313,7 @@ String _buildBuilderEnumStringWithComments(
   buffer
     ..writeln('\n  /// For instances where an Element is present but not value')
     ..writeln(
-      "  static $builderEnumName elementOnly = $builderEnumName._(valueString: '');\n", // Removed 'final'
+      "  static $builderEnumName elementOnly = $builderEnumName._(valueString: null, element: ElementBuilder.empty(),);\n", // Removed 'final'
     )
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static List<$builderEnumName> values = ['); // Removed 'final'
@@ -308,12 +323,6 @@ String _buildBuilderEnumStringWithComments(
   }
   buffer
     ..writeln('  ];\n')
-    ..writeln('  /// Clones the current instance')
-    ..writeln('  @override')
-    ..writeln('  $builderEnumName clone() =>')
-    ..writeln(
-      '    $builderEnumName._(valueString: valueString, element: element?.clone() as ElementBuilder?,);\n',
-    )
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $builderEnumName withElement(ElementBuilder? newElement,) {')
     ..writeln(
@@ -329,45 +338,8 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => valueString ?? '';\n")
-    ..writeln('  /// Creates a modified copy with updated properties.')
-    ..writeln('  @override')
-    ..writeln('  $builderEnumName copyWith({')
-    ..writeln('    dynamic newValue,')
-    ..writeln('    ElementBuilder? element,')
-    ..writeln('    FhirStringBuilder? id,')
-    ..writeln('    List<FhirExtensionBuilder>? extension_,')
-    ..writeln('    Map<String, dynamic>? userData,')
-    ..writeln('    List<String>? formatCommentsPre,')
-    ..writeln('    List<String>? formatCommentsPost,')
-    ..writeln('    List<dynamic>? annotations,')
-    ..writeln('    bool? disallowExtensions,')
-    ..writeln('    String? objectPath,')
-    ..writeln('  }) {')
-    ..writeln('    if (newValue is! String?) {')
-    ..writeln(
-      "      throw ArgumentError('Invalid input for $enumName: \$newValue',);",
-    )
-    ..writeln('    }')
-    ..writeln('    return $builderEnumName._(')
-    ..writeln('      valueString: newValue ?? valueString,')
-    ..writeln('      element: (element ?? this.element)?.copyWith(')
-    ..writeln('        userData: userData ?? this.element?.userData,')
-    ..writeln(
-      '        formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
-    )
-    ..writeln(
-      '        formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
-    )
-    ..writeln('        annotations: annotations ?? this.element?.annotations,')
-    ..writeln('      ),')
-    ..writeln(
-      '      disallowExtensions: disallowExtensions ?? this.disallowExtensions,',
-    )
-    ..writeln('      objectPath: objectPath ?? this.objectPath!,')
-    ..writeln('    );')
-    ..writeln('  }')
-    ..writeln('}');
+    ..writeln("  String toString() => valueString ?? '';\n");
+  buffer.writeln('}\n');
 
   return buffer.toString();
 }
@@ -428,6 +400,66 @@ String _toValidEnumValue(String value) {
   }
 
   return modifiedValue.fhirFieldToDartName;
+}
+
+String _writeRealEnum(String enumName, List<EnumValue> addedEnumValues) {
+  final thisEnum = '${enumName}BuilderEnum';
+  final buffer = StringBuffer()
+    ..writeln('/// Actual enum for $enumName')
+    ..writeln('enum $thisEnum {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln('  /// ${value.code}')
+      ..writeln('  ${_fixValueDotValue(value.value)},');
+  }
+  buffer
+    ..writeln(';')
+    ..writeln('/// Converts the enum value to a string.')
+    ..writeln('String toJson() => toString();\n')
+    ..writeln('/// Returns the enum value as a string.')
+    ..writeln('@override')
+    ..writeln('String toString() {')
+    ..writeln('  switch (this) {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln('    case $thisEnum.${_fixValueDotValue(value.value)}:')
+      ..writeln("      return '${value.code}';");
+  }
+  buffer
+    ..writeln('}\n}')
+    ..writeln(
+        '/// Converts a string/JSON value to the corresponding enum value.')
+    ..writeln('static $thisEnum? fromJson(dynamic json,) {')
+    ..writeln('  if (json == null || json is! String) {')
+    ..writeln('    return null;')
+    ..writeln('  }')
+    ..writeln(' return $thisEnum.fromString(json);')
+    ..writeln('}\n');
+
+  buffer
+    ..writeln('/// Converts a string to the corresponding enum value.')
+    ..writeln('static $thisEnum? fromString(String? value,) {')
+    ..writeln('  if(value == null) {')
+    ..writeln('    return null;')
+    ..writeln('  }')
+    ..writeln('  switch (value) {');
+
+  for (final value in addedEnumValues) {
+    buffer
+      ..writeln(
+        "    case '${value.code}':",
+      )
+      ..writeln(
+        '      return $thisEnum.${_fixValueDotValue(value.value)};',
+      );
+  }
+  buffer
+    ..writeln('  }')
+    ..writeln('  return null;')
+    ..writeln('}\n}');
+  return buffer.toString();
 }
 
 String _sanitizeComment(String comment) {

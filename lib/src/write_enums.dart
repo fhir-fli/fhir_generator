@@ -245,12 +245,6 @@ String _buildEnumStringWithComments(
     ..writeln('    );')
     ..writeln('  }\n')
 
-    // empty() constructor if needed
-    // ..writeln('  /// Create empty [$enumName] with element only')
-    // ..writeln(
-    //   "  factory $enumName.empty() => const $enumName._(valueString: '');\n",
-    // )
-
     // fromJson constructor
     ..writeln('  /// Factory constructor to create [$enumName]')
     ..writeln('  /// from JSON.')
@@ -304,10 +298,6 @@ String _buildEnumStringWithComments(
 
   // If you want an elementOnly static reference:
   buffer
-    // ..writeln('\n  /// For instances where an Element is present but not value')
-    // ..writeln(
-    //     "  static final $enumName elementOnly = $enumName._(valueString: null,")
-    // ..writeln(" element: Element.empty(),);\n")
     ..writeln('  /// List of all enum-like values')
     ..writeln('  static final List<$enumName> values = [');
 
