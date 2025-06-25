@@ -1,6 +1,6 @@
 #!/bin/bash
 
-version="r4"  # No spaces around the '=' sign
+version="r5"  # No spaces around the '=' sign
 
 dart lib/main.dart "$version"  # Use quotes around variables to avoid issues with spaces
 
