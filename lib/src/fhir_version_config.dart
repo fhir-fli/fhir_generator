@@ -11,6 +11,8 @@ class FhirVersionConfig {
   /// The FHIR version identifier. Defaults to 'r4'.
   final String version;
 
+  bool get hasMetadataResource => ['r5', 'r6'].contains(version);
+
   /// The resource type, derived from the version.
   final String resourceType;
 
@@ -80,5 +82,5 @@ class FhirVersionConfig {
   String get testFhirAssetsDirectory => '$testDirectory/assets';
 
   /// Directory for writing Builder classes.
-  String get builderDirectory => '${writeDirectory}_utils/lib/src/builders';
+  String get builderDirectory => '${writeDirectory}_mapping/lib/src/builders';
 }

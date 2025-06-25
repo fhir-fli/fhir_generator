@@ -18,7 +18,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
-    _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer);
+    _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
     polymorphicFields.addAll(_writeConstructor(buffer, writableClass));
     // _writeEmptyConstructor(buffer, writableClass);
     _writeFromJson(buffer, writableClass);
@@ -36,13 +36,14 @@ void _writeClassHeader(
   StringBuffer buffer,
   WritableClass writableClass,
   StringBuffer fhirFieldMapBuffer,
+  FhirVersionConfig config,
 ) {
   final writableName = writableClass.dartName;
 
   final formattedComment = formatComment(writableClass.comment);
   buffer.writeln('/// [$writableName]\n$formattedComment');
 
-  final extendsClause = writableClass.extendsClause;
+  final extendsClause = writableClass.extendsClause(config);
   buffer.writeln('class $writableName $extendsClause {');
 
   // Add to the fhirFieldMapBuffer

@@ -16,8 +16,15 @@ Future<void> main(List<String> arguments) async {
   }
   final config =
       FhirVersionConfig(version: argResults.arguments.first.toLowerCase());
-  await extractFhirResources(config);
-  print('extracted files');
+
+  // Remove this line - bash script handles extraction now
+  // await extractFhirResources(config);
+
+  print('Processing extracted files');
+  exampleFiles(config);
+  ndExampleFiles(config);
+  fixBrokenFiles(config);
+
   generateClasses(config);
   finalizeExports(config);
 }

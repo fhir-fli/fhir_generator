@@ -3,74 +3,195 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:archive/archive_io.dart';
-import 'package:archive/src/io/posix.dart' as posix;
+// import 'package:archive/archive_io.dart';
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:path/path.dart' as path;
+// import 'package:path/path.dart' as path;
 
-Future<void> extractFhirResources(FhirVersionConfig config) async {
-  await extractFileToDisk(config.definitionsPathZip, config.fhirPath);
-  await extractFileToDisk(config.examplesPathZip, config.fhirPath);
-  await extractFileToDisk(config.ndJsonExamplesPathZip, config.fhirPath);
-  await extractZipWithPermissions(config.schemaPathZip, config.definitionsPath);
-  print('Extraction complete');
-  _exampleFiles(config);
-  print('Example files moved');
-  _ndExampleFiles(config);
-  print('ND Example files moved');
-  _fixBrokenFiles(config);
-  print('Broken files fixed');
-}
+// Future<void> extractFhirResources(FhirVersionConfig config) async {
+//   final fhirDir = Directory(config.fhirPath);
 
-Future<void> extractZipWithPermissions(
-    String zipPath, String outputPath) async {
-  final input = InputFileStream(zipPath);
-  final archive = ZipDecoder().decodeStream(input);
+//   // Step 1: Move zip files to safety
+//   final tempDir = Directory.systemTemp.createTempSync('fhir_zips');
+//   final zipFiles = [
+//     'definitions.json.zip',
+//     'examples-json.zip',
+//     'examples-ndjson.zip'
+//   ];
 
-  for (final file in archive) {
-    final filePath = path.join(outputPath, path.normalize(file.name));
+//   for (final zipName in zipFiles) {
+//     final zipFile = File(path.join(config.fhirPath, zipName));
+//     if (zipFile.existsSync()) {
+//       zipFile.copySync(path.join(tempDir.path, zipName));
+//     }
+//   }
 
-    if (!path.isWithin(
-        path.canonicalize(outputPath), path.canonicalize(filePath))) {
-      continue;
-    }
+//   // Step 2: Nuke the directory with all the broken permission files
+//   if (fhirDir.existsSync()) {
+//     await Process.run('rm', ['-rf', config.fhirPath]);
+//   }
+//   fhirDir.createSync(recursive: true);
 
-    if (file.isDirectory) {
-      Directory(filePath).createSync(recursive: true);
-      continue;
-    }
+//   // Step 3: Restore zip files
+//   for (final zipName in zipFiles) {
+//     final tempZip = File(path.join(tempDir.path, zipName));
+//     if (tempZip.existsSync()) {
+//       tempZip.copySync(path.join(config.fhirPath, zipName));
+//     }
+//   }
 
-    if (file.isFile) {
-      final output = OutputFileStream(filePath);
+//   // Step 4: Extract each zip to its OWN subdirectory
+//   final definitionsDir = path.join(config.fhirPath, 'definitions.json');
+//   await extractFileToDisk(config.definitionsPathZip, definitionsDir);
+//   await _fixExtractedPermissions(definitionsDir);
+//   print('Definitions extracted');
+
+//   final examplesDir = path.join(config.fhirPath, 'examples-json');
+//   await extractFileToDisk(config.examplesPathZip, examplesDir);
+//   await _fixExtractedPermissions(examplesDir);
+//   print('Examples extracted');
+
+//   final ndExamplesDir = path.join(config.fhirPath, 'examples-ndjson');
+//   await extractFileToDisk(config.ndJsonExamplesPathZip, ndExamplesDir);
+//   await _fixExtractedPermissions(ndExamplesDir);
+//   print('ND Examples extracted');
+
+//   // Schema zip should now be in the definitions directory
+//   final schemaZipPath = path.join(definitionsDir, 'fhir.schema.json.zip');
+//   await extractFileToDisk(schemaZipPath, config.definitionsPath);
+//   await _fixExtractedPermissions(config.definitionsPath);
+//   print('Schema extracted');
+
+//   // Cleanup
+//   tempDir.deleteSync(recursive: true);
+
+//   print('Extraction complete');
+//   exampleFiles(config);
+//   print('Example files moved');
+//   ndExampleFiles(config);
+//   print('ND Example files moved');
+//   fixBrokenFiles(config);
+//   print('Broken files fixed');
+// }
+
+// Future<void> _fixExtractedPermissions(String dirPath) async {
+//   final dir = Directory(dirPath);
+//   if (!dir.existsSync()) return;
+
+//   await Process.run('chmod', ['-R', '644', dirPath]);
+//   await Process.run(
+//       'find', [dirPath, '-type', 'd', '-exec', 'chmod', '755', '{}', '+']);
+// }
+
+// Future<void> extractZipWithPermissions(
+//     String zipPath, String outputPath) async {
+//   print(
+//       'DEBUG: extractZipWithPermissions - zipPath: $zipPath, outputPath: $outputPath');
+//   final input = InputFileStream(zipPath);
+//   final archive = ZipDecoder().decodeStream(input);
+
+//   for (final file in archive) {
+//     final filePath = path.join(outputPath, path.normalize(file.name));
+//     print('DEBUG: Processing file: ${file.name} -> $filePath');
+
+//     if (!path.isWithin(
+//         path.canonicalize(outputPath), path.canonicalize(filePath))) {
+//       print('DEBUG: Skipping file outside output path: $filePath');
+//       continue;
+//     }
+
+//     if (file.isDirectory) {
+//       print('DEBUG: Creating directory: $filePath');
+//       Directory(filePath).createSync(recursive: true);
+//       await _setPosixPermissions(filePath, "755");
+//       continue;
+//     }
+
+//     if (file.isFile) {
+//       print('DEBUG: Creating file: $filePath');
+//       // Create parent directory first
+//       final parentDir = Directory(path.dirname(filePath));
+//       if (!parentDir.existsSync()) {
+//         parentDir.createSync(recursive: true);
+//       }
+
+//       // Get file content
+//       final fileData = file.content as List<int>?;
+//       print('DEBUG: File data length: ${fileData?.length ?? 0}');
+
+//       if (fileData == null || fileData.isEmpty) {
+//         print('DEBUG: WARNING - File data is null or empty for $filePath');
+//         continue;
+//       }
+
+//       // Write file content directly using dart:io
+//       try {
+//         await File(filePath).writeAsBytes(fileData);
+//         print('DEBUG: File written successfully: $filePath');
+//       } catch (e) {
+//         print('DEBUG: ERROR writing file $filePath: $e');
+//         continue;
+//       }
+
+//       // Set permissions immediately after creating the file
+//       await _setPosixPermissions(filePath, "644");
+//     }
+//   }
+
+//   await input.close();
+//   await archive.clear();
+// }
+
+// Future<void> _setPosixPermissions(String filePath, String permissions) async {
+//   try {
+//     if (Platform.isLinux || Platform.isMacOS) {
+//       final result = await Process.run('chmod', [permissions, filePath]);
+//       if (result.exitCode != 0) {
+//         print('Failed to set permissions on $filePath: ${result.stderr}');
+//         print('Exit code: ${result.exitCode}');
+//       } else {
+//         print('Successfully set permissions $permissions on $filePath');
+//       }
+//     }
+//   } catch (e) {
+//     print('Error setting permissions on $filePath: $e');
+//   }
+// }
+
+void exampleFiles(FhirVersionConfig config) {
+  final examplesDir = Directory(config.examplesPath);
+
+  // Check if the examples directory exists
+  if (!examplesDir.existsSync()) {
+    print('Examples directory does not exist: ${config.examplesPath}');
+    print('Checking if examples were extracted to root fhir directory...');
+
+    // Look for JSON files in the main fhir directory instead
+    final rootDir = Directory(config.fhirPath);
+    final jsonFiles = rootDir
+        .listSync()
+        .where((file) =>
+            file is File &&
+            file.path.endsWith('.json') &&
+            !file.path.contains('json-edge') &&
+            !file.path.contains('__MACOSX') &&
+            !file.path.endsWith('.zip'))
+        .toList();
+
+    print('Found ${jsonFiles.length} JSON files in root directory');
+
+    // Move the JSON files
+    for (final file in jsonFiles) {
+      final fileName = file.path.split('/').last;
       try {
-        file.writeContent(output);
-      } catch (_) {}
-      await output.close();
-
-      // Override permissions directly using posix.chmod
-      try {
-        if (Platform.isLinux || Platform.isMacOS) {
-          // Use dart:io to import posix.dart from the archive package
-          await _setPosixPermissions(filePath, "644");
-        }
+        file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
       } catch (e) {
-        print('Warning: Could not set permissions on $filePath: $e');
+        print('Failed to move $fileName: $e');
       }
     }
+    return;
   }
 
-  await input.close();
-  await archive.clear();
-}
-
-Future<void> _setPosixPermissions(String filePath, String permissions) async {
-  if (posix.isPosixSupported()) {
-    posix.chmod(filePath, permissions);
-  }
-}
-
-void _exampleFiles(FhirVersionConfig config) {
-  final examplesDir = Directory(config.examplesPath);
+  // Original logic if examples directory exists
   for (final file in examplesDir.listSync()) {
     if (file.path.endsWith('.json') &&
         !file.path.contains('json-edge') &&
@@ -81,7 +202,7 @@ void _exampleFiles(FhirVersionConfig config) {
   }
 }
 
-void _ndExampleFiles(FhirVersionConfig config) {
+void ndExampleFiles(FhirVersionConfig config) {
   final ndExamplesDir = Directory(config.ndJsonExamplesPath);
   for (final file in ndExamplesDir.listSync()) {
     if (file is File && file.path.endsWith('.ndjson')) {
@@ -100,7 +221,7 @@ void _ndExampleFiles(FhirVersionConfig config) {
   }
 }
 
-void _fixBrokenFiles(FhirVersionConfig config) {
+void fixBrokenFiles(FhirVersionConfig config) {
   final directory = Directory(config.testFhirAssetsDirectory);
 
   if (!directory.existsSync()) {
@@ -227,7 +348,7 @@ void writePrimitiveTypes(String enumString, FhirVersionConfig config) {
 // imports
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:fhir_r4/fhir_r4.dart';
+import 'package:fhir_${config.version}/fhir_${config.version}.dart';
 import 'package:uuid/uuid.dart';
 import 'package:xml/xml.dart';
 import 'package:yaml/yaml.dart';
@@ -280,7 +401,7 @@ void writeBuilderPrimitiveTypes(String enumString, FhirVersionConfig config) {
 // imports
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:fhir_r4/fhir_r4.dart'
+import 'package:fhir_${config.version}/fhir_${config.version}.dart'
     show
         FhirBase64Binary,
         FhirBoolean,
@@ -304,7 +425,7 @@ import 'package:fhir_r4/fhir_r4.dart'
         FhirUuid,
         FhirXhtml,
         InvalidTypes;
-import 'package:fhir_r4_utils/fhir_r4_utils.dart';
+import 'package:fhir_${config.version}_mapping/fhir_${config.version}_mapping.dart';
 import 'package:uuid/uuid.dart';
 import 'package:xml/xml.dart';
 import 'package:yaml/yaml.dart';

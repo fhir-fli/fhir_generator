@@ -101,6 +101,7 @@ void writePolymorphicFile(
   Map<String, List<String>> map,
   Generator generator,
   String fhirDirectory,
+  FhirVersionConfig config,
 ) {
   final filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
   final tempMap = <String, List<String>>{};
@@ -115,7 +116,8 @@ void writePolymorphicFile(
   File(filePath.replaceAll('.dart', '.json'))
       .writeAsStringSync(jsonEncode(tempMap));
   try {
-    var header = "import 'package:fhir_r4/fhir_r4.dart';\n\n";
+    var header =
+        "import 'package:fhir_${config.version}/fhir_${config.version}.dart';\n\n";
     header += '/// Polymorphic types for FHIR data types.\n';
     header += 'abstract class PolymorphicType {}\n\n';
     var fileString = buffer.toString();
@@ -206,6 +208,7 @@ void writeBuilderPolymorphicFile(
   Map<String, List<String>> map,
   Generator generator,
   String fhirDirectory,
+  FhirVersionConfig config,
 ) {
   final filePath = '$fhirDirectory/data_types/polymorphic_types.dart';
   final tempMap = <String, List<String>>{};
@@ -220,7 +223,8 @@ void writeBuilderPolymorphicFile(
   File(filePath.replaceAll('.dart', '.json'))
       .writeAsStringSync(jsonEncode(tempMap));
   try {
-    var header = "import 'package:fhir_r4_utils/fhir_r4_utils.dart';\n\n";
+    var header =
+        "import 'package:fhir_${config.version}_mapping/fhir_${config.version}_mapping.dart';\n\n";
     header += '/// Polymorphic types for FHIR data types.\n';
     header += 'abstract class PolymorphicTypeBuilder {}\n\n';
     var fileString = buffer.toString();

@@ -8,7 +8,7 @@ import 'package:fhir_generator/fhir_generator.dart';
   FhirVersionConfig config,
 ) {
   final fhirVersion = config.packageName;
-  final utils = '${fhirVersion}_utils'; // Utils package for builders
+  final utils = '${fhirVersion}_mapping'; // Utils package for builders
   final buffer = StringBuffer()..writeln("import 'dart:convert';");
   final show = <String>[];
   if (classes.values.first.isResource) {
@@ -27,14 +27,15 @@ import 'package:fhir_generator/fhir_generator.dart';
   }
   show.sort((a, b) => a.compareTo(b));
   buffer
-    ..writeln("import 'package:fhir_r4/fhir_r4.dart' show ${show.join(', ')};")
+    ..writeln(
+        "import 'package:fhir_${config.version}/fhir_${config.version}.dart' show ${show.join(', ')};")
     ..writeln(
         "import 'package:$utils/$utils.dart';") // Use utils instead of fhir
     ..writeln("import 'package:yaml/yaml.dart';");
 
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
-    _writeBuilderClassHeader(buffer, writableClass, fhirFieldMapBuffer);
+    _writeBuilderClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
     polymorphicFields.addAll(_writeBuilderConstructor(buffer, writableClass));
     _writeBuilderEmptyConstructor(buffer, writableClass);
     _writeBuilderFromJson(buffer, writableClass);
@@ -68,13 +69,15 @@ void _writeBuilderClassHeader(
   StringBuffer buffer,
   WritableClass writableClass,
   StringBuffer fhirFieldMapBuffer,
+  FhirVersionConfig config,
 ) {
   final builderName = '${writableClass.dartName}Builder';
   final formattedComment = formatComment(writableClass.comment);
   buffer.writeln('/// [$builderName]\n$formattedComment');
 
   // Convert extends clause to use Builder types
-  final extendsClause = writableClass.extendsClause
+  final extendsClause = writableClass
+      .extendsClause(config)
       .replaceAll('extends ', 'extends ')
       .replaceAllMapped(
           RegExp(r'\b([A-Z][a-zA-Z0-9_]*)\b'), (match) => '${match[1]}Builder');
@@ -115,6 +118,7 @@ List<Field> _writeBuilderConstructor(
     ..writelnIf(
       condition: !writableClass.isDomainResource &&
           !writableClass.isCanonicalResource &&
+          !writableClass.isMetadataResource &&
           !writableClass.isResource,
       content: '    super.disallowExtensions,',
     )

@@ -24,6 +24,8 @@ extension FhirGenerate on String {
       'xhtml',
       'resource',
       'domainresource',
+      'canonicalresource',
+      'metadataresource',
       'backboneelement',
       'element',
       'moneyquantity',
@@ -473,6 +475,26 @@ extension FhirGenerate on String {
         'structuremap',
         'subscriptiontopic',
         'terminologycapabilities',
+        'valueset',
+      ].contains(toLowerCase());
+
+  bool get isMetadataResource => <String>[
+        'activitydefinition',
+        'chargeitemdefinition',
+        'citation',
+        'codesystem',
+        'conceptmap',
+        'conditiondefinition',
+        'eventdefinition',
+        'evidence',
+        'evidencevariable',
+        'library',
+        'measure',
+        'namingSystem',
+        'observationdefinition',
+        'plandefinition',
+        'questionnaire',
+        'specimendefinition',
         'valueset',
       ].contains(toLowerCase());
 

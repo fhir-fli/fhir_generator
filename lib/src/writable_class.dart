@@ -1,4 +1,5 @@
 import 'package:fhir_generator/fhir_generator.dart';
+import 'package:posix/posix.dart';
 
 class Generator {
   final Map<String, String> nameMap = {};
@@ -34,6 +35,7 @@ class WritableClass {
   bool get isResource => baseClass.isResource && isBaseClass;
   bool get isDomainResource => baseClass.isDomainResource && isBaseClass;
   bool get isCanonicalResource => baseClass.isCanonicalResource && isBaseClass;
+  bool get isMetadataResource => baseClass.isMetadataResource && isBaseClass;
   bool get isDataType => baseClass.isDataType && isBaseClass;
   bool get isQuantity => baseClass.isQuantity && isBaseClass;
   bool get isBackboneType => baseClass.isBackboneType && isBaseClass;
@@ -50,7 +52,7 @@ class WritableClass {
     fields.add(field);
   }
 
-  String get extendsClause => isDataType
+  String extendsClause(FhirVersionConfig config) => isDataType
       ? 'extends DataType'
       : isQuantity
           ? 'extends Quantity'
@@ -58,15 +60,17 @@ class WritableClass {
               ? 'extends BackboneType'
               : isBackboneElement
                   ? 'extends BackboneElement'
-                  : isCanonicalResource
-                      ? 'extends CanonicalResource'
-                      : isDomainResource
-                          ? 'extends DomainResource'
-                          : isResource
-                              ? 'extends Resource'
-                              : isElement
-                                  ? 'extends Element'
-                                  : '';
+                  : isMetadataResource && config.hasMetadataResource
+                      ? 'extends MetadataResource'
+                      : isCanonicalResource
+                          ? 'extends CanonicalResource'
+                          : isDomainResource
+                              ? 'extends DomainResource'
+                              : isResource
+                                  ? 'extends Resource'
+                                  : isElement
+                                      ? 'extends Element'
+                                      : '';
 }
 
 class Field {
@@ -81,6 +85,7 @@ class Field {
     required this.isEnum,
     this.isComplex = false,
     this.isPolymorphic = false,
+    required this.config,
   });
 
   final String fhirName;
@@ -98,12 +103,49 @@ class Field {
   bool get isPrimitiveType => fhirType.isPrimitiveType;
   bool isSuper = false;
   final bool isComplex;
+  final FhirVersionConfig config;
 
   void setSuperField(WritableClass writableClass) {
-    isSuper = isSuperField(writableClass);
+    isSuper = isSuperField(writableClass, config);
   }
 
-  bool isSuperField(WritableClass writableClass) {
+  bool isSuperField(WritableClass writableClass, FhirVersionConfig config) {
+    if (writableClass.isMetadataResource && config.hasMetadataResource) {
+      // Super fields for MetadataResource
+      return <String>[
+        'id',
+        'meta',
+        'implicitrules',
+        'implicitruleselement',
+        'language',
+        'languageelement',
+        'text',
+        'contained',
+        'extension',
+        'extension_',
+        'modifierextension',
+        'url',
+        'version',
+        'status',
+        'experimental',
+        'date',
+        'publisher',
+        'contact',
+        'description',
+        'usecontext',
+        'jurisdiction',
+        'usage',
+        'approvalDate',
+        'lastReviewDate',
+        'effectivePeriod',
+        'topic',
+        'author',
+        'editor',
+        'reviewer',
+        'endorser',
+        'relatedArtifact',
+      ].contains(dartName.toLowerCase());
+    }
     if (writableClass.isCanonicalResource) {
       // Super fields for CanonicalResource
       return <String>[

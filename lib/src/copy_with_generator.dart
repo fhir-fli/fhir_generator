@@ -6,8 +6,8 @@ import 'package:fhir_generator/fhir_generator.dart';
 
 /// This function generates a copyWith helper file for all FHIR classes.
 /// It returns a [String] that you can write to a .g.dart file.
-StringBuffer generateCopyWithFile(
-    Map<String, WritableClass> classes, String fileName) {
+StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
+    String fileName, FhirVersionConfig config) {
   final buffer = StringBuffer();
 
   // Header comments and imports
@@ -29,7 +29,9 @@ StringBuffer generateCopyWithFile(
     // Generate the abstract copyWith interface with fully typed parameters.
     buffer.write('abstract class \$${className}CopyWith<T> ');
     String extendsWhat;
-    if (writableClass.isCanonicalResource) {
+    if (writableClass.isMetadataResource && config.hasMetadataResource) {
+      extendsWhat = 'MetadataResource';
+    } else if (writableClass.isCanonicalResource) {
       extendsWhat = 'CanonicalResource';
     } else if (writableClass.isDomainResource) {
       extendsWhat = 'DomainResource';

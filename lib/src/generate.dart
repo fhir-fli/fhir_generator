@@ -25,8 +25,8 @@ void classesFromStructureDefinitions(
       classes, config.packageName, config.resourceType, config.fhirDirectory);
 
   // Generate polymorphic types after processing all bundles
-  _generatePolymorphicPartsFromClasses(
-      classes, generator, config.fhirDirectory, config.builderDirectory);
+  _generatePolymorphicPartsFromClasses(classes, generator, config.fhirDirectory,
+      config.builderDirectory, config);
 }
 
 String resolveFilePath(
@@ -55,6 +55,7 @@ void _generatePolymorphicPartsFromClasses(
   Generator generator,
   String fhirDirectory,
   String builderDirectory,
+  FhirVersionConfig config,
 ) {
   final polymorphicBuffer = StringBuffer();
   final typesMap = <String, List<String>>{};
@@ -84,9 +85,10 @@ void _generatePolymorphicPartsFromClasses(
   }
 
   writeBuilderPolymorphicFile(
-      polymorphicBuffer, typesMap, generator, builderDirectory);
+      polymorphicBuffer, typesMap, generator, builderDirectory, config);
 
-  writePolymorphicFile(polymorphicBuffer, typesMap, generator, fhirDirectory);
+  writePolymorphicFile(
+      polymorphicBuffer, typesMap, generator, fhirDirectory, config);
 }
 
 List<String> _getStructureDefinitionBundles(FhirVersionConfig config) {
@@ -201,12 +203,14 @@ Map<String, WritableClass> _generateFromSd(
     return {};
   }
 
-  final classes = _buildWritableClasses(sd, sd['name'] as String, generator);
+  final classes =
+      _buildWritableClasses(sd, sd['name'] as String, generator, config);
 
   final classFileName = (sd['name'] as String);
 
-  final writeFileName =
-      (sd['name'] as String).fileNameFromClassName(generator.nameMap)?.properFileName;
+  final writeFileName = (sd['name'] as String)
+      .fileNameFromClassName(generator.nameMap)
+      ?.properFileName;
   if (writeFileName == null) {
     throw Exception(
         'Unable to generate file name from class name $classFileName.');
@@ -217,7 +221,7 @@ Map<String, WritableClass> _generateFromSd(
 
   writeToFile(buffer, sd['name'] as String, generator, config.fhirDirectory);
 
-  final copyWith = generateCopyWithFile(classes, writeFileName);
+  final copyWith = generateCopyWithFile(classes, writeFileName, config);
 
   writeToFile(
       copyWith, sd['name'] as String, generator, config.fhirDirectory, true);
@@ -235,6 +239,7 @@ Map<String, WritableClass> _buildWritableClasses(
   Map<String, dynamic> sd,
   String className,
   Generator generator,
+  FhirVersionConfig config,
 ) {
   final classes = <String, WritableClass>{};
 
@@ -371,6 +376,7 @@ Map<String, WritableClass> _buildWritableClasses(
             path: path,
             isRequired: isRequired,
             isList: isList,
+            config: config,
           ),
         );
       }
@@ -416,16 +422,16 @@ Map<String, WritableClass> _buildWritableClasses(
             }
           }
           final newField = Field(
-            fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
-            fhirType: newTypeString,
-            comment: element['definition'] as String? ?? '',
-            needsElement: actualType.isPrimitiveType,
-            isEnum: newTypeString == enumName,
-            path: path,
-            isRequired: isRequired,
-            isList: isList,
-            isPolymorphic: true,
-          );
+              fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
+              fhirType: newTypeString,
+              comment: element['definition'] as String? ?? '',
+              needsElement: actualType.isPrimitiveType,
+              isEnum: newTypeString == enumName,
+              path: path,
+              isRequired: isRequired,
+              isList: isList,
+              isPolymorphic: true,
+              config: config);
           newField.polymorphicTypes.add(newTypeString);
           classes[classPath]!.addField(newField);
         }
@@ -462,6 +468,7 @@ Map<String, WritableClass> _buildWritableClasses(
           path: path,
           isRequired: isRequired,
           isList: isList,
+          config: config,
         ),
       );
     }

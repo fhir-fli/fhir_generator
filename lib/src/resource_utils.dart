@@ -79,12 +79,12 @@ List<String> extractResourceTypes(FhirVersionConfig config) {
 // Function to avoid duplication when generating files
 void _generateFile(
   List<String> resourceTypes,
-  String Function(List<String>, String, String) builder,
+  String Function(List<String>, String, String, FhirVersionConfig) builder,
   String fileName,
   FhirVersionConfig config,
 ) {
   final content =
-      builder(resourceTypes, config.packageName, config.resourceType);
+      builder(resourceTypes, config.packageName, config.resourceType, config);
   File('${config.fhirDirectory}/utils/$fileName').writeAsStringSync(content);
 }
 
@@ -92,9 +92,11 @@ String _buildFromType(
   List<String> types,
   String fhirVersion,
   String fhirResourceType,
+  FhirVersionConfig config,
 ) {
   final buffer = StringBuffer()
-    ..writeln("import 'package:fhir_r4/fhir_r4.dart';\n")
+    ..writeln(
+        "import 'package:fhir_${config.version}/fhir_${config.version}.dart';\n")
     ..writeln(
       '/// This function accepts a dynamic value, and a String type and attmpts',
     )
@@ -184,6 +186,7 @@ String _buildResourceFromJson(
   List<String> resourceTypes,
   String fhirVersion,
   String fhirResourceType,
+  FhirVersionConfig config,
 ) {
   final buffer = StringBuffer()
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
@@ -216,6 +219,7 @@ String _buildResourceNewId(
   List<String> resourceTypes,
   String fhirVersion,
   String fhirResourceType,
+  FhirVersionConfig config,
 ) {
   final buffer = StringBuffer()
     ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
@@ -244,6 +248,7 @@ String _buildResourceNewVersion(
   List<String> resourceTypes,
   String fhirVersion,
   String fhirResourceType,
+  FhirVersionConfig config,
 ) {
   final buffer = StringBuffer()..writeln(updatedMeta(fhirVersion));
 
@@ -267,6 +272,7 @@ String _buildResourceTypesEnum(
   List<String> resourceTypes,
   String fhirVersion,
   String fhirResourceType,
+  FhirVersionConfig config,
 ) {
   final buffer = StringBuffer()
     ..writeln('// ignore_for_file: constant_identifier_names\n')
@@ -408,6 +414,7 @@ void writeFromPath(
     if (value.isBackboneElement ||
         value.isBackboneType ||
         value.isCanonicalResource ||
+        value.isMetadataResource ||
         value.isDataType ||
         value.isDomainResource ||
         value.isQuantity ||
