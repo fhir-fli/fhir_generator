@@ -102,16 +102,34 @@ List<Field> _writeBuilderConstructor(
     ..writeln('\n  $builderName({'); // No const keyword
 
   final polymorphicFields = <Field>[];
+
+  // Add regular fields and collect polymorphic fields
   for (final field in writableClass.fields) {
     if (field.fhirName != writableClass.dartName) {
       final fieldName = field.isPolymorphic
           ? '${field.dartName.split('X').first}X'
           : field.dartName;
-      // Remove 'required' since all fields are optional in builders
-      buffer.writeln('    ${field.isSuper ? 'super' : 'this'}.$fieldName,');
-    }
-    if (field.isPolymorphic) {
-      polymorphicFields.add(field);
+
+      if (field.isPolymorphic) {
+        // For polymorphic fields in builders, always optional (no required)
+        // Don't use 'this.fieldName' since we'll handle them in initializer
+        final fieldType = _toBuilderType(field.dartName.capitalize);
+        buffer.writeln(
+            '    ${field.isSuper ? 'super.' : "$fieldType? "}$fieldName,');
+
+        // Add specific polymorphic type parameters (constructor arguments only)
+        final baseFieldName = field.dartName.split('X').first;
+        for (final type in field.polymorphicTypes) {
+          final specificFieldName = '$baseFieldName${type.capitalize}';
+          final dartType = _toBuilderType(type.fhirToDartTypes.capitalize);
+          buffer.writeln('    $dartType? $specificFieldName,');
+        }
+
+        polymorphicFields.add(field);
+      } else {
+        // Remove 'required' since all fields are optional in builders
+        buffer.writeln('    ${field.isSuper ? 'super' : 'this'}.$fieldName,');
+      }
     }
   }
 
@@ -133,22 +151,81 @@ List<Field> _writeBuilderConstructor(
       content: "'$builderName',",
     );
 
-  // Close constructor
-  if (writableClass.isResource) {
-    buffer
-      ..writeln('  }) : super(')
-      ..writeln("        objectPath: '${writableClass.classPath}',")
-      ..writeln(
-        '        resourceType: ${config.version.toUpperCase()}ResourceType.${writableClass.dartName},',
-      )
-      ..writeln('      );\n');
-  } else if (writableClass.isBackboneElement) {
-    buffer
-      ..writeln('  }) : super(')
-      ..writeln("        objectPath: '${writableClass.classPath}',")
-      ..writeln('      );\n');
+  // Close constructor with initialization logic
+  if (polymorphicFields.isNotEmpty) {
+    buffer.writeln('  }) ');
+    bool firstTime = true;
+
+    // Add initialization logic for each polymorphic field (all are optional in builders)
+    for (int i = 0; i < polymorphicFields.length; i++) {
+      final field = polymorphicFields[i];
+      if (firstTime) {
+        buffer.write(' : ');
+        firstTime = false;
+      }
+      final baseFieldName = field.dartName.split('X').first;
+      final fieldName = '${baseFieldName}X';
+
+      buffer.write('        $fieldName = $fieldName');
+      for (final type in field.polymorphicTypes) {
+        buffer.write(' ?? $baseFieldName${type.capitalize}');
+      }
+
+      // Add comma if not the last field, or if we need to call super
+      if (i < polymorphicFields.length - 1 ||
+          writableClass.isResource ||
+          writableClass.isBackboneElement) {
+        buffer.writeln(',');
+      } else {
+        buffer.writeln();
+      }
+    }
+
+    // Handle super constructor calls
+    if (writableClass.isResource) {
+      if (firstTime) {
+        buffer.write(' : ');
+      }
+      buffer
+        ..writeln('        super(')
+        ..writeln("          objectPath: '${writableClass.classPath}',")
+        ..writeln(
+          '          resourceType: ${config.version.toUpperCase()}ResourceType.${writableClass.dartName},',
+        )
+        ..writeln('        );');
+    } else if (writableClass.isBackboneElement) {
+      if (firstTime) {
+        buffer.write(' : ');
+      }
+      buffer
+        ..writeln('        super(')
+        ..writeln("          objectPath: '${writableClass.classPath}',")
+        ..writeln('        );');
+    } else {
+      buffer.writeln(';');
+    }
   } else {
-    buffer.writeln('  });\n');
+    // No polymorphic fields, use original logic
+    if (writableClass.isResource) {
+      buffer
+        ..writeln('  }) : super(')
+        ..writeln("        objectPath: '${writableClass.classPath}',")
+        ..writeln(
+          '        resourceType: ${config.version.toUpperCase()}ResourceType.${writableClass.dartName},',
+        )
+        ..writeln('      );\n');
+    } else if (writableClass.isBackboneElement) {
+      buffer
+        ..writeln('  }) : super(')
+        ..writeln("        objectPath: '${writableClass.classPath}',")
+        ..writeln('      );\n');
+    } else {
+      buffer.writeln('  });\n');
+    }
+  }
+
+  if (polymorphicFields.isEmpty) {
+    buffer.writeln();
   }
 
   return polymorphicFields;
@@ -630,6 +707,10 @@ void _writeBuilderCopyFunction(
     StringBuffer buffer, WritableClass writableClass) {
   final builderName = '${writableClass.dartName}Builder';
 
+  // Get polymorphic fields for this class
+  final polymorphicFields =
+      writableClass.fields.where((f) => f.isPolymorphic).toList();
+
   buffer
     ..writeln('@override')
     ..writeln('$builderName copyWith({');
@@ -654,6 +735,16 @@ void _writeBuilderCopyFunction(
 
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
     buffer.writeln('    $fieldDeclaration $fieldName,');
+  }
+
+  // Add specific polymorphic type parameters for copyWith
+  for (final field in polymorphicFields) {
+    final baseFieldName = field.dartName.split('X').first;
+    for (final type in field.polymorphicTypes) {
+      final specificFieldName = '$baseFieldName${type.capitalize}';
+      final dartType = _toBuilderType(type.fhirToDartTypes.capitalize);
+      buffer.writeln('    $dartType? $specificFieldName,');
+    }
   }
 
   // Add FhirBase-specific fields
@@ -683,39 +774,51 @@ void _writeBuilderCopyFunction(
   // Create new builder with updated fields
   buffer..writeln('    final newResult = $builderName(');
 
-  // Assign each field in the constructor
+  // Assign each field in the constructor, handling polymorphic field precedence
   for (final field in writableClass.fields) {
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
-    if (!writableClass.isResource &&
-        !writableClass.isBackboneElement &&
-        field.dartName == 'element') {
-      buffer
-        ..writeln('element: (element ?? this.element)?.copyWith(')
-        ..writeln('userData: userData ?? this.element?.userData,')
-        ..writeln(
-          'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
-        )
-        ..writeln(
-          'formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
-        )
-        ..writeln('annotations: annotations ?? this.element?.annotations,')
-        ..writeln('),');
+
+    if (field.isPolymorphic) {
+      // Handle polymorphic field with precedence logic
+      final baseFieldName = field.dartName.split('X').first;
+      buffer.write('      $fieldName: $fieldName');
+      for (final type in field.polymorphicTypes) {
+        buffer.write(' ?? $baseFieldName${type.capitalize}');
+      }
+      buffer.writeln(' ?? this.$fieldName,');
     } else {
-      if (field.isList) {
-        if (field.dartType == 'ResourceBuilder') {
-          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
-        } else {
-          buffer.writeln('$fieldName:'
-              " $fieldName ?? this.$fieldName,");
-        }
+      // Handle regular fields
+      if (!writableClass.isResource &&
+          !writableClass.isBackboneElement &&
+          field.dartName == 'element') {
+        buffer
+          ..writeln('element: (element ?? this.element)?.copyWith(')
+          ..writeln('userData: userData ?? this.element?.userData,')
+          ..writeln(
+            'formatCommentsPre: formatCommentsPre ?? this.element?.formatCommentsPre,',
+          )
+          ..writeln(
+            'formatCommentsPost: formatCommentsPost ?? this.element?.formatCommentsPost,',
+          )
+          ..writeln('annotations: annotations ?? this.element?.annotations,')
+          ..writeln('),');
       } else {
-        if (field.dartType == 'ResourceBuilder') {
-          buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+        if (field.isList) {
+          if (field.dartType == 'ResourceBuilder') {
+            buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+          } else {
+            buffer.writeln('$fieldName:'
+                " $fieldName ?? this.$fieldName,");
+          }
         } else {
-          buffer.writeln('$fieldName:'
-              " $fieldName ?? this.$fieldName,");
+          if (field.dartType == 'ResourceBuilder') {
+            buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+          } else {
+            buffer.writeln('$fieldName:'
+                " $fieldName ?? this.$fieldName,");
+          }
         }
       }
     }
@@ -1119,7 +1222,7 @@ void _writeBuilderSetChildByName(
 
       buffer.writeln('      }');
     } else {
-      // POLYMORPHIC FIELD - No primitive conversion for polymorphic types
+      // POLYMORPHIC FIELD - Handle specific type parameters
       final baseName = field.dartName.split('X').first;
       final subTypes = field.polymorphicTypes;
 
