@@ -301,9 +301,11 @@ String _buildResourceTypesEnum(
   buffer
     ..writeln('    }')
     ..writeln('  }')
-    ..writeln(' /// Returns the [R4ResourceType] as a [String].')
+    ..writeln(
+        ' /// Returns the [${config.version.toUpperCase()}ResourceType] as a [String].')
     ..writeln('  String toJson() => toString();\n')
-    ..writeln(' /// Returns the [R4ResourceType] from a [String].')
+    ..writeln(
+        ' /// Returns the [${config.version.toUpperCase()}ResourceType] from a [String].')
     ..writeln('  static $fhirResourceType? fromString(String string) {')
     ..writeln('    switch (string) {');
 
@@ -319,7 +321,7 @@ String _buildResourceTypesEnum(
     ..writeln('    }')
     ..writeln('  }')
     ..writeln(
-      ' /// Returns a list of [R4ResourceType] from a [dynamic] object.',
+      ' /// Returns a list of [${config.version.toUpperCase()}ResourceType] from a [dynamic] object.',
     )
     ..writeln('  static $fhirResourceType? fromJson(dynamic json) {')
     ..writeln('    if (json is String) {')
@@ -327,7 +329,8 @@ String _buildResourceTypesEnum(
     ..writeln('    }')
     ..writeln('    return null;')
     ..writeln('  }')
-    ..writeln(' /// Returns a list of [R4ResourceType] as [String]s.')
+    ..writeln(
+        ' /// Returns a list of [${config.version.toUpperCase()}ResourceType] as [String]s.')
     ..writeln('  static List<String> get typesAsStrings => <String>[');
 
   for (final resourceType in resourceTypes) {

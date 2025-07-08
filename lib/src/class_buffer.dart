@@ -19,7 +19,7 @@ import 'package:fhir_generator/fhir_generator.dart';
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
-    polymorphicFields.addAll(_writeConstructor(buffer, writableClass));
+    polymorphicFields.addAll(_writeConstructor(buffer, writableClass, config));
     // _writeEmptyConstructor(buffer, writableClass);
     _writeFromJson(buffer, writableClass);
     _writeFromYamlFactory(buffer, writableClass);
@@ -53,6 +53,7 @@ void _writeClassHeader(
 List<Field> _writeConstructor(
   StringBuffer buffer,
   WritableClass writableClass,
+  FhirVersionConfig config,
 ) {
   final writableName = writableClass.dartName;
 
@@ -80,6 +81,7 @@ List<Field> _writeConstructor(
     ..writelnIf(
       condition: !writableClass.isDomainResource &&
           !writableClass.isCanonicalResource &&
+          !writableClass.isMetadataResource &&
           !writableClass.isResource,
       content: '    super.disallowExtensions,',
     );
@@ -89,7 +91,7 @@ List<Field> _writeConstructor(
     buffer
       ..writeln('  }) : super(')
       ..writeln(
-        '        resourceType: R4ResourceType.$writableName,',
+        '        resourceType: ${config.version.toUpperCase()}ResourceType.$writableName,',
       )
       ..writeln('      );\n');
   } else if (writableClass.isBackboneElement) {
@@ -143,6 +145,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         fieldName,
         jsonFieldName,
         writableClass.isCanonicalResource,
+        writableClass.isMetadataResource,
       );
     } else if (field.isList) {
       _writeListField(buffer, field, fieldType, fieldName, jsonFieldName);
@@ -163,6 +166,7 @@ void _writePrimitiveField(
   String fieldName,
   String jsonFieldName,
   bool isCanonicalResource,
+  bool isMetadataResource,
 ) {
   final fieldNames = ['status', 'url', 'description', 'date'];
   final required = field.isRequired &&
@@ -481,7 +485,7 @@ void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
   final writableName = writableClass.dartName;
 
   _writeChildren(buffer, writableClass);
-  _writegetChildrenByName(buffer, writableClass);
+  _writeGetChildrenByName(buffer, writableClass);
   _writeGetChildByName(buffer, writableClass);
   // _writeSetChildByName(buffer, writableClass);
   // _writeTypeByElement(buffer, writableClass);
@@ -730,7 +734,7 @@ void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('}');
 }
 
-void _writegetChildrenByName(
+void _writeGetChildrenByName(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {

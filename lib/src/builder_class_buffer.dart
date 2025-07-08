@@ -15,7 +15,7 @@ import 'package:fhir_generator/fhir_generator.dart';
     show.addAll(<String>[
       'yamlMapToJson',
       'yamlToJson',
-      'R4ResourceType',
+      '${config.version.toUpperCase()}ResourceType',
       ...classes.values.map((e) => e.dartName).toList()
     ]);
   } else {
@@ -36,7 +36,8 @@ import 'package:fhir_generator/fhir_generator.dart';
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
     _writeBuilderClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
-    polymorphicFields.addAll(_writeBuilderConstructor(buffer, writableClass));
+    polymorphicFields
+        .addAll(_writeBuilderConstructor(buffer, writableClass, config));
     _writeBuilderEmptyConstructor(buffer, writableClass);
     _writeBuilderFromJson(buffer, writableClass);
     _writeBuilderFromYamlFactory(buffer, writableClass);
@@ -91,6 +92,7 @@ void _writeBuilderClassHeader(
 List<Field> _writeBuilderConstructor(
   StringBuffer buffer,
   WritableClass writableClass,
+  FhirVersionConfig config,
 ) {
   final builderName = '${writableClass.dartName}Builder';
 
@@ -137,7 +139,7 @@ List<Field> _writeBuilderConstructor(
       ..writeln('  }) : super(')
       ..writeln("        objectPath: '${writableClass.classPath}',")
       ..writeln(
-        '        resourceType: R4ResourceType.${writableClass.dartName},',
+        '        resourceType: ${config.version.toUpperCase()}ResourceType.${writableClass.dartName},',
       )
       ..writeln('      );\n');
   } else if (writableClass.isBackboneElement) {

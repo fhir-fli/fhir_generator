@@ -113,8 +113,53 @@ void writePolymorphicFile(
     tempMap[entry] =
         map.keys.where((element) => map[element]!.contains(entry)).toList();
   }
-  File(filePath.replaceAll('.dart', '.json'))
-      .writeAsStringSync(jsonEncode(tempMap));
+
+  // ADD THIS SECTION FOR PRIMITIVES:
+  final primitiveTypes = [
+    'base64Binary',
+    'boolean',
+    'canonical',
+    'code',
+    'date',
+    'dateTime',
+    'decimal',
+    'id',
+    'instant',
+    'integer',
+    'integer64',
+    'markdown',
+    'oid',
+    'positiveInt',
+    'string',
+    'time',
+    'unsignedInt',
+    'uri',
+    'url',
+    'uuid',
+    'xhtml',
+  ];
+
+  final primitiveMap = <String, List<String>>{};
+  for (final primitiveType in primitiveTypes) {
+    final polymorphicFields = <String>[];
+    for (final entry in map.entries) {
+      if (entry.value.contains(primitiveType)) {
+        polymorphicFields.add(entry.key);
+      }
+    }
+    if (polymorphicFields.isNotEmpty) {
+      primitiveMap[primitiveType] = polymorphicFields;
+    }
+  }
+
+  final combinedMap = <String, List<String>>{...tempMap, ...primitiveMap};
+  // END OF ADDITION
+
+  // CHANGE THIS LINE:
+  File(filePath.replaceAll('.dart', '.json')).writeAsStringSync(
+      jsonEncode(combinedMap)); // CHANGED from tempMap to combinedMap
+
+  // REST OF YOUR ORIGINAL FUNCTION UNCHANGED:
   try {
     var header =
         "import 'package:fhir_${config.version}/fhir_${config.version}.dart';\n\n";
@@ -122,7 +167,6 @@ void writePolymorphicFile(
     header += 'abstract class PolymorphicType {}\n\n';
     var fileString = buffer.toString();
     fileString = '$header$fileString';
-    // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
   } catch (e) {
     print('Error: Failed to write polymorphic_types.dart. Details: $e');
@@ -132,7 +176,6 @@ void writePolymorphicFile(
     final fileClassName = entry.key;
     final interfaces = entry.value;
 
-    // Determine if the class is a data type
     if (!fileClassName.isDataType &&
         !fileClassName.isQuantity &&
         !fileClassName.isBackboneType) {
@@ -143,7 +186,6 @@ void writePolymorphicFile(
       continue;
     }
 
-    // Locate the file for the data type
     final writeFileName =
         fileClassName.fileNameFromClassName(generator.nameMap);
     if (writeFileName == null) {
@@ -158,7 +200,6 @@ void writePolymorphicFile(
         '$fhirDirectory/data_types/${writeFileName.properFileName}.dart';
 
     try {
-      // Read the file content
       final file = File(filePath);
       if (!file.existsSync()) {
         print(
@@ -193,7 +234,6 @@ void writePolymorphicFile(
         print('Warning: Class "$className" not found in file "$filePath".');
       }
 
-      // Write the updated content back to the file
       file.writeAsStringSync(fileContent);
     } catch (e) {
       print(
