@@ -11,7 +11,8 @@ class FhirVersionConfig {
   /// The FHIR version identifier. Defaults to 'r4'.
   final String version;
 
-  bool get hasMetadataResource => ['r5', 'r6'].contains(version);
+  bool get hasMetadataResource =>
+      ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version);
 
   /// The resource type, derived from the version.
   final String resourceType;

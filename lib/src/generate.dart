@@ -360,12 +360,6 @@ Map<String, WritableClass> _buildWritableClasses(
           newTypeString = 'CodeSystemProperty1';
         }
 
-        if (newTypeString.toLowerCase().contains('define')) {
-          print('DefinedType: $newTypeString');
-          print(badValueSets.contains(newTypeString));
-          print('1newTypeString: $newTypeString');
-        }
-
         classes[classPath]!.addField(
           Field(
             fhirName: fieldName,
@@ -390,11 +384,6 @@ Map<String, WritableClass> _buildWritableClasses(
           newTypeString = 'CodeSystemProperty1';
         }
 
-        if (newTypeString.toLowerCase().contains('define')) {
-          print('DefinedType: $newTypeString');
-          print(badValueSets.contains(newTypeString));
-          print('2newTypeString: $newTypeString');
-        }
         final oldField = classes[classPath]!.fields.firstWhereOrNull(
               (Field field) => field.path == path,
             );
@@ -450,12 +439,6 @@ Map<String, WritableClass> _buildWritableClasses(
       if (newTypeString == 'CodeSystemProperty' &&
           classPath == 'CodeSystem.concept') {
         newTypeString = 'CodeSystemProperty1';
-      }
-
-      if (newTypeString.toLowerCase().contains('define')) {
-        print('DefinedType: $newTypeString');
-        print(badValueSets.contains(newTypeString));
-        print('3newTypeString: $newTypeString');
       }
 
       classes[classPath]!.addField(

@@ -1,5 +1,4 @@
 import 'package:fhir_generator/fhir_generator.dart';
-import 'package:posix/posix.dart';
 
 class Generator {
   final Map<String, String> nameMap = {};
@@ -135,9 +134,9 @@ class Field {
         'usecontext',
         'jurisdiction',
         'usage',
-        'approvalDate',
-        'lastReviewDate',
-        'effectivePeriod',
+        'approvaldate',
+        'lastreviewdate',
+        'effectiveperiod',
         'topic',
         'author',
         'editor',

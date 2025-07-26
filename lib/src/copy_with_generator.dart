@@ -66,12 +66,31 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       } else if (writableClass.dartName == 'ImplementationGuideManifest' &&
           rawType == 'ImplementationGuidePage') {
         actualType = 'List<ImplementationGuidePage1>';
+      } else if (writableClass.dartName == 'ValueSetContains' &&
+          rawType == 'ValueSetProperty') {
+        actualType = 'List<ValueSetProperty1>';
       } else {
         actualType = field.isList ? 'List<$rawType>' : rawType;
       }
 
       // Use the field’s declared type (which already includes the proper ? for optionality)
       buffer.write('$actualType? $paramName, ');
+    }
+    if (className == 'CompartmentDefinition') {
+      buffer.write('List<CodeableConcept>? jurisdiction, ');
+    }
+    if (className == 'EvidenceReport') {
+      buffer.write('FhirDateTime? date, ');
+      buffer.write('FhirMarkdown? description, ');
+      buffer.write('FhirBoolean? experimental, ');
+      buffer.write('List<CodeableConcept>? jurisdiction, ');
+      buffer.write('FhirString? version, ');
+    }
+    if (className == 'EvidenceVariable') {
+      buffer.write('List<CodeableConcept>? jurisdiction, ');
+    }
+    if (className == 'Evidence') {
+      buffer.write('List<CodeableConcept>? jurisdiction, ');
     }
     // Add FhirBase-specific field if not declared in this class.
     final hasDisallow =
@@ -100,6 +119,23 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       // Internal parameters are declared as Object? with default fhirSentinel.
       buffer.writeln('    Object? $paramName = fhirSentinel,');
     }
+    if (className == 'CompartmentDefinition') {
+      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
+    }
+    if (className == 'EvidenceReport') {
+      buffer.writeln('    Object? date = fhirSentinel,');
+      buffer.writeln('    Object? description = fhirSentinel,');
+      buffer.writeln('    Object? experimental = fhirSentinel,');
+      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
+      buffer.writeln('    Object? version = fhirSentinel,');
+    }
+    if (className == 'EvidenceVariable') {
+      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
+    }
+    if (className == 'Evidence') {
+      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
+    }
+
     if (!hasDisallow) {
       buffer.writeln('    Object? disallowExtensions = fhirSentinel,');
     }
@@ -118,6 +154,9 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       } else if (writableClass.dartName == 'ImplementationGuideManifest' &&
           rawType == 'ImplementationGuidePage') {
         actualType = 'List<ImplementationGuidePage1>';
+      } else if (writableClass.dartName == 'ValueSetContains' &&
+          rawType == 'ValueSetProperty') {
+        actualType = 'List<ValueSetProperty1>';
       } else {
         actualType = field.isList ? 'List<$rawType>' : rawType;
       }
@@ -126,10 +165,14 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
         buffer.writeln(
             '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : ($paramName as $actualType?) ?? _value.$paramName,');
       } else {
+        if (paramName == 'usage' && className == 'NamingSystem') {
+          actualType = 'FhirMarkdown';
+        }
         buffer.writeln(
             '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : $paramName as $actualType?,');
       }
     }
+
     if (!hasDisallow && !writableClass.isResource) {
       buffer.writeln(
           '        disallowExtensions: identical(disallowExtensions, fhirSentinel) ? _value.disallowExtensions : disallowExtensions as bool?,');

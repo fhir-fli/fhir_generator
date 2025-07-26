@@ -39,6 +39,7 @@ void writeBuilderEnums(Generator generator, FhirVersionConfig config) {
     writeBuilderEnumToFile(enumName, enumString, config);
   }
   _generateBuilderEnumExports(config);
+  _writeAllLanguagesBuilder(config);
 }
 
 void _generateBuilderEnumExports(FhirVersionConfig config) {
@@ -235,7 +236,8 @@ String _buildBuilderEnumStringWithComments(
     ..writeln(
       '    final valueString = rawValue != null ? FhirCodeBuilder._validateCode(rawValue) : null;',
     )
-    ..writeln('    final valueEnum = ${builderEnumName}Enum.fromString(valueString,);')
+    ..writeln(
+        '    final valueEnum = ${builderEnumName}Enum.fromString(valueString,);')
     ..writeln('    return $builderEnumName._(')
     ..writeln('      valueString: valueString,')
     ..writeln('      valueEnum: valueEnum,')
@@ -387,6 +389,8 @@ String _toValidEnumValue(String value) {
     'empty',
     'display',
     'contains',
+    'system',
+    'index',
   ];
 
   // Append an underscore to avoid reserved words like `element`
@@ -483,5 +487,295 @@ String _sanitizeDisplay(String comment) {
     return '"$newComment"';
   } else {
     return "'$newComment'";
+  }
+}
+
+// You'll also need to update your _writeAllLanguages function to use the builder generator:
+void _writeAllLanguagesBuilder(FhirVersionConfig config) {
+  if (['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(config.version)) {
+    final generator = LanguageBuilderEnumGenerator();
+    final result = generator.generateFromValueSet(languages);
+
+    // Write to builder directory instead
+    File('${config.builderDirectory}/primitive_types/enums/all_languages.dart')
+        .writeAsStringSync(result);
+  }
+}
+
+// Missing functions for AllLanguages builder enum generation
+class LanguageBuilderEnumGenerator {
+  String generateFromValueSet(Map<String, dynamic> valueSet) {
+    final concepts = valueSet['compose']['include'][0]['concept'] as List;
+
+    // Collect all language combinations
+    final combinations = <LanguageCombination>[];
+
+    for (final concept in concepts) {
+      final code = concept['code'] as String;
+
+      // Add designations if they exist
+      final designations = concept['designation'] as List?;
+      if (designations != null) {
+        for (final designation in designations) {
+          final language = designation['language'] as String;
+          final value = designation['value'] as String;
+
+          combinations.add(LanguageCombination(
+            languageCode: code,
+            displayLanguage: language,
+            displayText: value,
+          ));
+        }
+      }
+    }
+
+    return _generateBuilderDartClass(combinations);
+  }
+
+  String _generateBuilderDartClass(List<LanguageCombination> combinations) {
+    final buffer = StringBuffer();
+
+    // File header
+    buffer.writeln(
+        "// ignore_for_file: unused_element_parameter, non_constant_identifier_names");
+    buffer.writeln("// ignore_for_file: constant_identifier_names");
+    buffer.writeln("part of '../primitive_types.dart';");
+    buffer.writeln();
+
+    // Generate enum
+    buffer.writeln("/// Actual enum for AllLanguagesBuilder");
+    buffer.writeln("enum AllLanguagesBuilderEnum {");
+
+    final enumValues = combinations.map((c) => c.enumName).toSet().toList()
+      ..sort();
+    for (int i = 0; i < enumValues.length; i++) {
+      final isLast = i == enumValues.length - 1;
+      buffer.writeln("  /// ${_getEnumComment(enumValues[i], combinations)}");
+      buffer.writeln("  ${enumValues[i]}${isLast ? ';' : ','}");
+      buffer.writeln();
+    }
+
+    // Enum methods
+    buffer.writeln("  /// Converts the enum value to a string.");
+    buffer.writeln("  String toJson() => toString();");
+    buffer.writeln();
+    buffer.writeln("  /// Returns the enum value as a string.");
+    buffer.writeln("  @override");
+    buffer.writeln("  String toString() {");
+    buffer.writeln("    switch (this) {");
+
+    for (final enumValue in enumValues) {
+      final combo = combinations.firstWhere((c) => c.enumName == enumValue);
+      buffer.writeln("      case AllLanguagesBuilderEnum.$enumValue:");
+      buffer.writeln("        return '${combo.languageCode}';");
+    }
+
+    buffer.writeln("    }");
+    buffer.writeln("  }");
+    buffer.writeln();
+
+    // fromJson and fromString methods
+    buffer.writeln(
+        "  /// Converts a string/JSON value to the corresponding enum value.");
+    buffer
+        .writeln("  static AllLanguagesBuilderEnum? fromJson(dynamic json) {");
+    buffer.writeln("    if (json == null || json is! String) {");
+    buffer.writeln("      return null;");
+    buffer.writeln("    }");
+    buffer.writeln("    return AllLanguagesBuilderEnum.fromString(json);");
+    buffer.writeln("  }");
+    buffer.writeln();
+
+    buffer.writeln("  /// Converts a string to the corresponding enum value.");
+    buffer.writeln(
+        "  static AllLanguagesBuilderEnum? fromString(String? value) {");
+    buffer.writeln("    if (value == null) {");
+    buffer.writeln("      return null;");
+    buffer.writeln("    }");
+    buffer.writeln("    switch (value) {");
+
+    final groupedByCode = <String, List<String>>{};
+    for (final combo in combinations) {
+      groupedByCode
+          .putIfAbsent(combo.languageCode, () => [])
+          .add(combo.enumName);
+    }
+
+    for (final entry in groupedByCode.entries) {
+      buffer.writeln("      case '${entry.key}':");
+      buffer.writeln(
+          "        return AllLanguagesBuilderEnum.${entry.value.first}; // Default to first available");
+    }
+
+    buffer.writeln("    }");
+    buffer.writeln("    return null;");
+    buffer.writeln("  }");
+    buffer.writeln("}");
+    buffer.writeln();
+
+    // Generate main builder class
+    buffer.writeln(
+        "/// Common language codes from BCP-47 with multilingual display names - Builder version");
+    buffer.writeln("class AllLanguagesBuilder extends FhirCodeEnumBuilder {");
+    buffer.writeln("  // Private underscore constructor for internal use.");
+    buffer.writeln("  AllLanguagesBuilder._({");
+    buffer.writeln("    required super.valueString,");
+    buffer.writeln("    this.valueEnum,");
+    buffer.writeln("    super.system,");
+    buffer.writeln("    super.version,");
+    buffer.writeln("    super.display,");
+    buffer.writeln("    super.element,");
+    buffer.writeln("    super.id,");
+    buffer.writeln("    super.extension_,");
+    buffer.writeln("    super.disallowExtensions,");
+    buffer.writeln("    super.objectPath = 'Code',");
+    buffer.writeln("  }) : super._();");
+    buffer.writeln();
+
+    // Factory constructor
+    buffer.writeln("  /// Public factory constructor");
+    buffer.writeln("   // ignore: sort_unnamed_constructors_first");
+    buffer.writeln("  factory AllLanguagesBuilder(");
+    buffer.writeln("    String? rawValue, {");
+    buffer.writeln("    FhirUriBuilder? system,");
+    buffer.writeln("    FhirStringBuilder? version,");
+    buffer.writeln("    FhirStringBuilder? display,");
+    buffer.writeln("    ElementBuilder? element,");
+    buffer.writeln("    FhirStringBuilder? id,");
+    buffer.writeln("    List<FhirExtensionBuilder>? extension_,");
+    buffer.writeln("    bool? disallowExtensions,");
+    buffer.writeln("    String objectPath = 'Code',");
+    buffer.writeln("  }) {");
+    buffer.writeln(
+        "    final valueString = rawValue != null ? FhirCodeBuilder._validateCode(rawValue) : null;");
+    buffer.writeln(
+        "    final valueEnum = AllLanguagesBuilderEnum.fromString(valueString);");
+    buffer.writeln("    return AllLanguagesBuilder._(");
+    buffer.writeln("      valueString: valueString,");
+    buffer.writeln("      valueEnum: valueEnum,");
+    buffer.writeln("      system: system,");
+    buffer.writeln("      version: version,");
+    buffer.writeln("      display: display,");
+    buffer.writeln("      element: element,");
+    buffer.writeln("      id: id,");
+    buffer.writeln("      extension_: extension_,");
+    buffer.writeln("      disallowExtensions: disallowExtensions,");
+    buffer.writeln("      objectPath: objectPath,");
+    buffer.writeln("    );");
+    buffer.writeln("  }");
+    buffer.writeln();
+
+    // empty() constructor
+    buffer
+        .writeln("  /// Create empty [AllLanguagesBuilder] with element only");
+    buffer.writeln(
+        "  factory AllLanguagesBuilder.empty() => AllLanguagesBuilder._(valueString: null);");
+    buffer.writeln();
+
+    // fromJson factory
+    buffer.writeln(
+        "  /// Factory constructor to create [AllLanguagesBuilder] from JSON.");
+    buffer.writeln(
+        "  factory AllLanguagesBuilder.fromJson(Map<String, dynamic> json) {");
+    buffer.writeln("    final value = json['value'] as String?;");
+    buffer.writeln(
+        "    final valueEnum = AllLanguagesBuilderEnum.fromString(value);");
+    buffer.writeln(
+        "    final elementJson = json['_value'] as Map<String, dynamic>?;");
+    buffer.writeln(
+        "    final element = elementJson != null ? ElementBuilder.fromJson(elementJson) : null;");
+    buffer.writeln("    if (value == null && element != null) {");
+    buffer.writeln(
+        "      return AllLanguagesBuilder._(valueString: null, element: element);");
+    buffer.writeln("    } else if (value == null && element == null) {");
+    buffer.writeln(
+        "      throw ArgumentError('AllLanguagesBuilder cannot be constructed from JSON.');");
+    buffer.writeln("    }");
+    buffer.writeln("    return AllLanguagesBuilder._(");
+    buffer.writeln("      valueString: value,");
+    buffer.writeln("      valueEnum: valueEnum,");
+    buffer.writeln("      element: element,");
+    buffer.writeln("    );");
+    buffer.writeln("  }");
+    buffer.writeln();
+
+    buffer.writeln(
+        "  /// An actual enum that can be used for AllLanguagesBuilder");
+    buffer.writeln("  final AllLanguagesBuilderEnum? valueEnum;");
+    buffer.writeln();
+
+    // Generate static variables (not final, like other builder enums)
+    for (final combo in combinations) {
+      buffer.writeln(
+          "  /// ${combo.displayText} (${combo.languageCode} in ${combo.displayLanguage})");
+      buffer.writeln(
+          "  static AllLanguagesBuilder ${combo.enumName} = AllLanguagesBuilder._(");
+      buffer.writeln("    valueString: '${combo.languageCode}',");
+      buffer
+          .writeln("    valueEnum: AllLanguagesBuilderEnum.${combo.enumName},");
+      buffer.writeln(
+          "    system: FhirUriBuilder._(valueString: 'urn:ietf:bcp:47'),");
+      buffer.writeln(
+          "    display: FhirStringBuilder._(valueString: '${_escapeString(combo.displayText)}'),");
+      buffer.writeln("  );");
+      buffer.writeln();
+    }
+
+    // elementOnly static reference (not final)
+    buffer.writeln(
+        "  /// For instances where an Element is present but not value");
+    buffer.writeln(
+        "  static AllLanguagesBuilder elementOnly = AllLanguagesBuilder._(valueString: null, element: ElementBuilder.empty());");
+    buffer.writeln();
+
+    // Values list (not final)
+    buffer.writeln("  /// List of all enum-like values");
+    buffer.writeln("  static List<AllLanguagesBuilder> values = [");
+    for (final combo in combinations) {
+      buffer.writeln("    ${combo.enumName},");
+    }
+    buffer.writeln("  ];");
+    buffer.writeln();
+
+    // Standard methods
+    buffer.writeln("  /// Returns the enum value with an element attached");
+    buffer.writeln(
+        "  AllLanguagesBuilder withElement(ElementBuilder? newElement) {");
+    buffer.writeln("    return AllLanguagesBuilder._(");
+    buffer.writeln("      valueString: valueString,");
+    buffer.writeln("      element: newElement,");
+    buffer.writeln("    );");
+    buffer.writeln("  }");
+    buffer.writeln();
+
+    buffer.writeln(
+        "  /// Serializes the instance to JSON with standardized keys");
+    buffer.writeln("  @override");
+    buffer.writeln("  Map<String, dynamic> toJson() => {");
+    buffer.writeln(
+        "    'value': (valueString?.isEmpty ?? false) ? null : valueString,");
+    buffer.writeln("    if (element != null) '_value': element!.toJson(),");
+    buffer.writeln("  };");
+    buffer.writeln();
+
+    buffer.writeln("  /// String representation");
+    buffer.writeln("  @override");
+    buffer.writeln("  String toString() => valueString ?? '';");
+    buffer.writeln("}");
+
+    return buffer.toString();
+  }
+
+  String _getEnumComment(
+      String enumName, List<LanguageCombination> combinations) {
+    final combo = combinations.firstWhere((c) => c.enumName == enumName);
+    return "${combo.displayText} (${combo.languageCode} in ${combo.displayLanguage})";
+  }
+
+  String _escapeString(String input) {
+    return input
+        .replaceAll('\\', '\\\\')
+        .replaceAll("'", "\\'")
+        .replaceAll('"', '\\"');
   }
 }

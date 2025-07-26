@@ -155,9 +155,19 @@ void writePolymorphicFile(
   final combinedMap = <String, List<String>>{...tempMap, ...primitiveMap};
   // END OF ADDITION
 
+  final reallyTempMap = combinedMap.map((key, value) => MapEntry(key, value));
+  for (final key in reallyTempMap.keys) {
+    for (final value in reallyTempMap[key]!) {
+      combinedMap[value] ??= [];
+      if (!combinedMap[value]!.contains(key)) {
+        combinedMap[value]!.add(key);
+      }
+    }
+  }
+
   // CHANGE THIS LINE:
-  File(filePath.replaceAll('.dart', '.json')).writeAsStringSync(
-      jsonEncode(combinedMap)); // CHANGED from tempMap to combinedMap
+  File(filePath.replaceAll('.dart', '.json'))
+      .writeAsStringSync(jsonEncode(combinedMap));
 
   // REST OF YOUR ORIGINAL FUNCTION UNCHANGED:
   try {
@@ -259,6 +269,15 @@ void writeBuilderPolymorphicFile(
   for (final entry in tempSet) {
     tempMap[entry] =
         map.keys.where((element) => map[element]!.contains(entry)).toList();
+  }
+  final reallyTempMap = tempMap.map((key, value) => MapEntry(key, value));
+  for (final key in reallyTempMap.keys) {
+    for (final value in reallyTempMap[key]!) {
+      tempMap[value] ??= [];
+      if (!tempMap[value]!.contains(key)) {
+        tempMap[value]!.add(key);
+      }
+    }
   }
   File(filePath.replaceAll('.dart', '.json'))
       .writeAsStringSync(jsonEncode(tempMap));

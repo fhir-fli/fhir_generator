@@ -6,6 +6,7 @@ export 'src/fhir_generate_extension.dart';
 export 'src/fhir_version_config.dart';
 export 'src/file_io.dart';
 export 'src/generate.dart';
+export 'src/languages.dart';
 export 'src/parse_search_parameters.dart';
 export 'src/resource_utils.dart';
 export 'src/utility.dart';

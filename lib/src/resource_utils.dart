@@ -109,7 +109,8 @@ String _buildFromType(
     ..writeln('  switch (fhirType) {');
   final dartTypes = <String>[];
   for (final type in types) {
-    if (type != 'ResourceList') {
+    if (!['resourcelist', 'base', 'primitivetype']
+        .contains(type.toLowerCase())) {
       final fhirType = type.toLowerCase();
       final simpleFhirType = fhirType.replaceAll('_', '');
       var dartType = type.replaceAll('_', '').fhirToDartTypes;
@@ -197,11 +198,13 @@ String _buildResourceFromJson(
     ..writeln('  switch (resourceType) {');
 
   for (final resourceType in resourceTypes) {
-    buffer
-      ..writeln("    case '${resourceType.replaceAll('Fhir', '')}':")
-      ..writeln('      return $resourceType.fromJson(json);');
+    if (resourceType.toLowerCase() != 'subscription_filterby' &&
+        resourceType.toLowerCase() != 'consent_provision') {
+      buffer
+        ..writeln("    case '${resourceType.replaceAll('Fhir', '')}':")
+        ..writeln('      return $resourceType.fromJson(json);');
+    }
   }
-
   buffer
     ..writeln('    default:')
     ..writeln('      throw UnsupportedError(')
@@ -229,11 +232,14 @@ String _buildResourceNewId(
     ..writeln('  switch (resource.resourceType) {');
 
   for (final resourceType in resourceTypes) {
-    buffer
-      ..writeln('    case $fhirResourceType.$resourceType:')
-      ..writeln(
-        '      return (resource as $resourceType).copyWith(id: newId);',
-      );
+    if (resourceType.toLowerCase() != 'subscription_filterby' &&
+        resourceType.toLowerCase() != 'consent_provision') {
+      buffer
+        ..writeln('    case $fhirResourceType.$resourceType:')
+        ..writeln(
+          '      return (resource as $resourceType).copyWith(id: newId);',
+        );
+    }
   }
 
   buffer
@@ -253,11 +259,14 @@ String _buildResourceNewVersion(
   final buffer = StringBuffer()..writeln(updatedMeta(fhirVersion));
 
   for (final resourceType in resourceTypes) {
-    buffer
-      ..writeln('    case $fhirResourceType.$resourceType:')
-      ..writeln(
-        '      return (resource as $resourceType).copyWith(meta: newMeta);',
-      );
+    if (resourceType.toLowerCase() != 'subscription_filterby' &&
+        resourceType.toLowerCase() != 'consent_provision') {
+      buffer
+        ..writeln('    case $fhirResourceType.$resourceType:')
+        ..writeln(
+          '      return (resource as $resourceType).copyWith(meta: newMeta);',
+        );
+    }
   }
 
   buffer
@@ -278,6 +287,10 @@ String _buildResourceTypesEnum(
     ..writeln('// ignore_for_file: constant_identifier_names\n')
     ..writeln('/// An enum representing the different FHIR resource types.')
     ..writeln('enum $fhirResourceType {');
+
+  resourceTypes.removeWhere((e) =>
+      e.toLowerCase() == 'subscription_filterby' ||
+      e.toLowerCase() == 'consent_provision');
 
   // Write the enum values
   for (final resourceType in resourceTypes) {
