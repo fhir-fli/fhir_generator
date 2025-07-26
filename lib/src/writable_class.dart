@@ -142,7 +142,7 @@ class Field {
         'editor',
         'reviewer',
         'endorser',
-        'relatedArtifact',
+        'relatedartifact',
       ].contains(dartName.toLowerCase());
     }
     if (writableClass.isCanonicalResource) {
