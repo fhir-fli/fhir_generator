@@ -58,7 +58,8 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       final paramName = field.isPolymorphic
           ? '${field.dartName.split('X').first}X'
           : field.dartName;
-      final rawType = field.dartType;
+      final rawType =
+          field.isPolymorphic ? field.dartName.capitalize : field.dartType;
       String actualType;
       if (writableClass.dartName == 'ImplementationGuideManifest' &&
           rawType == 'ImplementationGuideResource') {
@@ -146,7 +147,8 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       final paramName = field.isPolymorphic
           ? '${field.dartName.split('X').first}X'
           : field.dartName;
-      final rawType = field.dartType;
+      final rawType =
+          field.isPolymorphic ? field.dartName.capitalize : field.dartType;
       String actualType;
       if (writableClass.dartName == 'ImplementationGuideManifest' &&
           rawType == 'ImplementationGuideResource') {
