@@ -156,8 +156,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirDateTime value, '
             '{SearchModifier? modifier,}) {')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = value.toString();")
+        ..writeln("    parameters['$paramCode'] = "
+            r"(modifier != null ? '${modifier.toString()}:${value.toString()}' : value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'token':
@@ -167,8 +167,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirString value, '
             '{FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = system != null ? '\$system|\$value' : '\$value';")
+        ..writeln("    parameters['$paramCode'] = system != null ? "
+            r"(modifier != null ? '${modifier.toString()}:${system.toString()}|${value.toString()}' : '${system.toString()}|${value.toString()}') : (modifier != null ? '${modifier.toString()}:${value.toString()}' : value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'string':
@@ -183,8 +183,8 @@ void _writeSearchParameterMethod(
         ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed"
             " for string type');")
         ..writeln('    }')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = value.toString();")
+        ..writeln("    parameters['$paramCode'] = "
+            r"(modifier != null ? '${modifier.toString()}:${value.toString()}' : value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'number':
@@ -199,9 +199,8 @@ void _writeSearchParameterMethod(
         ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
             "for $paramType type');")
         ..writeln('    }')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = '\$value|\${system?.toString() ?? ''}"
-            r"|${unit?.toString() ?? ''}';")
+        ..writeln("    parameters['$paramCode'] = "
+            r"(modifier != null ? '${modifier.toString()}:${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}' : '${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}');")
         ..writeln('    return this;')
         ..writeln('  }\n');
 
@@ -217,9 +216,8 @@ void _writeSearchParameterMethod(
         ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
             "for $paramType type');")
         ..writeln('    }')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = '\$value|\${system?.toString() ?? ''}"
-            r"|${unit?.toString() ?? ''}';")
+        ..writeln("    parameters['$paramCode'] = "
+            r"(modifier != null ? '${modifier.toString()}:${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}' : '${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}');")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'uri':
@@ -229,8 +227,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirUri value, '
             '{SearchModifier? modifier,}) {')
-        ..writeln(r"    parameters['${modifier != null ? '$modifier' : ''}"
-            "$paramCode'] = value.toString();")
+        ..writeln("    parameters['$paramCode'] = "
+            r"(modifier != null ? '${modifier.toString()}:${value.toString()}' : value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
   }

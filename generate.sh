@@ -1,6 +1,6 @@
 #!/bin/bash
 
-version="r4"  # No spaces around the '=' sign
+version="r6"  # No spaces around the '=' sign
 
 # Clean up any existing extracted files but keep zip files
 cd "fhir_$version" || exit 1
