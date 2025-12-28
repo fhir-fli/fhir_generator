@@ -184,9 +184,9 @@ String _buildEnumStringWithComments(
 
   final buffer = StringBuffer()
     // Linter ignores & library part
-    ..writeln(
-      '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
-    )
+    // ..writeln(
+    //   '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
+    // )
     ..writeln("part of '../primitive_types.dart';\n");
 
   final enumString = _writeRealEnum(enumName, addedEnumValues);
