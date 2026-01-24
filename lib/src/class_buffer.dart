@@ -855,31 +855,47 @@ void _writeGetChildrenByName(
   for (final field in writableClass.fields) {
     if (field.isPolymorphic) {
       final fieldName = field.dartName.split('X').first;
-      buffer
-        ..writeln(
-          "    case '$fieldName':",
-        )
-        ..writeln(
-          '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
-        )
-        ..writeln(
-          "    case '${fieldName}X':",
-        )
-        ..writeln(
-          '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
-        );
-      for (final type in field.polymorphicTypes) {
+
+      // Handle the base field name case
+      buffer.writeln("    case '$fieldName':");
+      if (field.isRequired) {
+        buffer.writeln('        fields.add(${fieldName}X);');
+      } else {
         buffer
-          ..writeln(
-            "    case '$fieldName${type.capitalize}':",
-          )
-          ..writeln(
-            '      if (${fieldName}X is ${type.fhirToDartTypes.capitalize}) {',
-          )
-          ..writeln(
-            '        fields.add(${fieldName}X${field.isRequired ? "" : "!"});',
-          )
-          ..writeln('      }');
+          ..writeln('        if (${fieldName}X != null) {')
+          ..writeln('          fields.add(${fieldName}X!);')
+          ..writeln('        }');
+      }
+
+      // Handle the fieldNameX case
+      buffer.writeln("    case '${fieldName}X':");
+      if (field.isRequired) {
+        buffer.writeln('        fields.add(${fieldName}X);');
+      } else {
+        buffer
+          ..writeln('        if (${fieldName}X != null) {')
+          ..writeln('          fields.add(${fieldName}X!);')
+          ..writeln('        }');
+      }
+
+      // Handle specific polymorphic type cases
+      for (final type in field.polymorphicTypes) {
+        buffer.writeln("    case '$fieldName${type.capitalize}':");
+        if (field.isRequired) {
+          buffer
+            ..writeln(
+              '      if (${fieldName}X is ${type.fhirToDartTypes.capitalize}) {',
+            )
+            ..writeln('        fields.add(${fieldName}X);')
+            ..writeln('      }');
+        } else {
+          buffer
+            ..writeln(
+              '      if (${fieldName}X is ${type.fhirToDartTypes.capitalize}) {',
+            )
+            ..writeln('        fields.add(${fieldName}X!);')
+            ..writeln('      }');
+        }
       }
     } else {
       final fieldNames = ['status', 'url', 'description', 'date'];
