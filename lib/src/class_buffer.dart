@@ -48,6 +48,9 @@ void _writeClassHeader(
 
   // Add to the fhirFieldMapBuffer
   fhirFieldMapBuffer.writeln("'$writableName': <String, FhirField>{");
+
+  // Also initialize the runtime map entry
+  fhirFieldMap.putIfAbsent(writableName, () => <String, FhirField>{});
 }
 
 List<Field> _writeConstructor(
@@ -406,18 +409,26 @@ void _writeFields(
     final fieldName = field.isPolymorphic
         ? '${field.dartName.split('X').first}X'
         : field.dartName;
+    // Get or create the runtime map entry for this class
+    final runtimeFields =
+        fhirFieldMap.putIfAbsent(writableName, () => <String, FhirField>{});
+
     if (!field.isPolymorphic) {
       fhirFieldMapBuffer.writeln(
         "'${field.fhirName}': const FhirField($isList, '$fieldType'),",
       );
+      runtimeFields[field.fhirName] = FhirField(isList, fieldType);
     } else {
       fhirFieldMapBuffer.writeln(
         "'${field.dartName.split('X').first}': const FhirField($isList, 'X'),",
       );
+      runtimeFields[field.dartName.split('X').first] = FhirField(isList, 'X');
       for (final type in field.polymorphicTypes) {
         fhirFieldMapBuffer.writeln(
           "'${field.dartName.split('X').first}${type.capitalize}': const FhirField($isList, '${type.capitalize}'),",
         );
+        runtimeFields['${field.dartName.split('X').first}${type.capitalize}'] =
+            FhirField(isList, type.capitalize);
       }
     }
 

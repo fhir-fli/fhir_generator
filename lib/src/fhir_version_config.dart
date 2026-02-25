@@ -84,4 +84,13 @@ class FhirVersionConfig {
 
   /// Directory for writing Builder classes.
   String get builderDirectory => '${writeDirectory}_mapping/lib/src/builders';
+
+  // ===== DB Search Parameter Output =====
+
+  /// Directory for generated db search parameter code.
+  String get dbSearchDirectory =>
+      '../fhir_$version/packages/fhir_${version}_db/lib/src/search';
+
+  /// Path to search-parameters.json from the FHIR definitions.
+  String get dbSearchParametersJsonPath => searchParametersPath;
 }

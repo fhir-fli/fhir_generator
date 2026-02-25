@@ -1,0 +1,415 @@
+// ignore_for_file: avoid_print
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fhir_generator/fhir_generator.dart';
+
+/// Local String extension for generator-specific helpers not in fhir_generate_extension.dart.
+extension _DbSearchStringExt on String {
+  /// Whether this type name represents a FHIR primitive type.
+  bool get isFhirPrimitive => isPrimitiveType;
+
+  /// Convert a FHIR type name to its Dart class name.
+  String get toNamedDartType => fhirToDartTypes;
+}
+
+/// This map translates a FHIR SearchParameter "type" (e.g. "token", "string")
+/// into (listName, extensionFunctionName).
+const Map<String, (String listName, String extensionFn)> _typeToFunctionMap = {
+  'token': ('tokenParams', 'toTokenSearchParameter'),
+  'string': ('stringParams', 'toStringSearchParameter'),
+  'reference': ('referenceParams', 'toReferenceSearchParameter'),
+  'date': ('dateParams', 'toDateSearchParameter'),
+  'number': ('numberParams', 'toNumberSearchParameter'),
+  'quantity': ('quantityParams', 'toQuantitySearchParameter'),
+  'uri': ('uriParams', 'toUriSearchParameter'),
+  'composite': ('compositeParams', 'toCompositeSearchParameter'),
+  'special': ('specialParams', 'toSpecialSearchParameter'),
+};
+
+/// Generates the `search_parameters.dart` file for a given FHIR version.
+///
+/// This reads `search-parameters.json` from the FHIR definitions and produces
+/// version-specific search parameter extraction code that maps FHIR resources
+/// to Drift companion objects for search indexing.
+void generateDbSearchParameters(FhirVersionConfig config) {
+  final searchParamsJsonPath = config.dbSearchParametersJsonPath;
+  final outputDir = config.dbSearchDirectory;
+
+  // Ensure the output directory exists
+  Directory(outputDir).createSync(recursive: true);
+
+  // Load and parse the JSON file
+  final rawJson = File(searchParamsJsonPath).readAsStringSync();
+  final searchParamsRoot = jsonDecode(rawJson);
+
+  // Get all resource type strings from the fhirFieldMap
+  final allResourceTypes =
+      fhirFieldMap.keys.where((k) => _isResourceType(k)).toList();
+
+  // A map of resourceType -> a list of (expression, type)
+  final expressions = <String, List<(String, String)>>{};
+
+  // Initialize expressions for all resource types
+  for (final t in allResourceTypes) {
+    expressions[_makeDartClass(t)] = [];
+  }
+
+  // Extract (expression, type) from each entry in the JSON
+  for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
+    final resource = entry['resource'];
+    final expression = resource['expression'] as String?;
+    final type = resource['type'] as String?;
+    if (expression == null || type == null) continue;
+
+    final expressionList = expression.split(' | ');
+    for (final exp in expressionList) {
+      final segments = exp.split('.');
+      if (segments.isEmpty) continue;
+
+      final resourceType = segments[0];
+      if (!allResourceTypes.contains(resourceType)) continue;
+
+      expressions[_makeDartClass(resourceType)]!.add((exp, type));
+    }
+  }
+
+  // Build the Dart code
+  final packageName = config.packageName;
+  final sb = StringBuffer()
+    ..writeln('// ignore_for_file: dead_null_aware_expression')
+    ..writeln('// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions')
+    ..writeln('// Do not edit by hand.\n')
+    ..writeln("import 'package:$packageName/$packageName.dart' as fhir;\n")
+    ..writeln("import 'package:${packageName}_db/${packageName}_db.dart';")
+    ..writeln()
+    ..writeln('extension MakeIterable on fhir.FhirBase {')
+    ..writeln('  /// Returns an iterable of the given type.')
+    ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
+    ..writeln('    return <T>[this as T];')
+    ..writeln('  }')
+    ..writeln('}\n')
+    ..writeln('extension MakeIterableList on Iterable<fhir.FhirBase?> {')
+    ..writeln('  /// Returns an iterable of the given type.')
+    ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
+    ..writeln('    return whereType<T>();')
+    ..writeln('  }')
+    ..writeln('}\n')
+    ..writeln('class SearchParameterLists {')
+    ..writeln('  final stringParams = <StringSearchParametersCompanion>[];')
+    ..writeln('  final tokenParams = <TokenSearchParametersCompanion>[];')
+    ..writeln('  final referenceParams = <ReferenceSearchParametersCompanion>[];')
+    ..writeln('  final dateParams = <DateSearchParametersCompanion>[];')
+    ..writeln('  final numberParams = <NumberSearchParametersCompanion>[];')
+    ..writeln('  final quantityParams = <QuantitySearchParametersCompanion>[];')
+    ..writeln('  final uriParams = <UriSearchParametersCompanion>[];')
+    ..writeln('  final compositeParams = <CompositeSearchParametersCompanion>[];')
+    ..writeln('  final specialParams = <SpecialSearchParametersCompanion>[];')
+    ..writeln('}\n')
+    ..writeln('SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
+    ..writeln('  final resourceType = resource.runtimeType.toString();')
+    ..writeln('  final id = resource.id.toString();')
+    ..writeln('  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
+    ..writeln('  int i = 0;')
+    ..writeln('  final searchParameterLists = SearchParameterLists();')
+    ..writeln('  switch (resource) {');
+
+  // For each resource type
+  for (final t in allResourceTypes) {
+    final dartResourceType = _makeDartClass(t);
+    final expressionList = expressions[dartResourceType];
+    if (expressionList == null || expressionList.isEmpty) continue;
+
+    sb.writeln('    case fhir.$dartResourceType _:');
+
+    for (final exp in expressionList.toSet()) {
+      final (rawExpression, paramType) = exp;
+
+      final (listName, extensionFn) =
+          _typeToFunctionMap[paramType] ?? ('unknownParams', 'toUnknownParam');
+
+      final accessor = _buildDartAccessor(exp);
+      final searchPath = rawExpression;
+
+      sb.writeln('      // $rawExpression ($paramType)');
+
+      final iterableType = _extractIterableType(accessor);
+
+      sb.writeln('      i = 0;');
+      sb.writeln(
+          '      for (final entry in ${_resourceTypeToResource(accessor)} ?? <$iterableType>[]) {');
+      sb.writeln('        searchParameterLists.$listName.addAll(');
+      sb.writeln('          entry.$extensionFn(');
+      final safePath =
+          searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
+      sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
+      sb.writeln('          ),');
+      sb.writeln('        );');
+      sb.writeln('        i++;');
+      sb.writeln('      }');
+    }
+
+    sb.writeln('      break;');
+  }
+
+  sb.writeln('  }');
+  sb.writeln('  return searchParameterLists;');
+  sb.writeln('}');
+
+  // Post-process the generated code
+  var finalDartCode = sb.toString();
+  finalDartCode = finalDartCode.replaceAll(
+    'resource.deceasedX?.exists() and Patient?.deceased != false ?? <fhir.FhirBase>[]',
+    '[fhir.FhirBoolean(resource.deceasedX != null && resource.deceasedBoolean?.valueBoolean != false)]',
+  );
+
+  // Write to disk
+  final outputFile = File('$outputDir/search_parameters.dart');
+  outputFile.writeAsStringSync(finalDartCode);
+  print('Generated db search parameters: ${outputFile.path}');
+}
+
+/// Check if a type name from fhirFieldMap is a FHIR resource type.
+///
+/// Resources have a `meta` field (of type FhirMeta) while data types do not.
+bool _isResourceType(String typeName) {
+  if (typeName.isEmpty) return false;
+  if (typeName[0] != typeName[0].toUpperCase()) return false;
+  final fields = fhirFieldMap[typeName];
+  if (fields == null) return false;
+  return fields.containsKey('meta');
+}
+
+String _makeDartClass(String type) =>
+    ['Group', 'Endpoint', 'List'].contains(type) ? 'Fhir$type' : type;
+
+String _resourceTypeToResource(String s) {
+  final firstSegment = s.split('.').first;
+  return s.replaceFirst(firstSegment, 'resource');
+}
+
+String _extractIterableType(String accessorCode) {
+  final match =
+      RegExp(r'\.makeIterable<fhir\.([\w?]+)>').firstMatch(accessorCode);
+  if (match != null) {
+    final rawType = match.group(1) ?? 'FhirBase';
+    return 'fhir.${rawType.replaceAll('?', '')}';
+  }
+  return 'fhir.FhirBase';
+}
+
+String _firstLetterToUpperCase(String s) {
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+String _fhirFieldToDartName(String field) => const <String>[
+      'abstract', 'else', 'import', 'show', 'as', 'enum', 'in', 'static',
+      'assert', 'export', 'interface', 'super', 'async', 'extends', 'is',
+      'switch', 'await', 'extension', 'late', 'sync', 'break', 'external',
+      'library', 'this', 'case', 'factory', 'mixin', 'throw', 'catch',
+      'false', 'new', 'true', 'class', 'final', 'null', 'try', 'const',
+      'finally', 'on', 'typedef', 'continue', 'for', 'operator', 'var',
+      'covariant', 'function', 'part', 'void', 'default', 'get', 'required',
+      'while', 'deferred', 'hide', 'rethrow', 'with', 'do', 'if', 'return',
+      'yield', 'dynamic', 'implements', 'set',
+    ].contains(field)
+        ? '${field}_'
+        : field;
+
+String _whereIsType(String type) => '''
+?.where((e) {
+    final ref = e?.reference?.toString().split('/') ?? [];
+    return ref.length > 1 && ref[ref.length - 2] == '$type';
+  })''';
+
+String _whereEquals(String field, String type) =>
+    "?.where((e) => e.$field?.valueString == '$type')";
+
+String _inCasePolymorphic(String type, String segment, List<String> segments) {
+  if (type == 'X') {
+    String containingType = '';
+    String currentType = segments[0];
+
+    for (int i = 1; i < segments.length; i++) {
+      if (segments[i] == segment) {
+        containingType = currentType;
+        break;
+      }
+      final fields = fhirFieldMap[currentType];
+      if (fields == null) break;
+      final field = fields[segments[i]];
+      if (field == null) break;
+      currentType = field.type;
+    }
+
+    final typeToAppend =
+        containingType.isNotEmpty ? containingType : segments[0];
+    return '${_firstLetterToUpperCase(segment)}X$typeToAppend';
+  }
+  return type;
+}
+
+String _buildDartAccessor((String, String) searchParameter) {
+  final segments = searchParameter.$1.split('.');
+  if (segments.isEmpty) return '';
+  // Keep segments[0] as the original FHIR type name for resolveSimplePath lookups.
+  // Use dartClassName only when writing Dart code to the output buffer.
+  final dartClassName = _makeDartClass(segments[0]);
+  final sb = StringBuffer();
+  var isList = false;
+  for (var i = 0; i < segments.length; i++) {
+    final segment = segments[i];
+    final priorPath = segments.sublist(0, i).join('.');
+    final fhirField = resolveSimplePath(priorPath);
+    if (fhirField == null) {
+      if (i == 0) {
+        sb.write(dartClassName);
+        if (segments.length == 1) {
+          sb.write('.makeIterable<fhir.$dartClassName>()');
+        }
+      } else {
+        if (isList) {
+          final thisFhirField = resolveSimplePath(priorPath
+              .split('.')
+              .sublist(0, priorPath.split('.').length - 1)
+              .join('.'));
+
+          sb.write(
+              '?.map((e) => e?.${_fhirFieldToDartName(segment)})?.makeIterable<fhir.${thisFhirField!.type}>()');
+        } else if (segment.contains('[')) {
+          final firstSegment = segment.split('[').first;
+          sb.write('.$firstSegment?.firstOrNull');
+        } else {
+          final thisField = resolveSimplePath('$priorPath.$segment');
+          final safeSeg = thisField?.type == 'X' ? '${segment}X' : segment;
+          sb.write('?.${_fhirFieldToDartName(safeSeg)}');
+          if (safeSeg == 'resource' && i == segments.length - 1) {
+            sb.write('?.makeIterable<fhir.Resource>()');
+          }
+          if (thisField != null) {
+            final thisType =
+                _inCasePolymorphic(thisField.type, segment, segments);
+            if (thisType.isFhirPrimitive || i == segments.length - 1) {
+              sb.write('?.makeIterable<fhir.$thisType>()');
+            }
+          }
+        }
+      }
+      continue;
+    }
+    isList = isList || fhirField.isList;
+
+    final pattern = RegExp(r'where\(resolve\(\) is (.+)\)');
+    if (pattern.hasMatch(segment)) {
+      final whereSegments = segment.split(' ');
+      final type = whereSegments[whereSegments.length - 1].split(')')[0];
+      if (i != 0 && isList) {
+        sb.write(
+            '${_whereIsType(type)}?.makeIterable<fhir.${fhirField.type}>()');
+      } else {
+        sb.write(
+            '?.makeIterable<fhir.${fhirField.type}>()${_whereIsType(type)}');
+      }
+      isList = true;
+    } else {
+      final patternType = RegExp(r"where\(type='(.+)'\)");
+      if (patternType.hasMatch(segment)) {
+        final match = patternType.firstMatch(segment);
+        final type = match?.group(1);
+        if (type == null) {
+          throw Exception('Type not found in $segment');
+        }
+
+        if (i != 0 && isList) {
+          sb.write(_whereEquals('type', type));
+        } else {
+          final thisField = fhirFieldMap[fhirField.type]?[segment];
+          var thisType = thisField?.type;
+          if (thisType == null) {
+            throw Exception('Type not found in $segment');
+          }
+          final safeSeg = thisType == 'X' ? '${segment}X' : segment;
+          thisType = _inCasePolymorphic(thisType, segment, segments);
+          sb.write(
+            '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('type', type)}',
+          );
+        }
+        isList = true;
+      } else {
+        final patternSystem = RegExp(r"where\(system='(.+)'\)");
+        if (patternSystem.hasMatch(segment)) {
+          final match = patternSystem.firstMatch(segment);
+          final type = match?.group(1);
+          if (type == null) {
+            throw Exception('Type not found in $segment');
+          }
+
+          if (i != 0 && isList) {
+            sb.write(_whereEquals('system', type));
+            if (i == segments.length - 1) {
+              final thisFhirField = resolveSimplePath(priorPath);
+              sb.write('?.makeIterable<fhir.${thisFhirField!.type}>()');
+            }
+          } else {
+            final thisField = fhirFieldMap[fhirField.type]?[segment];
+            var thisType = thisField?.type;
+            if (thisType == null) {
+              throw Exception('Type not found in $segment');
+            }
+            final safeSeg = thisType == 'X' ? '${segment}X' : segment;
+            thisType = _inCasePolymorphic(thisType, segment, segments);
+            sb.write(
+              '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('system', type)}',
+            );
+          }
+          isList = true;
+        } else if (isList) {
+          final thisField = fhirFieldMap[fhirField.type]?[segment];
+          if (thisField == null) {
+            throw Exception('Field not found in $segment');
+          }
+          final thisType =
+              _inCasePolymorphic(thisField.type, segment, segments);
+          final safeSeg = thisField.type == 'X' ? '${segment}X' : segment;
+          if (thisField.isList) {
+            sb.write(
+              '?.expand((e) => e?.${_fhirFieldToDartName(safeSeg)} ?? <fhir.$thisType>[])',
+            );
+            if (i == segments.length - 1) {
+              sb.write('?.makeIterable<fhir.$thisType>()');
+            }
+          } else {
+            sb.write(
+              '?.map<fhir.$thisType?>((e) => e?.${_fhirFieldToDartName(safeSeg)})',
+            );
+            if (i == segments.length - 1) {
+              sb.write('?.makeIterable<fhir.$thisType>()');
+            }
+          }
+        } else {
+          final patternAs = RegExp(r'as\((.+)\)');
+          if (patternAs.hasMatch(segment)) {
+            final asType = _firstLetterToUpperCase(
+              segment.split('as(').last.split(')').first,
+            );
+            final tempSb = sb.toString();
+            sb
+              ..clear()
+              ..write('${tempSb.substring(0, tempSb.length - 1)}$asType');
+            sb.write('?.makeIterable<fhir.${asType.toNamedDartType}>()');
+          } else {
+            final thisField = fhirFieldMap[fhirField.type]?[segment];
+            final safeSeg = thisField?.type == 'X' ? '${segment}X' : segment;
+            sb.write('?.${_fhirFieldToDartName(safeSeg)}');
+            if (thisField != null && i == segments.length - 1) {
+              final thisType =
+                  _inCasePolymorphic(thisField.type, segment, segments);
+              sb.write('?.makeIterable<fhir.$thisType>()');
+            }
+          }
+        }
+      }
+    }
+  }
+  return sb.toString();
+}

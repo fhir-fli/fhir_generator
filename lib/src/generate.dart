@@ -11,6 +11,9 @@ bool implementationGuideOne = false;
 
 void classesFromStructureDefinitions(
     Generator generator, FhirVersionConfig config) {
+  // Clear the runtime field map in case of multiple runs in the same process
+  fhirFieldMap.clear();
+
   final definitionBundles = _getStructureDefinitionBundles(config);
   final fieldMapBuffer = StringBuffer();
   final classes = <String, WritableClass>{};
