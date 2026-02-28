@@ -128,7 +128,14 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       final (listName, extensionFn) =
           _typeToFunctionMap[paramType] ?? ('unknownParams', 'toUnknownParam');
 
-      final accessor = _buildDartAccessor(exp);
+      String accessor;
+      try {
+        accessor = _buildDartAccessor(exp);
+      } catch (e) {
+        print('Warning: Skipping unsupported search expression: '
+            '$rawExpression — $e');
+        continue;
+      }
       final searchPath = rawExpression;
 
       sb.writeln('      // $rawExpression ($paramType)');
@@ -158,9 +165,12 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
   // Post-process the generated code
   var finalDartCode = sb.toString();
-  finalDartCode = finalDartCode.replaceAll(
-    'resource.deceasedX?.exists() and Patient?.deceased != false ?? <fhir.FhirBase>[]',
-    '[fhir.FhirBoolean(resource.deceasedX != null && resource.deceasedBoolean?.valueBoolean != false)]',
+  finalDartCode = finalDartCode.replaceAllMapped(
+    RegExp(
+      r"resource\.deceasedX\?\.exists\(\) and \w+\?\.deceased != false \?\? <fhir\.FhirBase>\[\]",
+    ),
+    (_) =>
+        '[fhir.FhirBoolean(resource.deceasedX != null && resource.deceasedBoolean?.valueBoolean != false)]',
   );
 
   // Write to disk
@@ -364,33 +374,61 @@ String _buildDartAccessor((String, String) searchParameter) {
           }
           isList = true;
         } else if (isList) {
-          final thisField = fhirFieldMap[fhirField.type]?[segment];
-          if (thisField == null) {
-            throw Exception('Field not found in $segment');
-          }
-          final thisType =
-              _inCasePolymorphic(thisField.type, segment, segments);
-          final safeSeg = thisField.type == 'X' ? '${segment}X' : segment;
-          if (thisField.isList) {
-            sb.write(
-              '?.expand((e) => e?.${_fhirFieldToDartName(safeSeg)} ?? <fhir.$thisType>[])',
+          final patternOfTypeList = RegExp(r'ofType\((.+)\)');
+          if (patternOfTypeList.hasMatch(segment)) {
+            // ofType(X) narrows a polymorphic field — same as as(X).
+            // Rewrite the prior valueX accessor to valueQuantity etc.
+            final ofTypeName = _firstLetterToUpperCase(
+              segment.split('ofType(').last.split(')').first,
             );
+            final dartType = ofTypeName.toNamedDartType;
+            final tempSb = sb.toString();
+            var newSb = tempSb.replaceAllMapped(
+              RegExp(r'fhir\.([A-Z]\w*X[A-Z]\w*)'),
+              (m) => 'fhir.$dartType',
+            );
+            if (i > 0) {
+              final priorSeg = segments[i - 1];
+              newSb = newSb.replaceAll(
+                '?.${priorSeg}X',
+                '?.${priorSeg}$ofTypeName',
+              );
+            }
+            sb
+              ..clear()
+              ..write(newSb);
             if (i == segments.length - 1) {
-              sb.write('?.makeIterable<fhir.$thisType>()');
+              sb.write('?.makeIterable<fhir.$dartType>()');
             }
           } else {
-            sb.write(
-              '?.map<fhir.$thisType?>((e) => e?.${_fhirFieldToDartName(safeSeg)})',
-            );
-            if (i == segments.length - 1) {
-              sb.write('?.makeIterable<fhir.$thisType>()');
+            final thisField = fhirFieldMap[fhirField.type]?[segment];
+            if (thisField == null) {
+              throw Exception('Field not found in $segment');
+            }
+            final thisType =
+                _inCasePolymorphic(thisField.type, segment, segments);
+            final safeSeg = thisField.type == 'X' ? '${segment}X' : segment;
+            if (thisField.isList) {
+              sb.write(
+                '?.expand((e) => e?.${_fhirFieldToDartName(safeSeg)} ?? <fhir.$thisType>[])',
+              );
+              if (i == segments.length - 1) {
+                sb.write('?.makeIterable<fhir.$thisType>()');
+              }
+            } else {
+              sb.write(
+                '?.map<fhir.$thisType?>((e) => e?.${_fhirFieldToDartName(safeSeg)})',
+              );
+              if (i == segments.length - 1) {
+                sb.write('?.makeIterable<fhir.$thisType>()');
+              }
             }
           }
         } else {
-          final patternAs = RegExp(r'as\((.+)\)');
-          if (patternAs.hasMatch(segment)) {
+          final patternAsOrOfType = RegExp(r'(?:as|ofType)\((.+)\)');
+          if (patternAsOrOfType.hasMatch(segment)) {
             final asType = _firstLetterToUpperCase(
-              segment.split('as(').last.split(')').first,
+              segment.split('(').last.split(')').first,
             );
             final tempSb = sb.toString();
             sb
