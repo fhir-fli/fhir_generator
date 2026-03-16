@@ -47,20 +47,21 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   final allResourceTypes =
       fhirFieldMap.keys.where((k) => _isResourceType(k)).toList();
 
-  // A map of resourceType -> a list of (expression, type)
-  final expressions = <String, List<(String, String)>>{};
+  // A map of resourceType -> a list of (expression, type, searchName)
+  final expressions = <String, List<(String, String, String)>>{};
 
   // Initialize expressions for all resource types
   for (final t in allResourceTypes) {
     expressions[_makeDartClass(t)] = [];
   }
 
-  // Extract (expression, type) from each entry in the JSON
+  // Extract (expression, type, name) from each entry in the JSON
   for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
     final resource = entry['resource'];
     final expression = resource['expression'] as String?;
     final type = resource['type'] as String?;
-    if (expression == null || type == null) continue;
+    final name = resource['name'] as String?;
+    if (expression == null || type == null || name == null) continue;
 
     final expressionList = expression.split(' | ');
     for (final exp in expressionList) {
@@ -70,7 +71,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       final resourceType = segments[0];
       if (!allResourceTypes.contains(resourceType)) continue;
 
-      expressions[_makeDartClass(resourceType)]!.add((exp, type));
+      expressions[_makeDartClass(resourceType)]!.add((exp, type, name));
     }
   }
 
@@ -123,7 +124,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     sb.writeln('    case fhir.$dartResourceType _:');
 
     for (final exp in expressionList.toSet()) {
-      final (rawExpression, paramType) = exp;
+      final (rawExpression, paramType, paramName) = exp;
 
       final (listName, extensionFn) =
           _typeToFunctionMap[paramType] ?? ('unknownParams', 'toUnknownParam');
@@ -149,7 +150,9 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       sb.writeln('          entry.$extensionFn(');
       final safePath =
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
-      sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
+      sb.writeln(
+          "            resourceType, id, lastUpdated, $safePath, i,");
+      sb.writeln("            searchName: '$paramName',");
       sb.writeln('          ),');
       sb.writeln('        );');
       sb.writeln('        i++;');
@@ -162,6 +165,49 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   sb.writeln('  }');
   sb.writeln('  return searchParameterLists;');
   sb.writeln('}');
+
+  // Generate the searchParamMap: maps (resourceType, paramName) -> searchPath
+  // This is needed because the HTTP query parameter name (e.g., "monitoring-program-name")
+  // often differs from the FHIR expression path stored in the index
+  // (e.g., "MedicationKnowledge.monitoringProgram.name").
+  sb.writeln();
+  sb.writeln('/// Maps (resourceType, searchParamName) to the indexed search paths.');
+  sb.writeln('/// Used to translate HTTP query parameter names to database search paths.');
+  sb.writeln('const Map<String, Map<String, List<String>>> searchParamMap = {');
+  for (final t in allResourceTypes) {
+    final dartResourceType = _makeDartClass(t);
+    final expressionList = expressions[dartResourceType];
+    if (expressionList == null || expressionList.isEmpty) continue;
+
+    // Build a map of paramName -> [paths] for this resource type
+    final paramPaths = <String, Set<String>>{};
+    for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
+      final resource = entry['resource'];
+      final name = resource['name'] as String?;
+      final expression = resource['expression'] as String?;
+      final bases = resource['base'] as List<dynamic>?;
+      if (name == null || expression == null || bases == null) continue;
+      if (!bases.contains(t)) continue;
+
+      for (final exp in expression.split(' | ')) {
+        final trimmed = exp.trim();
+        if (trimmed.startsWith('$t.')) {
+          paramPaths.putIfAbsent(name, () => {}).add(trimmed);
+        }
+      }
+    }
+
+    if (paramPaths.isEmpty) continue;
+
+    sb.writeln("  '$t': {");
+    for (final entry in paramPaths.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+      final paths = entry.value.toList()..sort();
+      final pathsStr = paths.map((p) => p.contains("'") ? '"$p"' : "'$p'").join(', ');
+      sb.writeln("    '${entry.key}': [$pathsStr],");
+    }
+    sb.writeln('  },');
+  }
+  sb.writeln('};');
 
   // Post-process the generated code
   var finalDartCode = sb.toString();
@@ -259,7 +305,7 @@ String _inCasePolymorphic(String type, String segment, List<String> segments) {
   return type;
 }
 
-String _buildDartAccessor((String, String) searchParameter) {
+String _buildDartAccessor((String, String, String) searchParameter) {
   final segments = searchParameter.$1.split('.');
   if (segments.isEmpty) return '';
   // Keep segments[0] as the original FHIR type name for resolveSimplePath lookups.
