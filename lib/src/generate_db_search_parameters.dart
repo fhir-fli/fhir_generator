@@ -108,7 +108,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     ..writeln('  final specialParams = <SpecialSearchParametersCompanion>[];')
     ..writeln('}\n')
     ..writeln('SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
-    ..writeln('  final resourceType = resource.runtimeType.toString();')
+    ..writeln('  final resourceType = resource.resourceTypeString;')
     ..writeln('  final id = resource.id.toString();')
     ..writeln('  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
     ..writeln('  int i = 0;')
