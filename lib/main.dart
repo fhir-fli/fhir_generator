@@ -47,6 +47,8 @@ void generateClasses(FhirVersionConfig config) {
   print('Search parameters parsed');
   generateDbSearchParameters(config);
   print('DB search parameters generated');
+  generateTypeHierarchy(config);
+  print('Type hierarchy generated');
 }
 
 void finalizeExports(FhirVersionConfig config) {

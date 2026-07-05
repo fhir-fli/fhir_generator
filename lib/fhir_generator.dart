@@ -8,6 +8,7 @@ export 'src/fhir_version_config.dart';
 export 'src/file_io.dart';
 export 'src/generate.dart';
 export 'src/generate_db_search_parameters.dart';
+export 'src/generate_type_hierarchy.dart';
 export 'src/languages.dart';
 export 'src/parse_search_parameters.dart';
 export 'src/resource_utils.dart';
