@@ -9,7 +9,15 @@ import 'package:fhir_generator/fhir_generator.dart';
 ) {
   final fhirVersion = config.packageName;
   final utils = '${fhirVersion}_mapping'; // Utils package for builders
-  final buffer = StringBuffer()..writeln("import 'dart:convert';");
+  final buffer = StringBuffer()
+    ..writeln('// GENERATED CODE - DO NOT EDIT BY HAND.')
+    ..writeln('//')
+    ..writeln('// FHIR resource Builder mirror emitted by fhir_generator '
+        '(builder_class_buffer.dart).')
+    ..writeln('// Regenerate via fhir_generator/generate.sh; do not edit the '
+        'output directly.')
+    ..writeln()
+    ..writeln("import 'dart:convert';");
   final show = <String>[];
   if (classes.values.first.isResource) {
     show.addAll(<String>[
