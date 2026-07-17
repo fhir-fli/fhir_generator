@@ -812,15 +812,15 @@ void _writeEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
 
     if (field.isList) {
       buffer.writeln(
-        '  if (!listEquals<${field.dartType}>($fieldName, o.$fieldName,)) {return false;}',
+        '  if (!FhirBase.listEquals<${field.dartType}>($fieldName, o.$fieldName,)) {return false;}',
       );
     } else if (field.isPolymorphic) {
       buffer.writeln(
-        '  if (!equalsDeepWithNull($fieldName,o.$fieldName,)) {return false;}',
+        '  if (!FhirBase.equalsDeepWithNull($fieldName,o.$fieldName,)) {return false;}',
       );
     } else {
       buffer.writeln(
-        '  if (!equalsDeepWithNull($fieldName,o.$fieldName,)) {return false;}',
+        '  if (!FhirBase.equalsDeepWithNull($fieldName,o.$fieldName,)) {return false;}',
       );
     }
   }
