@@ -188,9 +188,10 @@ void _writeSearchParameterMethod(
           '/// a token search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirString value, '
-            '{FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln("    final paramValue = system != null ? "
-            r"(modifier != null ? '${modifier.toString()}${system.toString()}|${value.toString()}' : '${system.toString()}|${value.toString()}') : (modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
+            '{FhirUri? system,}) {')
+        ..writeln("    final paramValue = system != null "
+            r"? '${system.toString()}|${value.toString()}' "
+            ': value.toString();')
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -199,16 +200,8 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a string search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirString value, '
-            '{SearchModifier? modifier,}) {')
-        ..writeln('    if (modifier != null && '
-            "!['eq', 'ne'].contains(modifier.toString())) {")
-        ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed"
-            " for string type');")
-        ..writeln('    }')
-        ..writeln("    final paramValue = "
-            r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$wireCode', paramValue);")
+        ..writeln('$methodSignature(FhirString value) {')
+        ..writeln("    addParameterValue('$wireCode', value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'number':
@@ -218,11 +211,6 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln('    if (modifier != null && '
-            "!['gt', 'lt', 'ge', 'le', 'ap'].contains(modifier.toString())) {")
-        ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
-            "for $paramType type');")
-        ..writeln('    }')
         ..writeln('    final paramValue = modifier != null')
         ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
         ..writeln(r"            '${unit?.toString() ?? ''}'")
@@ -239,11 +227,6 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln('    if (modifier != null && '
-            "!['gt', 'lt', 'ge', 'le', 'ap'].contains(modifier.toString())) {")
-        ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
-            "for $paramType type');")
-        ..writeln('    }')
         ..writeln('    final paramValue = modifier != null')
         ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
         ..writeln(r"            '${unit?.toString() ?? ''}'")
@@ -257,11 +240,8 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a uri search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirUri value, '
-            '{SearchModifier? modifier,}) {')
-        ..writeln("    final paramValue = "
-            r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$wireCode', paramValue);")
+        ..writeln('$methodSignature(FhirUri value) {')
+        ..writeln("    addParameterValue('$wireCode', value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
   }
