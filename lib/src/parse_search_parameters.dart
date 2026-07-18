@@ -210,12 +210,9 @@ void _writeSearchParameterMethod(
           '/// a numerical search for [$functionName] in the resource \n/// [$resourceType]',
         )
         ..writeln('$methodSignature(FhirDecimal value, '
-            '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln('    final paramValue = modifier != null')
-        ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
-        ..writeln(r"            '${unit?.toString() ?? ''}'")
-        ..writeln(r"        : '${value}|${system?.toString() ?? ''}|'")
-        ..writeln(r"            '${unit?.toString() ?? ''}';")
+            '{SearchModifier? modifier,}) {')
+        ..writeln('    final paramValue =')
+        ..writeln(r"        modifier != null ? '${modifier}${value}' : value.toString();")
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -227,10 +224,11 @@ void _writeSearchParameterMethod(
         )
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
-        ..writeln('    final paramValue = modifier != null')
-        ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
-        ..writeln(r"            '${unit?.toString() ?? ''}'")
-        ..writeln(r"        : '${value}|${system?.toString() ?? ''}|'")
+        ..writeln('    final numberPart =')
+        ..writeln(r"        modifier != null ? '${modifier}${value}' : value.toString();")
+        ..writeln('    final paramValue = (system == null && unit == null)')
+        ..writeln('        ? numberPart')
+        ..writeln(r"        : '$numberPart|${system?.toString() ?? ''}|'")
         ..writeln(r"            '${unit?.toString() ?? ''}';")
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
