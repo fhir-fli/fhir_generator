@@ -39,9 +39,26 @@ Map<String, List<Map<String, String>>> _extractSearchParameters(
     final code = resource['code'] as String;
     final type = resource['type'] as String;
     final components = resource['component'] as List<dynamic>?;
+    final expression = resource['expression'] as String?;
 
     for (final base in baseList) {
-      final resourceType = base as String;
+      var resourceType = base as String;
+
+      // R6 ballot data bug: the SearchParameters of several new resources
+      // (ClinicalAssessment, DeviceAlert, InsuranceProduct,
+      // MolecularDefinition, PersonalRelationship) declare `base: [Resource]`
+      // instead of their actual resource. Every genuine Resource-level
+      // parameter has an underscore code (_id, _lastUpdated, ...), so a
+      // non-underscore code based on Resource is a misattribution — recover
+      // the intended resource from the expression's leading path segment.
+      if (resourceType == 'Resource' && !code.startsWith('_')) {
+        final prefix = expression?.split(RegExp('[. (]')).first;
+        if (prefix != null &&
+            prefix != 'Resource' &&
+            RegExp(r'^[A-Z][A-Za-z]+$').hasMatch(prefix)) {
+          resourceType = prefix;
+        }
+      }
 
       resourceParameters.putIfAbsent(
         resourceType,
@@ -141,7 +158,11 @@ void _writeSearchParameterMethod(
   Map<String, String> param,
   String resourceType,
 ) {
-  final paramCode = param['code']!.replaceAll('-', '_');
+  // The wire name sent to the server must be the SearchParameter.code from
+  // the spec, verbatim (hyphens and all: address-city, value-quantity, ...).
+  // The underscored form exists ONLY to derive the Dart method name.
+  final wireCode = param['code']!;
+  final paramCode = wireCode.replaceAll('-', '_');
   final paramType = param['type']!;
   final methodName = _toPascalCase(paramCode);
   final functionName =
@@ -158,7 +179,7 @@ void _writeSearchParameterMethod(
             '{SearchModifier? modifier,}) {')
         ..writeln("    final paramValue = "
             r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'token':
@@ -170,7 +191,7 @@ void _writeSearchParameterMethod(
             '{FhirUri? system, SearchModifier? modifier,}) {')
         ..writeln("    final paramValue = system != null ? "
             r"(modifier != null ? '${modifier.toString()}${system.toString()}|${value.toString()}' : '${system.toString()}|${value.toString()}') : (modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'string':
@@ -187,7 +208,7 @@ void _writeSearchParameterMethod(
         ..writeln('    }')
         ..writeln("    final paramValue = "
             r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'number':
@@ -202,9 +223,12 @@ void _writeSearchParameterMethod(
         ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
             "for $paramType type');")
         ..writeln('    }')
-        ..writeln("    final paramValue = "
-            r"(modifier != null ? '${modifier.toString()}${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}' : '${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}');")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln('    final paramValue = modifier != null')
+        ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
+        ..writeln(r"            '${unit?.toString() ?? ''}'")
+        ..writeln(r"        : '${value}|${system?.toString() ?? ''}|'")
+        ..writeln(r"            '${unit?.toString() ?? ''}';")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
 
@@ -220,9 +244,12 @@ void _writeSearchParameterMethod(
         ..writeln(r"      throw ArgumentError('Modifier $modifier not allowed "
             "for $paramType type');")
         ..writeln('    }')
-        ..writeln("    final paramValue = "
-            r"(modifier != null ? '${modifier.toString()}${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}' : '${value}|${system?.toString() ?? ''}|${unit?.toString() ?? ''}');")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln('    final paramValue = modifier != null')
+        ..writeln(r"        ? '${modifier}${value}|${system?.toString() ?? ''}|'")
+        ..writeln(r"            '${unit?.toString() ?? ''}'")
+        ..writeln(r"        : '${value}|${system?.toString() ?? ''}|'")
+        ..writeln(r"            '${unit?.toString() ?? ''}';")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
     case 'uri':
@@ -234,13 +261,15 @@ void _writeSearchParameterMethod(
             '{SearchModifier? modifier,}) {')
         ..writeln("    final paramValue = "
             r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
-        ..writeln("    addParameterValue('$paramCode', paramValue);")
+        ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
   }
 }
 
-// Updates the export file (searches.dart)
+// Updates the export files: the in-directory barrel
+// (searches/searches.dart) and the package-level one (lib/src/searches.dart,
+// which is what the package barrel actually exports).
 void _updateSearchExports(FhirVersionConfig config) {
   final searchDir = Directory(config.searchesDirectory);
   final files = searchDir
@@ -248,11 +277,18 @@ void _updateSearchExports(FhirVersionConfig config) {
       .whereType<File>()
       .where((File file) => file.path.endsWith('.dart'))
       .map((File file) => file.path.split('/').last)
+      .where((String file) => file != 'searches.dart')
       .toList()
     ..sort();
 
   File('${config.searchesDirectory}/searches.dart').writeAsStringSync(
-    files.map((String file) => "export '$file';").join('\n'),
+    '${files.map((String file) => "export '$file';").join('\n')}\n',
+  );
+
+  final parentBarrel =
+      File('${Directory(config.searchesDirectory).parent.path}/searches.dart');
+  parentBarrel.writeAsStringSync(
+    '${files.map((String file) => "export 'searches/$file';").join('\n')}\n',
   );
 }
 
