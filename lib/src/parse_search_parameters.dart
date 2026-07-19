@@ -65,14 +65,11 @@ Map<String, List<Map<String, String>>> _extractSearchParameters(
         () => <Map<String, String>>[],
       );
 
-      if (components != null && components.isNotEmpty) {
-        _addCompositeParameters(
-          resourceType,
-          code,
-          components,
-          resourceParameters,
-        );
-      } else {
+      // Composite parameters (46 in R4) are not yet generated: their wire
+      // form is [comp1]$[comp2] with each component typed by ANOTHER
+      // SearchParameter (referenced by definition URL) — needs a dedicated
+      // emission design. Use add() for them meanwhile.
+      if (components == null || components.isEmpty) {
         resourceParameters[resourceType]!.add(
           <String, String>{'code': code, 'type': type},
         );
@@ -80,30 +77,6 @@ Map<String, List<Map<String, String>>> _extractSearchParameters(
     }
   }
   return resourceParameters;
-}
-
-// Adds composite search parameters to the resource parameters
-void _addCompositeParameters(
-  String resourceType,
-  String code,
-  List<dynamic> components,
-  Map<String, List<Map<String, String>>> resourceParameters,
-) {
-  for (final component in components) {
-    final componentDetails = component as Map<String, dynamic>;
-    final componentCode = componentDetails['code'] as String? ?? '';
-    final componentType = componentDetails['type'] as String?;
-
-    if (componentCode.isNotEmpty) {
-      resourceParameters[resourceType]!.add(
-        <String, String>{
-          'code': '$code-$componentCode',
-          if (componentType != null && componentType.isNotEmpty)
-            'type': componentType,
-        },
-      );
-    }
-  }
 }
 
 // Generates search files for each resource type
@@ -204,6 +177,17 @@ void _writeSearchParameterMethod(
         ..writeln("    addParameterValue('$wireCode', value.toString());")
         ..writeln('    return this;')
         ..writeln('  }\n');
+    case 'reference':
+      buffer
+        ..writeln(
+          '/// a reference search for [$functionName] in the resource \n'
+          '/// [$resourceType]\n'
+          '/// (accepts an id, a `Type/id` relative reference, or a URL)',
+        )
+        ..writeln('$methodSignature(FhirString value) {')
+        ..writeln("    addParameterValue('$wireCode', value.toString());")
+        ..writeln('    return this;')
+        ..writeln('  }\n');
     case 'number':
       buffer
         ..writeln(
@@ -271,7 +255,14 @@ void _updateSearchExports(FhirVersionConfig config) {
 }
 
 String _methodName(String name) {
-  final reservedWords = <String>['class', 'case'];
+  // Dart reserved words cannot be identifiers; such methods get a trailing
+  // underscore (class_, for_, in_, ...) per the existing convention.
+  const reservedWords = <String>[
+    'assert', 'break', 'case', 'catch', 'class', 'const', 'continue',
+    'default', 'do', 'else', 'enum', 'extends', 'false', 'final', 'finally',
+    'for', 'if', 'in', 'is', 'new', 'null', 'rethrow', 'return', 'super',
+    'switch', 'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with',
+  ];
   final newName = name.substring(0, 1).toLowerCase() + name.substring(1);
   return reservedWords.contains(newName) ? '${newName}_' : newName;
 }
