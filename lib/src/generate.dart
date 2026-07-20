@@ -472,12 +472,42 @@ String getEnumNameFromValueSet(
       valueSet['title'] as String? ??
       valueSetUrl.split('/').last.split('|').first;
 
-  final enumName = valueSetName.upperCamelCase;
+  final enumName =
+      _restoreTypeNameCasing(valueSetName.upperCamelCase, nameMap);
   if (enumName.isResource ||
       nameMap.containsKey(enumName.toLowerCase()) ||
       nameMap.containsValue(enumName.toLowerCase()) ||
       enumNameOverlaps.contains(enumName.toLowerCase())) {
     return '${enumName}Enum';
+  }
+  return enumName;
+}
+
+/// HL7 spec data sometimes writes a multi-word type name as a single
+/// lowercase token in a ValueSet name or id (e.g. `medicationrequest-status`,
+/// `messageheader-response-request`), so [upperCamelCase] derives names like
+/// `MedicationrequestStatus`. When the derived name begins with a known
+/// schema type name modulo casing, restore the canonical casing from the
+/// schema (`MedicationRequestStatus`).
+String _restoreTypeNameCasing(String enumName, Map<String, String> nameMap) {
+  final lower = enumName.toLowerCase();
+  final candidates = nameMap.keys.where(lower.startsWith).toList()
+    ..sort((String a, String b) => b.length.compareTo(a.length));
+  for (final key in candidates) {
+    final canonical = nameMap[key]!;
+    // Only same-letters re-casings of multi-word type names qualify (this
+    // skips lowercase primitives like `code` and underscored backbone keys
+    // like `MessageHeader_Response`); otherwise fall through to the
+    // next-longest candidate.
+    if (canonical.toLowerCase() != key ||
+        canonical[0] != canonical[0].toUpperCase() ||
+        !canonical.substring(1).contains(RegExp('[A-Z]'))) {
+      continue;
+    }
+    if (enumName.startsWith(canonical)) {
+      return enumName; // already canonically cased
+    }
+    return canonical + enumName.substring(canonical.length);
   }
   return enumName;
 }
