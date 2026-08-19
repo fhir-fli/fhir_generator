@@ -196,7 +196,8 @@ void _writeSearchParameterMethod(
         ..writeln('$methodSignature(FhirDecimal value, '
             '{SearchModifier? modifier,}) {')
         ..writeln('    final paramValue =')
-        ..writeln(r"        modifier != null ? '${modifier}${value}' : value.toString();")
+        ..writeln(
+            r"        modifier != null ? '${modifier}${value}' : value.toString();")
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -209,7 +210,8 @@ void _writeSearchParameterMethod(
         ..writeln('$methodSignature(FhirDecimal value, '
             '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
         ..writeln('    final numberPart =')
-        ..writeln(r"        modifier != null ? '${modifier}${value}' : value.toString();")
+        ..writeln(
+            r"        modifier != null ? '${modifier}${value}' : value.toString();")
         ..writeln('    final paramValue = (system == null && unit == null)')
         ..writeln('        ? numberPart')
         ..writeln(r"        : '$numberPart|${system?.toString() ?? ''}|'")
@@ -258,10 +260,39 @@ String _methodName(String name) {
   // Dart reserved words cannot be identifiers; such methods get a trailing
   // underscore (class_, for_, in_, ...) per the existing convention.
   const reservedWords = <String>[
-    'assert', 'break', 'case', 'catch', 'class', 'const', 'continue',
-    'default', 'do', 'else', 'enum', 'extends', 'false', 'final', 'finally',
-    'for', 'if', 'in', 'is', 'new', 'null', 'rethrow', 'return', 'super',
-    'switch', 'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with',
+    'assert',
+    'break',
+    'case',
+    'catch',
+    'class',
+    'const',
+    'continue',
+    'default',
+    'do',
+    'else',
+    'enum',
+    'extends',
+    'false',
+    'final',
+    'finally',
+    'for',
+    'if',
+    'in',
+    'is',
+    'new',
+    'null',
+    'rethrow',
+    'return',
+    'super',
+    'switch',
+    'this',
+    'throw',
+    'true',
+    'try',
+    'var',
+    'void',
+    'while',
+    'with',
   ];
   final newName = name.substring(0, 1).toLowerCase() + name.substring(1);
   return reservedWords.contains(newName) ? '${newName}_' : newName;

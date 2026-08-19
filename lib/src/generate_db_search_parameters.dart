@@ -79,7 +79,8 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   final packageName = config.packageName;
   final sb = StringBuffer()
     ..writeln('// ignore_for_file: dead_null_aware_expression')
-    ..writeln('// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions')
+    ..writeln(
+        '// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions')
     ..writeln('// Do not edit by hand.\n')
     ..writeln("import 'package:$packageName/$packageName.dart' as fhir;\n")
     ..writeln("import 'package:${packageName}_db/${packageName}_db.dart';")
@@ -99,18 +100,22 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     ..writeln('class SearchParameterLists {')
     ..writeln('  final stringParams = <StringSearchParametersCompanion>[];')
     ..writeln('  final tokenParams = <TokenSearchParametersCompanion>[];')
-    ..writeln('  final referenceParams = <ReferenceSearchParametersCompanion>[];')
+    ..writeln(
+        '  final referenceParams = <ReferenceSearchParametersCompanion>[];')
     ..writeln('  final dateParams = <DateSearchParametersCompanion>[];')
     ..writeln('  final numberParams = <NumberSearchParametersCompanion>[];')
     ..writeln('  final quantityParams = <QuantitySearchParametersCompanion>[];')
     ..writeln('  final uriParams = <UriSearchParametersCompanion>[];')
-    ..writeln('  final compositeParams = <CompositeSearchParametersCompanion>[];')
+    ..writeln(
+        '  final compositeParams = <CompositeSearchParametersCompanion>[];')
     ..writeln('  final specialParams = <SpecialSearchParametersCompanion>[];')
     ..writeln('}\n')
-    ..writeln('SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
+    ..writeln(
+        'SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
     ..writeln('  final resourceType = resource.resourceTypeString;')
     ..writeln('  final id = resource.id.toString();')
-    ..writeln('  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
+    ..writeln(
+        '  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
     ..writeln('  int i = 0;')
     ..writeln('  final searchParameterLists = SearchParameterLists();')
     ..writeln('  switch (resource) {');
@@ -150,8 +155,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       sb.writeln('          entry.$extensionFn(');
       final safePath =
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
-      sb.writeln(
-          "            resourceType, id, lastUpdated, $safePath, i,");
+      sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
       sb.writeln("            searchName: '$paramName',");
       sb.writeln('          ),');
       sb.writeln('        );');
@@ -171,8 +175,10 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   // often differs from the FHIR expression path stored in the index
   // (e.g., "MedicationKnowledge.monitoringProgram.name").
   sb.writeln();
-  sb.writeln('/// Maps (resourceType, searchParamName) to the indexed search paths.');
-  sb.writeln('/// Used to translate HTTP query parameter names to database search paths.');
+  sb.writeln(
+      '/// Maps (resourceType, searchParamName) to the indexed search paths.');
+  sb.writeln(
+      '/// Used to translate HTTP query parameter names to database search paths.');
   sb.writeln('const Map<String, Map<String, List<String>>> searchParamMap = {');
   for (final t in allResourceTypes) {
     final dartResourceType = _makeDartClass(t);
@@ -200,9 +206,11 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     if (paramPaths.isEmpty) continue;
 
     sb.writeln("  '$t': {");
-    for (final entry in paramPaths.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+    for (final entry in paramPaths.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key))) {
       final paths = entry.value.toList()..sort();
-      final pathsStr = paths.map((p) => p.contains("'") ? '"$p"' : "'$p'").join(', ');
+      final pathsStr =
+          paths.map((p) => p.contains("'") ? '"$p"' : "'$p'").join(', ');
       sb.writeln("    '${entry.key}': [$pathsStr],");
     }
     sb.writeln('  },');
@@ -259,15 +267,69 @@ String _firstLetterToUpperCase(String s) {
 }
 
 String _fhirFieldToDartName(String field) => const <String>[
-      'abstract', 'else', 'import', 'show', 'as', 'enum', 'in', 'static',
-      'assert', 'export', 'interface', 'super', 'async', 'extends', 'is',
-      'switch', 'await', 'extension', 'late', 'sync', 'break', 'external',
-      'library', 'this', 'case', 'factory', 'mixin', 'throw', 'catch',
-      'false', 'new', 'true', 'class', 'final', 'null', 'try', 'const',
-      'finally', 'on', 'typedef', 'continue', 'for', 'operator', 'var',
-      'covariant', 'function', 'part', 'void', 'default', 'get', 'required',
-      'while', 'deferred', 'hide', 'rethrow', 'with', 'do', 'if', 'return',
-      'yield', 'dynamic', 'implements', 'set',
+      'abstract',
+      'else',
+      'import',
+      'show',
+      'as',
+      'enum',
+      'in',
+      'static',
+      'assert',
+      'export',
+      'interface',
+      'super',
+      'async',
+      'extends',
+      'is',
+      'switch',
+      'await',
+      'extension',
+      'late',
+      'sync',
+      'break',
+      'external',
+      'library',
+      'this',
+      'case',
+      'factory',
+      'mixin',
+      'throw',
+      'catch',
+      'false',
+      'new',
+      'true',
+      'class',
+      'final',
+      'null',
+      'try',
+      'const',
+      'finally',
+      'on',
+      'typedef',
+      'continue',
+      'for',
+      'operator',
+      'var',
+      'covariant',
+      'function',
+      'part',
+      'void',
+      'default',
+      'get',
+      'required',
+      'while',
+      'deferred',
+      'hide',
+      'rethrow',
+      'with',
+      'do',
+      'if',
+      'return',
+      'yield',
+      'dynamic',
+      'implements',
+      'set',
     ].contains(field)
         ? '${field}_'
         : field;

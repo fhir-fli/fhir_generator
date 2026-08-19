@@ -472,8 +472,7 @@ String getEnumNameFromValueSet(
       valueSet['title'] as String? ??
       valueSetUrl.split('/').last.split('|').first;
 
-  final enumName =
-      _restoreTypeNameCasing(valueSetName.upperCamelCase, nameMap);
+  final enumName = _restoreTypeNameCasing(valueSetName.upperCamelCase, nameMap);
   if (enumName.isResource ||
       nameMap.containsKey(enumName.toLowerCase()) ||
       nameMap.containsValue(enumName.toLowerCase()) ||

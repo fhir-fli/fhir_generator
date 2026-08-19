@@ -35,12 +35,14 @@ void generateTypeHierarchy(FhirVersionConfig config) {
   }
   for (final sd in byName.values) {
     final base = sd['baseDefinition'] as String?;
-    if (base != null && !byName.containsKey(base.substring(canonicalPrefix.length))) {
+    if (base != null &&
+        !byName.containsKey(base.substring(canonicalPrefix.length))) {
       throw StateError('Unresolved baseDefinition for ${sd['name']}: $base');
     }
   }
 
-  final outFile = File('${config.fhirDirectory}/utils/fhir_type_hierarchy.dart');
+  final outFile =
+      File('${config.fhirDirectory}/utils/fhir_type_hierarchy.dart');
   final sink = outFile.openSync(mode: FileMode.write);
   void write(String s) {
     sink.writeStringSync(s);
@@ -142,7 +144,8 @@ List<Map<String, dynamic>> _readStructureDefinitions(
   final bundle = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
   final entries = bundle['entry'] as List<dynamic>;
   return entries
-      .map((e) => (e as Map<String, dynamic>)['resource'] as Map<String, dynamic>)
+      .map((e) =>
+          (e as Map<String, dynamic>)['resource'] as Map<String, dynamic>)
       .where((r) => r['resourceType'] == 'StructureDefinition')
       .toList();
 }

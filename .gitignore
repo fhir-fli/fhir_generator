@@ -8,3 +8,10 @@ pubspec.lock
 
 # Zip files for terminologies (and anything else)
 *.zip
+
+# Downloaded HL7 definition bundles: build inputs, not source.
+# (search-parameters.json is tracked and stays tracked.)
+fhir_r*/definitions.json/profiles-resources.json
+fhir_r*/definitions.json/profiles-types.json
+fhir_r*/definitions.json/definitions.json/
+fhir_r*/definitions.json/__MACOSX/
