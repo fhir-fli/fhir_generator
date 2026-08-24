@@ -4,7 +4,10 @@
 .dart_tool/
 .packages
 build/
+# Application packages check their lock in (dart.dev): the lock is the only
+# record of what an app actually built against. Library packages leave it out.
 pubspec.lock
+!/pubspec.lock
 
 # Zip files for terminologies (and anything else)
 *.zip
