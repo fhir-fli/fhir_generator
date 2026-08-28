@@ -22,11 +22,20 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
 ///
 /// For example, `resolveSimplePath('Patient.identifier')` returns the
 /// FhirField for the `identifier` field on Patient.
+/// Types whose Dart class name is prefixed because Dart reserves the word.
+const _renamedTypes = {'Group', 'Endpoint', 'List'};
+
 FhirField? resolveSimplePath(String path) {
   final segments = path.split('.');
   if (segments.isEmpty) return null;
 
-  String? currentType = segments[0];
+  // The map keys Group, Endpoint and List by their Dart class names, because
+  // Dart reserves those words. Search expressions name them as FHIR does, so
+  // the leading segment has to be mapped or nothing under those three
+  // resolves — which silently produced uncompilable accessors for them.
+  String? currentType = _renamedTypes.contains(segments[0])
+      ? 'Fhir' + segments[0]
+      : segments[0];
   FhirField? lastField;
 
   for (int i = 1; i < segments.length; i++) {

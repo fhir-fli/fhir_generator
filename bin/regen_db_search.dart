@@ -15,34 +15,39 @@ void main(List<String> args) {
   final content = fieldMapFile.readAsStringSync();
 
   final typePattern = RegExp(r"'(\w+)': <String, FhirField>\{");
-  final fieldPattern =
-      RegExp(r"'(\w+)': const FhirField\((true|false), '(\w+)'\)");
+  // Tolerant of line wrapping. `dart format` breaks the longer entries across
+  // lines, and a single-line pattern silently could not see 208 of the 17,071
+  // fields in the R4 map — enough to lose whole search parameters, because a
+  // field the loader cannot see makes the accessor compiler throw
+  // "Field not found".
+  final fieldPattern = RegExp(
+    r"'(\w+)':\s*const FhirField\(\s*(true|false),\s*'(\w+)',?\s*\)",
+    multiLine: true,
+  );
 
   // Clear any previous state
   runtime.fhirFieldMap.clear();
 
-  String? currentType;
-  int fieldCount = 0;
-  for (final line in content.split('\n')) {
-    final typeMatch = typePattern.firstMatch(line);
-    if (typeMatch != null) {
-      currentType = typeMatch.group(1);
-      runtime.fhirFieldMap[currentType!] = {};
-      continue;
-    }
-    if (currentType != null) {
-      final fieldMatch = fieldPattern.firstMatch(line);
-      if (fieldMatch != null) {
-        final fieldName = fieldMatch.group(1)!;
-        final isList = fieldMatch.group(2) == 'true';
-        final type = fieldMatch.group(3)!;
-        runtime.fhirFieldMap[currentType]![fieldName] =
-            runtime.FhirField(isList, type);
-        fieldCount++;
-      }
-      if (line.trimRight() == '  },') {
-        currentType = null;
-      }
+  // Split into per-type blocks first, then scan each block whole, so an entry
+  // wrapped across lines is still found.
+  var fieldCount = 0;
+  final typeMatches = typePattern.allMatches(content).toList();
+  for (var i = 0; i < typeMatches.length; i++) {
+    final typeName = typeMatches[i].group(1)!;
+    final blockStart = typeMatches[i].end;
+    final blockEnd = i + 1 < typeMatches.length
+        ? typeMatches[i + 1].start
+        : content.length;
+    final block = content.substring(blockStart, blockEnd);
+
+    runtime.fhirFieldMap[typeName] = {};
+    for (final fieldMatch in fieldPattern.allMatches(block)) {
+      final fieldName = fieldMatch.group(1)!;
+      final isList = fieldMatch.group(2) == 'true';
+      final type = fieldMatch.group(3)!;
+      runtime.fhirFieldMap[typeName]![fieldName] =
+          runtime.FhirField(isList, type);
+      fieldCount++;
     }
   }
 

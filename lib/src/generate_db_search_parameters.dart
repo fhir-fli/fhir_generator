@@ -65,13 +65,34 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
     final expressionList = expression.split(' | ');
     for (final exp in expressionList) {
-      final segments = exp.split('.');
+      // Normalise before anything looks at the shape.
+      //
+      // The specification writes every polymorphic search parameter wrapped in
+      // parentheses — `(Observation.value as Quantity)` in R4,
+      // `(ActivityDefinition.useContext.value.ofType(CodeableConcept))` in
+      // R5/R6. Splitting that on '.' yields `(Observation` as the first
+      // segment, which matches no resource type, and the parameter was dropped
+      // here by the membership test below — silently, before it ever reached
+      // the accessor compiler, so not even the "unsupported expression"
+      // warning fired. That cost 136 of R4's search parameters, including
+      // value-quantity, value-concept and medication.
+      //
+      // The infix `x as T` is rewritten to `x.ofType(T)`, which the compiler
+      // already understands: `AdverseEvent.occurrence.ofType(Period)` has
+      // always compiled. Only the spelling was unsupported.
+      final normalised = _normaliseExpression(exp);
+
+      final segments = normalised.split('.');
       if (segments.isEmpty) continue;
 
-      final resourceType = segments[0];
+      // _makeDartClass, because fhir_field_map keys Endpoint, Group and List
+      // by their Dart class names (FhirEndpoint, ...) while the expression
+      // names them as FHIR does. Comparing the two unmapped dropped all 27 of
+      // their search parameters.
+      final resourceType = _makeDartClass(segments[0]);
       if (!allResourceTypes.contains(resourceType)) continue;
 
-      expressions[_makeDartClass(resourceType)]!.add((exp, type, name));
+      expressions[resourceType]!.add((normalised, type, name));
     }
   }
 
@@ -115,8 +136,9 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     ..writeln('  final resourceType = resource.resourceTypeString;')
     ..writeln('  final id = resource.id.toString();')
     ..writeln(
-        '  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
-    ..writeln('  int i = 0;')
+        '  final lastUpdated =\n'
+        '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;')
+    ..writeln('  var i = 0;')
     ..writeln('  final searchParameterLists = SearchParameterLists();')
     ..writeln('  switch (resource) {');
 
@@ -242,6 +264,46 @@ bool _isResourceType(String typeName) {
   final fields = fhirFieldMap[typeName];
   if (fields == null) return false;
   return fields.containsKey('meta');
+}
+
+/// Rewrites a search expression into the subset [_buildDartAccessor] parses.
+///
+/// Two spellings the specification uses that the accessor compiler does not:
+///
+///   `(Observation.value as Quantity)`  -> `Observation.value.ofType(Quantity)`
+///   `(X.useContext.value.ofType(Y))`   -> `X.useContext.value.ofType(Y)`
+///
+/// Both are ordinary FHIRPath; the compiler simply recognises the function
+/// form and not the parenthesised or infix ones. This is a spelling change,
+/// not a semantic one.
+String _normaliseExpression(String expression) {
+  var e = expression.trim();
+
+  // Strip one balanced wrapping pair, and only if it wraps the whole thing.
+  while (e.startsWith('(') && e.endsWith(')')) {
+    var depth = 0;
+    var wrapsAll = true;
+    for (var i = 0; i < e.length; i++) {
+      if (e[i] == '(') depth++;
+      if (e[i] == ')') depth--;
+      if (depth == 0 && i < e.length - 1) {
+        wrapsAll = false;
+        break;
+      }
+    }
+    if (!wrapsAll) break;
+    e = e.substring(1, e.length - 1).trim();
+  }
+
+  // Infix cast to the function form, e.g. `Observation.value as Quantity`.
+  // Anchored at the end so a nested `as` inside a where() is left alone.
+  final infix = RegExp(r'^(.*?)\s+as\s+([A-Za-z][A-Za-z0-9]*)$');
+  final match = infix.firstMatch(e);
+  if (match != null) {
+    e = '${match.group(1)}.ofType(${match.group(2)})';
+  }
+
+  return e;
 }
 
 String _makeDartClass(String type) =>

@@ -145,11 +145,18 @@ class FhirField {
 
 /// Resolves a simple path to a FHIR field, this means it can only have
 /// identifiers and ".", it is not in anyway a full FHIRPath implementation
+/// Types whose Dart class name is prefixed because Dart reserves the word.
+const _renamedTypes = {'Group', 'Endpoint', 'List'};
+
 FhirField? resolveSimplePath(String path) {
   final segments = path.split('.');
   if (segments.isEmpty) return null;
 
-  var currentType = segments.first;
+  // See the note in fhir_field_map_runtime.dart: Group, Endpoint and List are
+  // keyed by their Dart class names because Dart reserves those words.
+  var currentType = _renamedTypes.contains(segments.first)
+      ? 'Fhir' + segments.first
+      : segments.first;
 
   // Walk through each segment of the path
   for (var i = 1; i < segments.length; i++) {
