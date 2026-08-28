@@ -65,13 +65,34 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
     final expressionList = expression.split(' | ');
     for (final exp in expressionList) {
-      final segments = exp.split('.');
+      // Normalise before anything looks at the shape.
+      //
+      // The specification writes every polymorphic search parameter wrapped in
+      // parentheses — `(Observation.value as Quantity)` in R4,
+      // `(ActivityDefinition.useContext.value.ofType(CodeableConcept))` in
+      // R5/R6. Splitting that on '.' yields `(Observation` as the first
+      // segment, which matches no resource type, and the parameter was dropped
+      // here by the membership test below — silently, before it ever reached
+      // the accessor compiler, so not even the "unsupported expression"
+      // warning fired. That cost 136 of R4's search parameters, including
+      // value-quantity, value-concept and medication.
+      //
+      // The infix `x as T` is rewritten to `x.ofType(T)`, which the compiler
+      // already understands: `AdverseEvent.occurrence.ofType(Period)` has
+      // always compiled. Only the spelling was unsupported.
+      final normalised = _normaliseExpression(exp);
+
+      final segments = normalised.split('.');
       if (segments.isEmpty) continue;
 
-      final resourceType = segments[0];
+      // _makeDartClass, because fhir_field_map keys Endpoint, Group and List
+      // by their Dart class names (FhirEndpoint, ...) while the expression
+      // names them as FHIR does. Comparing the two unmapped dropped all 27 of
+      // their search parameters.
+      final resourceType = _makeDartClass(segments[0]);
       if (!allResourceTypes.contains(resourceType)) continue;
 
-      expressions[_makeDartClass(resourceType)]!.add((exp, type, name));
+      expressions[resourceType]!.add((normalised, type, name));
     }
   }
 
@@ -114,9 +135,9 @@ void generateDbSearchParameters(FhirVersionConfig config) {
         'SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
     ..writeln('  final resourceType = resource.resourceTypeString;')
     ..writeln('  final id = resource.id.toString();')
-    ..writeln(
-        '  final lastUpdated = resource.meta!.lastUpdated!.valueDateTime!;')
-    ..writeln('  int i = 0;')
+    ..writeln('  final lastUpdated =\n'
+        '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;')
+    ..writeln('  var i = 0;')
     ..writeln('  final searchParameterLists = SearchParameterLists();')
     ..writeln('  switch (resource) {');
 
@@ -244,6 +265,46 @@ bool _isResourceType(String typeName) {
   return fields.containsKey('meta');
 }
 
+/// Rewrites a search expression into the subset [_buildDartAccessor] parses.
+///
+/// Two spellings the specification uses that the accessor compiler does not:
+///
+///   `(Observation.value as Quantity)`  -> `Observation.value.ofType(Quantity)`
+///   `(X.useContext.value.ofType(Y))`   -> `X.useContext.value.ofType(Y)`
+///
+/// Both are ordinary FHIRPath; the compiler simply recognises the function
+/// form and not the parenthesised or infix ones. This is a spelling change,
+/// not a semantic one.
+String _normaliseExpression(String expression) {
+  var e = expression.trim();
+
+  // Strip one balanced wrapping pair, and only if it wraps the whole thing.
+  while (e.startsWith('(') && e.endsWith(')')) {
+    var depth = 0;
+    var wrapsAll = true;
+    for (var i = 0; i < e.length; i++) {
+      if (e[i] == '(') depth++;
+      if (e[i] == ')') depth--;
+      if (depth == 0 && i < e.length - 1) {
+        wrapsAll = false;
+        break;
+      }
+    }
+    if (!wrapsAll) break;
+    e = e.substring(1, e.length - 1).trim();
+  }
+
+  // Infix cast to the function form, e.g. `Observation.value as Quantity`.
+  // Anchored at the end so a nested `as` inside a where() is left alone.
+  final infix = RegExp(r'^(.*?)\s+as\s+([A-Za-z][A-Za-z0-9]*)$');
+  final match = infix.firstMatch(e);
+  if (match != null) {
+    e = '${match.group(1)}.ofType(${match.group(2)})';
+  }
+
+  return e;
+}
+
 String _makeDartClass(String type) =>
     ['Group', 'Endpoint', 'List'].contains(type) ? 'Fhir$type' : type;
 
@@ -340,8 +401,20 @@ String _whereIsType(String type) => '''
     return ref.length > 1 && ref[ref.length - 2] == '$type';
   })''';
 
-String _whereEquals(String field, String type) =>
-    "?.where((e) => e.$field?.valueString == '$type')";
+/// `where(field='value')` compares a primitive, so it only makes sense when
+/// the field IS one. `Identifier.type` is a CodeableConcept, and emitting
+/// `e.type?.valueString` for it produced Dart that does not compile.
+String _whereEquals(String field, String type, {String? ownerType}) {
+  final fieldType = ownerType == null ? null : fhirFieldMap[ownerType]?[field];
+  if (ownerType != null &&
+      (fieldType == null || !fieldType.type.isFhirPrimitive)) {
+    throw Exception(
+      "where($field='$type') needs a primitive, "
+      'but $ownerType.$field is ${fieldType?.type ?? 'unknown'}',
+    );
+  }
+  return "?.where((e) => e.$field?.valueString == '$type')";
+}
 
 String _inCasePolymorphic(String type, String segment, List<String> segments) {
   if (type == 'X') {
@@ -377,6 +450,17 @@ String _buildDartAccessor((String, String, String) searchParameter) {
   var isList = false;
   for (var i = 0; i < segments.length; i++) {
     final segment = segments[i];
+    if (i > 0 && segments[i - 1].startsWith('ofType(')) {
+      // `ofType(X).text` — the accessor has already collapsed to a collection
+      // by this point, so the trailing member lands on Iterable and does not
+      // compile. Skip rather than emit it.
+      throw Exception('chained after ofType(): ${searchParameter.$1}');
+    }
+    if (segment.startsWith('extension(')) {
+      // Would emit `resource.extension(url)` — a method call on a resource,
+      // which is not what the model offers. Skip rather than emit it.
+      throw Exception('extension() is not supported: ${searchParameter.$1}');
+    }
     final priorPath = segments.sublist(0, i).join('.');
     final fhirField = resolveSimplePath(priorPath);
     if (fhirField == null) {
@@ -439,7 +523,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
         }
 
         if (i != 0 && isList) {
-          sb.write(_whereEquals('type', type));
+          sb.write(_whereEquals('type', type, ownerType: fhirField.type));
         } else {
           final thisField = fhirFieldMap[fhirField.type]?[segment];
           var thisType = thisField?.type;
@@ -449,7 +533,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           final safeSeg = thisType == 'X' ? '${segment}X' : segment;
           thisType = _inCasePolymorphic(thisType, segment, segments);
           sb.write(
-            '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('type', type)}',
+            '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('type', type, ownerType: fhirField.type)}',
           );
         }
         isList = true;
@@ -463,7 +547,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           }
 
           if (i != 0 && isList) {
-            sb.write(_whereEquals('system', type));
+            sb.write(_whereEquals('system', type, ownerType: fhirField.type));
             if (i == segments.length - 1) {
               final thisFhirField = resolveSimplePath(priorPath);
               sb.write('?.makeIterable<fhir.${thisFhirField!.type}>()');
@@ -477,7 +561,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final safeSeg = thisType == 'X' ? '${segment}X' : segment;
             thisType = _inCasePolymorphic(thisType, segment, segments);
             sb.write(
-              '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('system', type)}',
+              '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('system', type, ownerType: fhirField.type)}',
             );
           }
           isList = true;
@@ -489,6 +573,26 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final ofTypeName = _firstLetterToUpperCase(
               segment.split('ofType(').last.split(')').first,
             );
+
+            // Same fail-closed check as the non-list branch: only emit a
+            // concrete variant the model actually declares.
+            final ownerPath = segments.sublist(0, i - 1).join('.');
+            final ownerField = resolveSimplePath(ownerPath);
+            final ownerType = ownerField?.type ?? _makeDartClass(segments[0]);
+            final plainField = fhirFieldMap[ownerType]?[segments[i - 1]];
+            final concreteField = '${segments[i - 1]}$ofTypeName';
+            // See the note on the other ofType site: narrowing to the type the
+            // field already has is a no-op.
+            final isNoOp = plainField != null && plainField.type == ofTypeName;
+            if (!isNoOp && fhirFieldMap[ownerType]?[concreteField] == null) {
+              throw Exception(
+                'No $ownerType.$concreteField for ${searchParameter.$1}',
+              );
+            }
+            if (isNoOp) {
+              continue;
+            }
+
             final dartType = ofTypeName.toNamedDartType;
             final tempSb = sb.toString();
             var newSb = tempSb.replaceAllMapped(
@@ -538,6 +642,35 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final asType = _firstLetterToUpperCase(
               segment.split('(').last.split(')').first,
             );
+
+            // Fail closed. A choice element only has the concrete variants the
+            // model actually declares — Observation.value has valueQuantity
+            // and valueCodeableConcept but no valueCanonical or valueMarkdown,
+            // even though the specification lists search parameters for them.
+            // Emitting the accessor regardless produced Dart that referenced a
+            // getter that does not exist, so the whole package stopped
+            // compiling. Throwing here skips the parameter with a warning,
+            // which is what the caller already expects for anything it cannot
+            // express.
+            final ownerPath = segments.sublist(0, i - 1).join('.');
+            final ownerField = resolveSimplePath(ownerPath);
+            final ownerType = ownerField?.type ?? _makeDartClass(segments[0]);
+            final plainField = fhirFieldMap[ownerType]?[segments[i - 1]];
+            final concreteField = '${segments[i - 1]}$asType';
+            // A narrowing to the type the field already has is a no-op —
+            // TestScript.scope.conformance is a CodeableConcept and the
+            // specification still writes ofType(CodeableConcept) on it. Leave
+            // the accessor alone rather than inventing conformanceCodeableConcept.
+            final isNoOp = plainField != null && plainField.type == asType;
+            if (!isNoOp && fhirFieldMap[ownerType]?[concreteField] == null) {
+              throw Exception(
+                'No $ownerType.$concreteField for ${searchParameter.$1}',
+              );
+            }
+            if (isNoOp) {
+              continue;
+            }
+
             final tempSb = sb.toString();
             sb
               ..clear()
@@ -557,5 +690,45 @@ String _buildDartAccessor((String, String, String) searchParameter) {
       }
     }
   }
-  return sb.toString();
+  final accessor = sb.toString();
+
+  // Last line of defence. Every branch above builds Dart by string
+  // concatenation, and a path shape none of them fully recognised — a `[0]`
+  // index, for instance, defeats resolveSimplePath and everything after it is
+  // emitted blind — can leave a FHIRPath function sitting in what is supposed
+  // to be Dart. `ofType` is not a method on any generated type, so if one
+  // survives to here the accessor would not compile and the whole package
+  // would fail to build. Throwing skips the parameter with a warning, which
+  // is the outcome the caller already handles.
+  // `where` is deliberately emitted — it is a real method on Iterable. The
+  // rest are FHIRPath functions with no Dart equivalent, so one surviving into
+  // the output means a branch above gave up half way through a shape it did
+  // not recognise.
+  //
+  // `.exists(` is deliberately absent from this list. The `deceased` search
+  // parameters emit it on purpose and a post-processing pass further down
+  // rewrites the whole line into a FhirBoolean comparison. Rejecting it here
+  // would throw before that pass ever runs, and did — it silently dropped the
+  // deceased parameter from all three versions.
+  for (final leaked in const [
+    '.ofType(',
+    '.resolve(',
+    '.extension(',
+    '.as(',
+  ]) {
+    if (accessor.contains(leaked)) {
+      throw Exception(
+        'unresolved $leaked in accessor for ${searchParameter.$1}',
+      );
+    }
+  }
+
+  // A bare exists() that the deceased rewrite will not catch is still a
+  // FHIRPath function sitting in Dart.
+  if (accessor.contains('.exists(') &&
+      !accessor.contains('deceasedX?.exists(')) {
+    throw Exception('unresolved exists() for ${searchParameter.$1}');
+  }
+
+  return accessor;
 }
