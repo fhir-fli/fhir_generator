@@ -33,9 +33,8 @@ FhirField? resolveSimplePath(String path) {
   // Dart reserves those words. Search expressions name them as FHIR does, so
   // the leading segment has to be mapped or nothing under those three
   // resolves — which silently produced uncompilable accessors for them.
-  String? currentType = _renamedTypes.contains(segments[0])
-      ? 'Fhir' + segments[0]
-      : segments[0];
+  String? currentType =
+      _renamedTypes.contains(segments[0]) ? 'Fhir' + segments[0] : segments[0];
   FhirField? lastField;
 
   for (int i = 1; i < segments.length; i++) {

@@ -35,9 +35,8 @@ void main(List<String> args) {
   for (var i = 0; i < typeMatches.length; i++) {
     final typeName = typeMatches[i].group(1)!;
     final blockStart = typeMatches[i].end;
-    final blockEnd = i + 1 < typeMatches.length
-        ? typeMatches[i + 1].start
-        : content.length;
+    final blockEnd =
+        i + 1 < typeMatches.length ? typeMatches[i + 1].start : content.length;
     final block = content.substring(blockStart, blockEnd);
 
     runtime.fhirFieldMap[typeName] = {};
