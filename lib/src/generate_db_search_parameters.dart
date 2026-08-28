@@ -439,6 +439,17 @@ String _buildDartAccessor((String, String, String) searchParameter) {
   var isList = false;
   for (var i = 0; i < segments.length; i++) {
     final segment = segments[i];
+    if (i > 0 && segments[i - 1].startsWith('ofType(')) {
+      // `ofType(X).text` — the accessor has already collapsed to a collection
+      // by this point, so the trailing member lands on Iterable and does not
+      // compile. Skip rather than emit it.
+      throw Exception('chained after ofType(): ${searchParameter.$1}');
+    }
+    if (segment.startsWith('extension(')) {
+      // Would emit `resource.extension(url)` — a method call on a resource,
+      // which is not what the model offers. Skip rather than emit it.
+      throw Exception('extension() is not supported: ${searchParameter.$1}');
+    }
     final priorPath = segments.sublist(0, i).join('.');
     final fhirField = resolveSimplePath(priorPath);
     if (fhirField == null) {
@@ -551,6 +562,19 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final ofTypeName = _firstLetterToUpperCase(
               segment.split('ofType(').last.split(')').first,
             );
+
+            // Same fail-closed check as the non-list branch: only emit a
+            // concrete variant the model actually declares.
+            final ownerPath = segments.sublist(0, i - 1).join('.');
+            final ownerField = resolveSimplePath(ownerPath);
+            final ownerType = ownerField?.type ?? _makeDartClass(segments[0]);
+            final concreteField = '${segments[i - 1]}$ofTypeName';
+            if (fhirFieldMap[ownerType]?[concreteField] == null) {
+              throw Exception(
+                'No $ownerType.$concreteField for ${searchParameter.$1}',
+              );
+            }
+
             final dartType = ofTypeName.toNamedDartType;
             final tempSb = sb.toString();
             var newSb = tempSb.replaceAllMapped(
@@ -600,6 +624,26 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final asType = _firstLetterToUpperCase(
               segment.split('(').last.split(')').first,
             );
+
+            // Fail closed. A choice element only has the concrete variants the
+            // model actually declares — Observation.value has valueQuantity
+            // and valueCodeableConcept but no valueCanonical or valueMarkdown,
+            // even though the specification lists search parameters for them.
+            // Emitting the accessor regardless produced Dart that referenced a
+            // getter that does not exist, so the whole package stopped
+            // compiling. Throwing here skips the parameter with a warning,
+            // which is what the caller already expects for anything it cannot
+            // express.
+            final ownerPath = segments.sublist(0, i - 1).join('.');
+            final ownerField = resolveSimplePath(ownerPath);
+            final ownerType = ownerField?.type ?? _makeDartClass(segments[0]);
+            final concreteField = '${segments[i - 1]}$asType';
+            if (fhirFieldMap[ownerType]?[concreteField] == null) {
+              throw Exception(
+                'No $ownerType.$concreteField for ${searchParameter.$1}',
+              );
+            }
+
             final tempSb = sb.toString();
             sb
               ..clear()
