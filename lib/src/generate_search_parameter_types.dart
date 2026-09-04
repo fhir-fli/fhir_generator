@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fhir_generator/src/fhir_field_map_runtime.dart';
 import 'package:fhir_generator/src/fhir_version_config.dart';
+import 'package:fhir_generator/src/generate_db_search_parameters.dart';
 
 /// Generates `search_parameter_types.dart`: what each search parameter IS.
 ///
@@ -29,9 +31,11 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     File(config.dbSearchParametersJsonPath).readAsStringSync(),
   ) as Map<String, dynamic>;
 
-  // resourceType -> code -> (type, comparators, components)
-  final byResource =
-      <String, Map<String, (String, List<String>, List<(String, String)>)>>{};
+  // resourceType -> code -> (type, comparators, components, mime)
+  final byResource = <String,
+      Map<String, (String, List<String>, List<(String, String)>, bool)>>{};
+
+  final mimeElements = mimeBoundElements(config);
 
   // Every definition by canonical URL, so a composite's components can be
   // resolved to their types.
@@ -91,13 +95,19 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     // `base` is a list: one definition serves several resource types, so
     // `individual-birthdate` lands on Patient, Person and RelatedPerson alike.
     for (final base in bases.cast<String>()) {
-      (byResource[base] ??= {})[code] = (type, comparators, components);
+      final mime = type == 'token' &&
+          isMimeParameter(
+            resource['expression'] as String? ?? '',
+            [base],
+            mimeElements,
+          );
+      (byResource[base] ??= {})[code] = (type, comparators, components, mime);
     }
   }
 
   final buffer = StringBuffer()
     ..writeln(
-        '// ignore_for_file: require_trailing_commas, unnecessary_raw_strings')
+        '// ignore_for_file: require_trailing_commas, unnecessary_raw_strings, lines_longer_than_80_chars')
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
     ..writeln('// Generated from search-parameters.json by')
     ..writeln('// fhir_generator/lib/src/generate_search_parameter_types.dart')
@@ -117,6 +127,7 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     ..writeln('    this.type,')
     ..writeln('    this.comparators, {')
     ..writeln('    this.components = const [],')
+    ..writeln('    this.mime = false,')
     ..writeln('  });')
     ..writeln()
     ..writeln('  /// string | token | date | number | quantity | reference |')
@@ -134,6 +145,14 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
         '  /// parameter it stands for and its expression relative to the')
     ..writeln("  /// composite's own element. Empty for every other type.")
     ..writeln('  final List<SearchComponent> components;')
+    ..writeln()
+    ..writeln('  /// True for a token parameter whose element is bound to the')
+    ..writeln('  /// mimetypes value set (`Attachment.contentType`,')
+    ..writeln('  /// `CapabilityStatement.format`, ...). `:below` on such a')
+    ..writeln('  /// parameter is the mime-type search of search.html')
+    ..writeln('  /// "Searching MIME Types"; on any other token it is code')
+    ..writeln('  /// subsumption.')
+    ..writeln('  final bool mime;')
     ..writeln('}')
     ..writeln()
     ..writeln('/// One component of a composite search parameter.')
@@ -159,11 +178,16 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     buffer.writeln("  '$resourceType': {");
     final codes = byResource[resourceType]!.keys.toList()..sort();
     for (final code in codes) {
-      final (type, comparators, components) = byResource[resourceType]![code]!;
+      final (type, comparators, components, mime) =
+          byResource[resourceType]![code]!;
       final list = comparators.isEmpty
           ? '[]'
           : '[${comparators.map((c) => "'$c'").join(', ')}]';
-      if (components.isEmpty) {
+      if (mime) {
+        buffer.writeln(
+          "    '$code': SearchParameterDefinition('$type', $list, mime: true),",
+        );
+      } else if (components.isEmpty) {
         buffer.writeln(
           "    '$code': SearchParameterDefinition('$type', $list),",
         );
@@ -193,4 +217,73 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     '${byResource.values.fold<int>(0, (n, m) => n + m.length)} parameters'
     '${compositesSkipped == 0 ? '' : ', $compositesSkipped composites skipped'}',
   );
+}
+
+/// Every element path bound to the mimetypes value set, read from the
+/// StructureDefinitions: `Attachment.contentType`, `CapabilityStatement.format`,
+/// `Subscription.channel.payload` (R4B), `Subscription.contentType` (R5), and
+/// so on. Which parameters are mime types is data, not a list to type in.
+Set<String> mimeBoundElements(FhirVersionConfig config) {
+  final out = <String>{};
+  for (final path in [config.typeProfilesPath, config.resourceProfilesPath]) {
+    // The R4 zip extracts to a nested `definitions.json/definitions.json/`.
+    final nested = path.replaceFirst(
+      config.definitionsPath,
+      '${config.definitionsPath}/definitions.json',
+    );
+    final file = File(path).existsSync()
+        ? File(path)
+        : File(nested).existsSync()
+            ? File(nested)
+            : throw StateError('no profiles at $path or $nested');
+    final bundle = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    for (final entry in bundle['entry'] as List<dynamic>) {
+      final resource = (entry as Map<String, dynamic>)['resource'];
+      if (resource is! Map<String, dynamic> ||
+          resource['resourceType'] != 'StructureDefinition') {
+        continue;
+      }
+      final snapshot = resource['snapshot'] as Map<String, dynamic>?;
+      for (final element
+          in (snapshot?['element'] as List<dynamic>?) ?? const <dynamic>[]) {
+        final map = element as Map<String, dynamic>;
+        final valueSet =
+            (map['binding'] as Map<String, dynamic>?)?['valueSet'] as String?;
+        if (valueSet != null &&
+            valueSet.startsWith('http://hl7.org/fhir/ValueSet/mimetypes')) {
+          out.add(map['path'] as String);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/// Whether every member of [expression] ends at an element in
+/// [mimeElements], reached either by its full path
+/// (`Subscription.channel.payload`) or by the data type that carries it
+/// (`Attachment.contentType`).
+bool isMimeParameter(
+  String expression,
+  List<String> bases,
+  Set<String> mimeElements,
+) {
+  final fragments = expressionFragments(expression, bases);
+  if (fragments.isEmpty) return false;
+  for (final fragment in fragments) {
+    // Drop function calls; the mime elements are reached by plain members.
+    final plain = fragment
+        .replaceAll(RegExp(r'\.(where|as|ofType|first|exists)\([^)]*\)'), '')
+        .replaceAll(RegExp(r'\.(where|as|ofType|first|exists)\(.*$'), '');
+    if (mimeElements.contains(plain)) continue;
+    final segments = plain.split('.');
+    if (segments.length < 2) return false;
+    final parent =
+        resolveSimplePath(segments.sublist(0, segments.length - 1).join('.'));
+    if (parent == null ||
+        !mimeElements.contains('${parent.type}.${segments.last}')) {
+      return false;
+    }
+  }
+  return true;
 }
