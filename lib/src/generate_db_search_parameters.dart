@@ -619,13 +619,31 @@ String _buildDartAccessor((String, String, String) searchParameter) {
         }
       } else {
         if (isList) {
-          final thisFhirField = resolveSimplePath(priorPath
+          // A member after a where(): `relatedArtifact.where(type='x')
+          // .resource`. The iterable's element type is the MEMBER's type,
+          // read off the parent's field map. This used to write the
+          // parent's own type (`makeIterable<fhir.RelatedArtifact>()` over
+          // canonicals), and makeIterable is a whereType, so every such
+          // parameter — 35 in R4, all the relatedArtifact ones — quietly
+          // indexed nothing.
+          final parent = resolveSimplePath(priorPath
               .split('.')
               .sublist(0, priorPath.split('.').length - 1)
               .join('.'));
-
-          sb.write(
-              '?.map((e) => e?.${_fhirFieldToDartName(segment)})?.makeIterable<fhir.${thisFhirField!.type}>()');
+          final member = fhirFieldMap[parent!.type]?[segment];
+          if (member == null) {
+            throw Exception('Field not found in $segment');
+          }
+          final memberType = _inCasePolymorphic(member.type, segment, segments);
+          final safeSeg = member.type == 'X' ? '${segment}X' : segment;
+          final dartName = _fhirFieldToDartName(safeSeg);
+          if (member.isList) {
+            sb.write(
+                '?.expand((e) => e?.$dartName ?? <fhir.$memberType>[])?.makeIterable<fhir.$memberType>()');
+          } else {
+            sb.write(
+                '?.map((e) => e?.$dartName)?.makeIterable<fhir.$memberType>()');
+          }
         } else if (segment.contains('[')) {
           final firstSegment = segment.split('[').first;
           sb.write('.$firstSegment?.firstOrNull');
