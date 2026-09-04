@@ -163,6 +163,12 @@ void generateDbSearchParameters(FhirVersionConfig config) {
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
       sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
       sb.writeln("            searchName: '$paramName',");
+      if (listName == 'compositeParams') {
+        // A component expression may start with `%resource` (the two
+        // MolecularSequence composites do), so the composite extractor gets
+        // the root as well as the element.
+        sb.writeln('            root: resource,');
+      }
       sb.writeln('          ),');
       sb.writeln('        );');
       sb.writeln('        i++;');
