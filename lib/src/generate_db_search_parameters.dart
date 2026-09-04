@@ -63,25 +63,9 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     final name = resource['name'] as String?;
     if (expression == null || type == null || name == null) continue;
 
-    final expressionList = expression.split(' | ');
-    for (final exp in expressionList) {
-      // Normalise before anything looks at the shape.
-      //
-      // The specification writes every polymorphic search parameter wrapped in
-      // parentheses — `(Observation.value as Quantity)` in R4,
-      // `(ActivityDefinition.useContext.value.ofType(CodeableConcept))` in
-      // R5/R6. Splitting that on '.' yields `(Observation` as the first
-      // segment, which matches no resource type, and the parameter was dropped
-      // here by the membership test below — silently, before it ever reached
-      // the accessor compiler, so not even the "unsupported expression"
-      // warning fired. That cost 136 of R4's search parameters, including
-      // value-quantity, value-concept and medication.
-      //
-      // The infix `x as T` is rewritten to `x.ofType(T)`, which the compiler
-      // already understands: `AdverseEvent.occurrence.ofType(Period)` has
-      // always compiled. Only the spelling was unsupported.
-      final normalised = _normaliseExpression(exp);
-
+    final bases = (resource['base'] as List<dynamic>?)?.cast<String>() ??
+        const <String>[];
+    for (final normalised in expressionFragments(expression, bases)) {
       final segments = normalised.split('.');
       if (segments.isEmpty) continue;
 
@@ -216,10 +200,10 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       if (name == null || expression == null || bases == null) continue;
       if (!bases.contains(t)) continue;
 
-      for (final exp in expression.split(' | ')) {
-        final trimmed = exp.trim();
-        if (trimmed.startsWith('$t.')) {
-          paramPaths.putIfAbsent(name, () => {}).add(trimmed);
+      for (final fragment
+          in expressionFragments(expression, bases.cast<String>())) {
+        if (fragment.startsWith('$t.')) {
+          paramPaths.putIfAbsent(name, () => {}).add(fragment);
         }
       }
     }
@@ -263,6 +247,87 @@ bool _isResourceType(String typeName) {
   final fields = fhirFieldMap[typeName];
   if (fields == null) return false;
   return fields.containsKey('meta');
+}
+
+/// The fragments of a SearchParameter's expression, one per `|` member,
+/// each normalised and starting with a resource type.
+///
+/// The membership test that follows keeps a fragment only when its first
+/// segment is a resource type, so anything else is dropped before the
+/// accessor compiler sees it and before any warning can fire. Two spellings
+/// in the published definitions fail that test for no semantic reason:
+///
+///   - No resource prefix at all. R5/R6 Appointment `requested-period` is
+///     written `requestedPeriod`; R6 Observation `value-string` is
+///     `value.ofType(string)`. FHIRPath resolves a bare element against the
+///     context resource, so `requestedPeriod` on base Appointment means
+///     `Appointment.requestedPeriod`. Such a fragment is prefixed with each
+///     of the parameter's bases.
+///   - A union taken first: R5/R6 Appointment and CareTeam `date` is
+///     `(start | requestedPeriod.start).first()`. The accessor compiler
+///     has no `first()`, so the union is split and BOTH members are indexed.
+///     ⚠️ That is a deviation: the definition asks for whichever comes
+///     first, this indexes both, so `date=X` also matches on the second
+///     member alone. Superset, never a miss.
+///
+/// The parenthesised and infix-`as` spellings are the earlier instance of
+/// the same drop; see [_normaliseExpression], which cost 136 of R4's
+/// parameters before it was handled.
+///
+/// Counted before this (2026-09-04), declared (base, code) pairs with no
+/// emitted extractor row: R4 1, R5 10, R6 21. These two spellings are 4 of
+/// R5's and 4 of R6's; the rest are FHIRPath the accessor compiler cannot
+/// turn into Dart, and those still warn.
+List<String> expressionFragments(String expression, List<String> bases) {
+  final out = <String>[];
+  for (final exp in splitUnion(expression)) {
+    var normalised = _normaliseExpression(exp);
+    final firstMembers =
+        RegExp(r'^\((.+)\)\.first\(\)$').firstMatch(normalised);
+    final members = firstMembers != null
+        ? splitUnion(firstMembers.group(1)!)
+        : [normalised];
+    for (final member in members) {
+      normalised = _normaliseExpression(member);
+      final head = normalised.split('.').first.split('(').first;
+      final unprefixed = head.isNotEmpty && head[0] == head[0].toLowerCase();
+      if (unprefixed) {
+        // Only a base that HAS the element. The common clinical `date`
+        // parameter in R5/R6 carries this member alongside thirty bases
+        // that get their own prefixed member; prefixing all of them emitted
+        // `resource.start` on Observation, which does not compile.
+        for (final base in bases) {
+          if (base == 'Resource' || base == 'DomainResource') continue;
+          final element = head;
+          if (fhirFieldMap[_makeDartClass(base)]?[element] == null) continue;
+          out.add('$base.$normalised');
+        }
+      } else {
+        out.add(normalised);
+      }
+    }
+  }
+  return out;
+}
+
+/// Splits a FHIRPath union on the `|` operators at parenthesis depth zero,
+/// so `(start | requestedPeriod.start).first()` stays one member and is not
+/// cut into `(start` and `requestedPeriod.start).first()`.
+List<String> splitUnion(String expression) {
+  final members = <String>[];
+  var depth = 0;
+  var start = 0;
+  for (var i = 0; i < expression.length; i++) {
+    final c = expression[i];
+    if (c == '(') depth++;
+    if (c == ')') depth--;
+    if (c == '|' && depth == 0) {
+      members.add(expression.substring(start, i).trim());
+      start = i + 1;
+    }
+  }
+  members.add(expression.substring(start).trim());
+  return members.where((m) => m.isNotEmpty).toList();
 }
 
 /// Rewrites a search expression into the subset [_buildDartAccessor] parses.
@@ -451,10 +516,37 @@ String _buildDartAccessor((String, String, String) searchParameter) {
   for (var i = 0; i < segments.length; i++) {
     final segment = segments[i];
     if (i > 0 && segments[i - 1].startsWith('ofType(')) {
-      // `ofType(X).text` — the accessor has already collapsed to a collection
-      // by this point, so the trailing member lands on Iterable and does not
-      // compile. Skip rather than emit it.
-      throw Exception('chained after ofType(): ${searchParameter.$1}');
+      // One member after a narrowing: `value.ofType(CodeableConcept).text`
+      // (R5 Observation value-markdown), `concentration.ofType(Ratio)
+      // .numerator` (R6 Ingredient). The ofType branches below leave the
+      // accessor at the narrowed value, so the member is read off it; the
+      // type comes from the narrowed type's own field map. Only ONE member
+      // is supported: a second would need resolveSimplePath to see through
+      // the ofType, which it cannot, so it still throws.
+      if (i > 1 && segments[i - 2].startsWith('ofType(')) {
+        throw Exception('chained after ofType(): ${searchParameter.$1}');
+      }
+      final narrowed = _firstLetterToUpperCase(
+        segments[i - 1].split('ofType(').last.split(')').first,
+      );
+      final field = fhirFieldMap[narrowed]?[segment];
+      if (field == null || i != segments.length - 1) {
+        throw Exception('chained after ofType(): ${searchParameter.$1}');
+      }
+      final memberType = _inCasePolymorphic(field.type, segment, segments);
+      final safeSeg = field.type == 'X' ? '${segment}X' : segment;
+      final dartName = _fhirFieldToDartName(safeSeg);
+      if (isList) {
+        if (field.isList) {
+          sb.write('?.expand((e) => e?.$dartName ?? <fhir.$memberType>[])');
+        } else {
+          sb.write('?.map<fhir.$memberType?>((e) => e?.$dartName)');
+        }
+      } else {
+        sb.write('?.$dartName');
+      }
+      sb.write('?.makeIterable<fhir.$memberType>()');
+      continue;
     }
     if (segment.startsWith('extension(')) {
       // Would emit `resource.extension(url)` — a method call on a resource,
@@ -675,7 +767,11 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             sb
               ..clear()
               ..write('${tempSb.substring(0, tempSb.length - 1)}$asType');
-            sb.write('?.makeIterable<fhir.${asType.toNamedDartType}>()');
+            // Not when a member follows: `ofType(X).text` reads it off the
+            // narrowed value and collects at the end itself.
+            if (i == segments.length - 1) {
+              sb.write('?.makeIterable<fhir.${asType.toNamedDartType}>()');
+            }
           } else {
             final thisField = fhirFieldMap[fhirField.type]?[segment];
             final safeSeg = thisField?.type == 'X' ? '${segment}X' : segment;
