@@ -273,7 +273,27 @@ String _metaParameterBlock(dynamic searchParamsRoot) {
   final sb = StringBuffer()
     ..writeln('  // The Resource.meta parameters, base Resource, so every type')
     ..writeln('  // carries them. Each goes to the table its own definition')
-    ..writeln('  // declares for this version.');
+    ..writeln('  // declares for this version.')
+    // `_text` has no expression in the definitions; R4B 3.1.1.4.20 says it
+    // searches the narrative. The narrative's text, tags stripped, is one
+    // string row so a word search over it needs no resource reads.
+    ..writeln('  // Resource.text.div (string): the narrative, for _text.')
+    ..writeln('  if (resource is fhir.DomainResource &&')
+    ..writeln('      resource.text?.div?.valueString != null) {')
+    ..writeln('    searchParameterLists.stringParams.addAll(')
+    ..writeln('      fhir.FhirString(')
+    ..writeln(
+        "        resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),")
+    ..writeln('      ).toStringSearchParameter(')
+    ..writeln('        resourceType,')
+    ..writeln('        id,')
+    ..writeln('        lastUpdated,')
+    ..writeln("        'Resource.text.div',")
+    ..writeln('        0,')
+    ..writeln("        searchName: '_text',")
+    ..writeln('      ),')
+    ..writeln('    );')
+    ..writeln('  }');
   for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
     final resource = entry['resource'];
     final bases = resource['base'] as List<dynamic>?;
