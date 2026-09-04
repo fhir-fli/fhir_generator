@@ -123,7 +123,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
         '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;')
     ..writeln('  var i = 0;')
     ..writeln('  final searchParameterLists = SearchParameterLists();')
-    ..writeln(_metaParameterBlock)
+    ..writeln(_metaParameterBlock(searchParamsRoot))
     ..writeln('  switch (resource) {');
 
   // For each resource type
@@ -255,68 +255,55 @@ bool _isResourceType(String typeName) {
 /// `base: [Resource]`, which is not a concrete type the switch can name,
 /// so the per-type loop never saw them; the DAO answered `_tag`,
 /// `_profile`, `_security` and `_source` by decoding EVERY stored resource
-/// of the type and reading its meta in Dart. Indexed, they are ordinary
-/// token and uri parameters: searchName `_tag`, path `Resource.meta.tag`.
-/// `_id` and `_lastUpdated` are columns of the resources table and are not
+/// of the type and reading its meta in Dart.
+///
+/// The index table each goes to comes from the definition's own `type`,
+/// which is not the same in every version: `_profile` is `uri` in R4B and
+/// `reference` (to StructureDefinition, a canonical) in R5 and R6. `_id`
+/// and `_lastUpdated` are columns of the resources table and are not
 /// indexed here.
-const _metaParameterBlock = '''
-  // Resource.meta.tag (token), Resource.meta.security (token),
-  // Resource.meta.profile (uri), Resource.meta.source (uri): base Resource,
-  // so every type carries them.
-  i = 0;
-  for (final entry in resource.meta?.tag ?? <fhir.Coding>[]) {
-    searchParameterLists.tokenParams.addAll(
-      entry.toTokenSearchParameter(
-        resourceType,
-        id,
-        lastUpdated,
-        'Resource.meta.tag',
-        i,
-        searchName: '_tag',
-      ),
-    );
-    i++;
+String _metaParameterBlock(dynamic searchParamsRoot) {
+  const accessors = {
+    'Resource.meta.tag': 'resource.meta?.tag ?? <fhir.Coding>[]',
+    'Resource.meta.security': 'resource.meta?.security ?? <fhir.Coding>[]',
+    'Resource.meta.profile': 'resource.meta?.profile ?? <fhir.FhirCanonical>[]',
+    'Resource.meta.source':
+        '[if (resource.meta?.source != null) resource.meta!.source!]',
+  };
+  final sb = StringBuffer()
+    ..writeln('  // The Resource.meta parameters, base Resource, so every type')
+    ..writeln('  // carries them. Each goes to the table its own definition')
+    ..writeln('  // declares for this version.');
+  for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
+    final resource = entry['resource'];
+    final bases = resource['base'] as List<dynamic>?;
+    final expression = resource['expression'] as String?;
+    final code = resource['code'] as String?;
+    final type = resource['type'] as String?;
+    if (bases == null || !bases.contains('Resource')) continue;
+    if (expression == null || code == null || type == null) continue;
+    final accessor = accessors[expression];
+    if (accessor == null) continue;
+    final (listName, extensionFn) = _typeToFunctionMap[type]!;
+    sb
+      ..writeln('  // $expression ($type)')
+      ..writeln('  i = 0;')
+      ..writeln('  for (final entry in $accessor) {')
+      ..writeln('    searchParameterLists.$listName.addAll(')
+      ..writeln('      entry.$extensionFn(')
+      ..writeln('        resourceType,')
+      ..writeln('        id,')
+      ..writeln('        lastUpdated,')
+      ..writeln("        '$expression',")
+      ..writeln('        i,')
+      ..writeln("        searchName: '$code',")
+      ..writeln('      ),')
+      ..writeln('    );')
+      ..writeln('    i++;')
+      ..writeln('  }');
   }
-  i = 0;
-  for (final entry in resource.meta?.security ?? <fhir.Coding>[]) {
-    searchParameterLists.tokenParams.addAll(
-      entry.toTokenSearchParameter(
-        resourceType,
-        id,
-        lastUpdated,
-        'Resource.meta.security',
-        i,
-        searchName: '_security',
-      ),
-    );
-    i++;
-  }
-  i = 0;
-  for (final entry in resource.meta?.profile ?? <fhir.FhirCanonical>[]) {
-    searchParameterLists.uriParams.addAll(
-      entry.toUriSearchParameter(
-        resourceType,
-        id,
-        lastUpdated,
-        'Resource.meta.profile',
-        i,
-        searchName: '_profile',
-      ),
-    );
-    i++;
-  }
-  if (resource.meta?.source != null) {
-    searchParameterLists.uriParams.addAll(
-      resource.meta!.source!.toUriSearchParameter(
-        resourceType,
-        id,
-        lastUpdated,
-        'Resource.meta.source',
-        0,
-        searchName: '_source',
-      ),
-    );
-  }''';
+  return sb.toString();
+}
 
 /// The fragments of a SearchParameter's expression, one per `|` member,
 /// each normalised and starting with a resource type.
