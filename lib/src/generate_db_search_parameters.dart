@@ -123,6 +123,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
         '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;')
     ..writeln('  var i = 0;')
     ..writeln('  final searchParameterLists = SearchParameterLists();')
+    ..writeln(_metaParameterBlock)
     ..writeln('  switch (resource) {');
 
   // For each resource type
@@ -248,6 +249,74 @@ bool _isResourceType(String typeName) {
   if (fields == null) return false;
   return fields.containsKey('meta');
 }
+
+/// The parameters every resource has, from `Resource.meta`, emitted once
+/// before the per-type switch. Their SearchParameter definitions have
+/// `base: [Resource]`, which is not a concrete type the switch can name,
+/// so the per-type loop never saw them; the DAO answered `_tag`,
+/// `_profile`, `_security` and `_source` by decoding EVERY stored resource
+/// of the type and reading its meta in Dart. Indexed, they are ordinary
+/// token and uri parameters: searchName `_tag`, path `Resource.meta.tag`.
+/// `_id` and `_lastUpdated` are columns of the resources table and are not
+/// indexed here.
+const _metaParameterBlock = '''
+  // Resource.meta.tag (token), Resource.meta.security (token),
+  // Resource.meta.profile (uri), Resource.meta.source (uri): base Resource,
+  // so every type carries them.
+  i = 0;
+  for (final entry in resource.meta?.tag ?? <fhir.Coding>[]) {
+    searchParameterLists.tokenParams.addAll(
+      entry.toTokenSearchParameter(
+        resourceType,
+        id,
+        lastUpdated,
+        'Resource.meta.tag',
+        i,
+        searchName: '_tag',
+      ),
+    );
+    i++;
+  }
+  i = 0;
+  for (final entry in resource.meta?.security ?? <fhir.Coding>[]) {
+    searchParameterLists.tokenParams.addAll(
+      entry.toTokenSearchParameter(
+        resourceType,
+        id,
+        lastUpdated,
+        'Resource.meta.security',
+        i,
+        searchName: '_security',
+      ),
+    );
+    i++;
+  }
+  i = 0;
+  for (final entry in resource.meta?.profile ?? <fhir.FhirCanonical>[]) {
+    searchParameterLists.uriParams.addAll(
+      entry.toUriSearchParameter(
+        resourceType,
+        id,
+        lastUpdated,
+        'Resource.meta.profile',
+        i,
+        searchName: '_profile',
+      ),
+    );
+    i++;
+  }
+  if (resource.meta?.source != null) {
+    searchParameterLists.uriParams.addAll(
+      resource.meta!.source!.toUriSearchParameter(
+        resourceType,
+        id,
+        lastUpdated,
+        'Resource.meta.source',
+        0,
+        searchName: '_source',
+      ),
+    );
+  }''';
 
 /// The fragments of a SearchParameter's expression, one per `|` member,
 /// each normalised and starting with a resource type.
