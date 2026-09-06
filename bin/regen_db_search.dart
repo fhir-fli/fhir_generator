@@ -67,4 +67,5 @@ void main(List<String> args) {
   final config = FhirVersionConfig(version: version);
   generateDbSearchParameters(config);
   generateSearchParameterTypes(config);
+  generateCompartmentDefinitions(config);
 }
