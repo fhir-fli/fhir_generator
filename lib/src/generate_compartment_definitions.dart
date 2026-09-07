@@ -6,13 +6,18 @@ import 'package:fhir_generator/src/fhir_version_config.dart';
 /// Generates `compartment_definitions.dart`: which resources belong to which
 /// compartment, and through which search parameters.
 ///
-/// R4B compartmentdefinition.html: a compartment is "a logical grouping of
-/// resources which share a common property", and its definition lists, per
-/// resource type, "the name of a search parameter that identifies the
-/// compartment instance". `Patient/[id]/Observation` is therefore every
+/// R4B compartmentdefinition.html §5.6.1: "A compartment is a logical
+/// grouping of resources which share a common property."
+/// CompartmentDefinition.resource.param: "The name of a search parameter
+/// that represents the link to the compartment. More than one may be listed
+/// because a resource may be linked to a compartment in more than one way";
+/// "If no search parameters are listed, then the resource is not linked to
+/// the compartment." `Patient/[id]/Observation` is therefore every
 /// Observation whose `subject` or `performer` parameter points at that
 /// Patient (compartmentdefinition-patient), and a compartment search is a
-/// search restricted to those rows (search.html 3.1.1.2, compartment context).
+/// search in that context (search.html 3.1.1.2: "A specified compartment,
+/// perhaps with a specified resource type in that compartment:
+/// GET [base]/Patient/[id]/[type]?parameter(s)").
 ///
 /// Read from the five published CompartmentDefinition resources in
 /// `profiles-resources.json` (patient, encounter, practitioner,

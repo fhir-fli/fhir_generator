@@ -10,8 +10,9 @@ import 'package:fhir_generator/src/fhir_version_config.dart';
 /// R4B search.html 3.1.1.5.8, `_summary=true`: "Return a limited subset of
 /// elements from the resource. This subset SHOULD consist solely of all
 /// supported elements that are marked as 'summary' in the base definition of
-/// the resource(s)"; `_summary=text`: "Return only the 'text' element, the
-/// 'id' element, the 'meta' element, and only top-level mandatory elements".
+/// the resource(s) (see ElementDefinition.isSummary)"; `_summary=text`:
+/// "Return only the "text" element, the 'id' element, the 'meta' element,
+/// and only top-level mandatory elements".
 /// 3.1.1.5.9, `_elements`: "Servers SHOULD always return mandatory elements
 /// whether they are requested or not."
 ///
