@@ -31,9 +31,11 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     File(config.dbSearchParametersJsonPath).readAsStringSync(),
   ) as Map<String, dynamic>;
 
-  // resourceType -> code -> (type, comparators, components, mime)
-  final byResource = <String,
-      Map<String, (String, List<String>, List<(String, String)>, bool)>>{};
+  // resourceType -> code -> (type, comparators, components, mime, targets)
+  final byResource = <
+      String,
+      Map<String,
+          (String, List<String>, List<(String, String)>, bool, List<String>)>>{};
 
   final mimeElements = mimeBoundElements(config);
 
@@ -61,6 +63,14 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     final comparators = ((resource['comparator'] as List<dynamic>?) ?? const [])
         .cast<String>()
         .toList();
+    // SearchParameter.target: "Types of resource (if a resource is
+    // referenced)". What `_include=[type]:[parameter]:[target]` may name, and
+    // what a CapabilityStatement's searchRevInclude is derived from. Read
+    // from search-parameters.json; 16 R4B reference parameters declare none.
+    final targets = ((resource['target'] as List<dynamic>?) ?? const [])
+        .cast<String>()
+        .toList()
+      ..sort();
 
     // R4B 3.1.1.4.17: a composite's components are other parameters, named
     // by canonical URL, each with an expression RELATIVE to the composite's
@@ -101,7 +111,8 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
             [base],
             mimeElements,
           );
-      (byResource[base] ??= {})[code] = (type, comparators, components, mime);
+      (byResource[base] ??= {})[code] =
+          (type, comparators, components, mime, targets);
     }
   }
 
@@ -128,6 +139,7 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     ..writeln('    this.comparators, {')
     ..writeln('    this.components = const [],')
     ..writeln('    this.mime = false,')
+    ..writeln('    this.targets = const [],')
     ..writeln('  });')
     ..writeln()
     ..writeln('  /// string | token | date | number | quantity | reference |')
@@ -153,6 +165,12 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     ..writeln('  /// "Searching MIME Types"; on any other token it is code')
     ..writeln('  /// subsumption.')
     ..writeln('  final bool mime;')
+    ..writeln()
+    ..writeln('  /// For a reference parameter, the resource types it may')
+    ..writeln('  /// point at (SearchParameter.target), sorted. Empty for')
+    ..writeln('  /// every other type, and for the reference parameters')
+    ..writeln('  /// whose definition declares none.')
+    ..writeln('  final List<String> targets;')
     ..writeln('}')
     ..writeln()
     ..writeln('/// One component of a composite search parameter.')
@@ -178,12 +196,18 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     buffer.writeln("  '$resourceType': {");
     final codes = byResource[resourceType]!.keys.toList()..sort();
     for (final code in codes) {
-      final (type, comparators, components, mime) =
+      final (type, comparators, components, mime, targets) =
           byResource[resourceType]![code]!;
       final list = comparators.isEmpty
           ? '[]'
           : '[${comparators.map((c) => "'$c'").join(', ')}]';
-      if (mime) {
+      if (targets.isNotEmpty) {
+        final targetList = targets.map((t) => "'$t'").join(', ');
+        buffer.writeln(
+          "    '$code': SearchParameterDefinition('$type', $list, "
+          'targets: [$targetList]),',
+        );
+      } else if (mime) {
         buffer.writeln(
           "    '$code': SearchParameterDefinition('$type', $list, mime: true),",
         );
