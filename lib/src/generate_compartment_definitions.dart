@@ -61,9 +61,6 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
   }
 
   final buffer = StringBuffer()
-    ..writeln(
-      '// ignore_for_file: lines_longer_than_80_chars',
-    )
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
     ..writeln('// Generated from profiles-resources.json by')
     ..writeln('// fhir_generator/lib/src/generate_compartment_definitions.dart')
@@ -86,8 +83,21 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
     final members = compartments[code]!;
     final types = members.keys.toList()..sort();
     for (final type in types) {
-      final params = members[type]!.map((p) => "'$p'").join(', ');
-      buffer.writeln("    '$type': [$params],");
+      // Inline when it fits in 80 columns, else one parameter per line
+      // with a trailing comma: the shape `dart format` and
+      // `require_trailing_commas` want, so the emitted file analyzes clean
+      // (fhir_r* dev CI was red on this file's infos, 2026-09-08/09).
+      final params = members[type]!.map((p) => "'$p'").toList();
+      final inline = "    '$type': [${params.join(', ')}],";
+      if (inline.length <= 80) {
+        buffer.writeln(inline);
+      } else {
+        buffer.writeln("    '$type': [");
+        for (final p in params) {
+          buffer.writeln('      $p,');
+        }
+        buffer.writeln('    ],');
+      }
     }
     buffer.writeln('  },');
   }
