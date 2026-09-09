@@ -63,7 +63,6 @@ void generateElementSummary(FhirVersionConfig config) {
   }
 
   final buffer = StringBuffer()
-    ..writeln('// ignore_for_file: lines_longer_than_80_chars')
     ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
     ..writeln('// Generated from profiles-resources.json by')
     ..writeln('// fhir_generator/lib/src/generate_element_summary.dart')
@@ -105,9 +104,9 @@ void generateElementSummary(FhirVersionConfig config) {
     final (summary, mandatory, modifier) = byResource[type]!;
     buffer
       ..writeln("  '$type': ResourceElementSummary(")
-      ..writeln('    summary: {${_set(summary)}},')
-      ..writeln('    mandatory: {${_set(mandatory)}},')
-      ..writeln('    modifier: {${_set(modifier)}},')
+      ..write(_field('summary', summary))
+      ..write(_field('mandatory', mandatory))
+      ..write(_field('modifier', modifier))
       ..writeln('  ),');
   }
   buffer.writeln('};');
@@ -122,8 +121,24 @@ void generateElementSummary(FhirVersionConfig config) {
   );
 }
 
-String _set(Set<String> names) =>
-    (names.toList()..sort()).map((n) => "'$n'").join(', ');
+/// One `name: {...},` field, already in the shape `dart format` and the
+/// lints want: on one line when it fits in 80 columns, otherwise one
+/// element per line with a trailing comma. The emitted file used to carry
+/// an `ignore_for_file: lines_longer_than_80_chars` and long one-line
+/// sets, which the formatter split into lines that then failed
+/// `require_trailing_commas` (fhir_r* dev CI red from 2026-09-08 to
+/// 2026-09-09).
+String _field(String name, Set<String> names) {
+  final items = (names.toList()..sort()).map((n) => "'$n'").toList();
+  final inline = '    $name: {${items.join(', ')}},';
+  if (inline.length <= 80) return '$inline\n';
+  final buffer = StringBuffer('    $name: {\n');
+  for (final item in items) {
+    buffer.writeln('      $item,');
+  }
+  buffer.writeln('    },');
+  return buffer.toString();
+}
 
 /// The JSON names an element definition produces: its own name, or for a
 /// choice (`value[x]`) one per type, the type code capitalised
