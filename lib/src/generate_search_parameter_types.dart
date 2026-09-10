@@ -32,10 +32,16 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
   ) as Map<String, dynamic>;
 
   // resourceType -> code -> (type, comparators, components, mime, targets)
-  final byResource = <
-      String,
-      Map<String,
-          (String, List<String>, List<(String, String)>, bool, List<String>)>>{};
+  final byResource = <String,
+      Map<
+          String,
+          (
+            String,
+            List<String>,
+            List<(String, String)>,
+            bool,
+            List<String>
+          )>>{};
 
   final mimeElements = mimeBoundElements(config);
 
@@ -123,69 +129,9 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     ..writeln('// Generated from search-parameters.json by')
     ..writeln('// fhir_generator/lib/src/generate_search_parameter_types.dart')
     ..writeln()
-    ..writeln('/// What a search parameter is, and which comparators it takes.')
-    ..writeln('///')
+    // The definition classes live in fhir_db; this file is the data.
     ..writeln(
-        '/// Read from the published SearchParameter definitions. A query')
-    ..writeln('/// cannot be parsed without it: whether `gt` at the front of a')
-    ..writeln('/// value is a comparator or the first two letters of a name is')
-    ..writeln(
-        '/// decided by the parameter\'s declared type, never by the shape')
-    ..writeln('/// of the value.')
-    ..writeln('class SearchParameterDefinition {')
-    ..writeln('  /// Creates a definition.')
-    ..writeln('  const SearchParameterDefinition(')
-    ..writeln('    this.type,')
-    ..writeln('    this.comparators, {')
-    ..writeln('    this.components = const [],')
-    ..writeln('    this.mime = false,')
-    ..writeln('    this.targets = const [],')
-    ..writeln('  });')
-    ..writeln()
-    ..writeln('  /// string | token | date | number | quantity | reference |')
-    ..writeln('  /// uri | composite | special.')
-    ..writeln('  final String type;')
-    ..writeln()
-    ..writeln('  /// The prefixes this parameter accepts, empty for the types')
-    ..writeln('  /// that take none.')
-    ..writeln('  final List<String> comparators;')
-    ..writeln()
-    ..writeln('  /// For a composite (R4B 3.1.1.4.17): its components, in the')
-    ..writeln(
-        "  /// order the \$-joined value gives them, each the type of the")
-    ..writeln(
-        '  /// parameter it stands for and its expression relative to the')
-    ..writeln("  /// composite's own element. Empty for every other type.")
-    ..writeln('  final List<SearchComponent> components;')
-    ..writeln()
-    ..writeln('  /// True for a token parameter whose element is bound to the')
-    ..writeln('  /// mimetypes value set (`Attachment.contentType`,')
-    ..writeln('  /// `CapabilityStatement.format`, ...). `:below` on such a')
-    ..writeln('  /// parameter is the mime-type search of search.html')
-    ..writeln('  /// "Searching MIME Types"; on any other token it is code')
-    ..writeln('  /// subsumption.')
-    ..writeln('  final bool mime;')
-    ..writeln()
-    ..writeln('  /// For a reference parameter, the resource types it may')
-    ..writeln('  /// point at (SearchParameter.target), sorted. Empty for')
-    ..writeln('  /// every other type, and for the reference parameters')
-    ..writeln('  /// whose definition declares none.')
-    ..writeln('  final List<String> targets;')
-    ..writeln('}')
-    ..writeln()
-    ..writeln('/// One component of a composite search parameter.')
-    ..writeln('class SearchComponent {')
-    ..writeln('  /// Creates a component.')
-    ..writeln('  const SearchComponent(this.type, this.expression);')
-    ..writeln()
-    ..writeln("  /// The component parameter's type: token, quantity, ...")
-    ..writeln('  final String type;')
-    ..writeln()
-    ..writeln("  /// The path from the composite's element to the value, as")
-    ..writeln('  /// the definition writes it: `code`, `value.as(Quantity)`,')
-    ..writeln('  /// `%resource.referenceSeq.chromosome`.')
-    ..writeln('  final String expression;')
-    ..writeln('}')
+        "import 'package:fhir_db/fhir_db.dart' show SearchComponent, SearchParameterDefinition;")
     ..writeln()
     ..writeln('/// Every search parameter, by resource type then by code.')
     ..writeln('const Map<String, Map<String, SearchParameterDefinition>>')

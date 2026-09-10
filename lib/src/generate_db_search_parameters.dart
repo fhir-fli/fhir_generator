@@ -15,16 +15,19 @@ extension _DbSearchStringExt on String {
 
 /// This map translates a FHIR SearchParameter "type" (e.g. "token", "string")
 /// into (listName, extensionFunctionName).
+/// Index list and `SearchIndexer` method per search-parameter type. The
+/// row builders live once in `fhir_db` over `FhirNode`; the generated
+/// extractor hands each typed element to them.
 const Map<String, (String listName, String extensionFn)> _typeToFunctionMap = {
-  'token': ('tokenParams', 'toTokenSearchParameter'),
-  'string': ('stringParams', 'toStringSearchParameter'),
-  'reference': ('referenceParams', 'toReferenceSearchParameter'),
-  'date': ('dateParams', 'toDateSearchParameter'),
-  'number': ('numberParams', 'toNumberSearchParameter'),
-  'quantity': ('quantityParams', 'toQuantitySearchParameter'),
-  'uri': ('uriParams', 'toUriSearchParameter'),
-  'composite': ('compositeParams', 'toCompositeSearchParameter'),
-  'special': ('specialParams', 'toSpecialSearchParameter'),
+  'token': ('tokenParams', 'tokenRows'),
+  'string': ('stringParams', 'stringRows'),
+  'reference': ('referenceParams', 'referenceRows'),
+  'date': ('dateParams', 'dateRows'),
+  'number': ('numberParams', 'numberRows'),
+  'quantity': ('quantityParams', 'quantityRows'),
+  'uri': ('uriParams', 'uriRows'),
+  'composite': ('compositeParams', 'compositeRows'),
+  'special': ('specialParams', 'specialRows'),
 };
 
 /// Generates the `search_parameters.dart` file for a given FHIR version.
@@ -87,8 +90,8 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     ..writeln(
         '// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions')
     ..writeln('// Do not edit by hand.\n')
-    ..writeln("import 'package:$packageName/$packageName.dart' as fhir;\n")
-    ..writeln("import 'package:${packageName}_db/${packageName}_db.dart';")
+    ..writeln("import 'package:fhir_db/fhir_db.dart';")
+    ..writeln("import 'package:$packageName/$packageName.dart' as fhir;")
     ..writeln()
     ..writeln('extension MakeIterable on fhir.FhirBase {')
     ..writeln('  /// Returns an iterable of the given type.')
@@ -102,21 +105,15 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     ..writeln('    return whereType<T>();')
     ..writeln('  }')
     ..writeln('}\n')
-    ..writeln('class SearchParameterLists {')
-    ..writeln('  final stringParams = <StringSearchParametersCompanion>[];')
-    ..writeln('  final tokenParams = <TokenSearchParametersCompanion>[];')
     ..writeln(
-        '  final referenceParams = <ReferenceSearchParametersCompanion>[];')
-    ..writeln('  final dateParams = <DateSearchParametersCompanion>[];')
-    ..writeln('  final numberParams = <NumberSearchParametersCompanion>[];')
-    ..writeln('  final quantityParams = <QuantitySearchParametersCompanion>[];')
-    ..writeln('  final uriParams = <UriSearchParametersCompanion>[];')
+        '/// The index rows of [resource], one list per index table: every')
     ..writeln(
-        '  final compositeParams = <CompositeSearchParametersCompanion>[];')
-    ..writeln('  final specialParams = <SpecialSearchParametersCompanion>[];')
-    ..writeln('}\n')
-    ..writeln(
-        'SearchParameterLists updateSearchParameters(fhir.Resource resource) {')
+        '/// element a search parameter of this FHIR version reads, handed')
+    ..writeln('/// to the row builder of its type on [indexer].')
+    ..writeln('SearchParameterLists updateSearchParameters(')
+    ..writeln('  SearchIndexer indexer,')
+    ..writeln('  fhir.Resource resource,')
+    ..writeln(') {')
     ..writeln('  final resourceType = resource.resourceTypeString;')
     ..writeln('  final id = resource.id.toString();')
     ..writeln('  final lastUpdated =\n'
@@ -158,7 +155,8 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       sb.writeln(
           '      for (final entry in ${_resourceTypeToResource(accessor)} ?? <$iterableType>[]) {');
       sb.writeln('        searchParameterLists.$listName.addAll(');
-      sb.writeln('          entry.$extensionFn(');
+      sb.writeln('          indexer.$extensionFn(');
+      sb.writeln('            entry,');
       final safePath =
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
       sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
@@ -287,10 +285,11 @@ String _metaParameterBlock(dynamic searchParamsRoot) {
     ..writeln('  if (resource is fhir.DomainResource &&')
     ..writeln('      resource.text?.div?.valueString != null) {')
     ..writeln('    searchParameterLists.stringParams.addAll(')
-    ..writeln('      fhir.FhirString(')
+    ..writeln('      indexer.stringRows(')
+    ..writeln('        fhir.FhirString(')
     ..writeln(
-        "        resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),")
-    ..writeln('      ).toStringSearchParameter(')
+        "          resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),")
+    ..writeln('        ),')
     ..writeln('        resourceType,')
     ..writeln('        id,')
     ..writeln('        lastUpdated,')
@@ -316,7 +315,8 @@ String _metaParameterBlock(dynamic searchParamsRoot) {
       ..writeln('  i = 0;')
       ..writeln('  for (final entry in $accessor) {')
       ..writeln('    searchParameterLists.$listName.addAll(')
-      ..writeln('      entry.$extensionFn(')
+      ..writeln('      indexer.$extensionFn(')
+      ..writeln('        entry,')
       ..writeln('        resourceType,')
       ..writeln('        id,')
       ..writeln('        lastUpdated,')

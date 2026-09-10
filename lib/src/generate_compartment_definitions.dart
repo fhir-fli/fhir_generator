@@ -72,7 +72,8 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
     ..writeln('/// compartmentdefinition.html: a resource is in the')
     ..writeln('/// compartment of the instance one of these parameters points')
     ..writeln('/// at. The focal resource is in its own compartment; that is')
-    ..writeln("/// the search's business, not this table's. A type listed in the")
+    ..writeln(
+        "/// the search's business, not this table's. A type listed in the")
     ..writeln('/// published definition with no parameter is not here.')
     ..writeln(
       'const Map<String, Map<String, List<String>>> compartmentDefinitions = {',
