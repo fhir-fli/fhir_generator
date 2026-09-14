@@ -1,0 +1,14 @@
+base	code	type	status	expression
+Resource	_id	token	common	Resource.id
+Resource	_in	reference	common	Resource.id
+Resource	_language	token	common	Resource.language
+Resource	_lastUpdated	date	common	Resource.meta.lastUpdated
+Resource	_profile	reference	common	Resource.meta.profile
+Resource	_security	token	common	Resource.meta.security
+Resource	_source	uri	common	Resource.meta.source
+Resource	_tag	token	common	Resource.meta.tag
+EvidenceVariable	topic	token	missing	ActivityDefinition.topic | CodeSystem.topic | ConceptMap.topic | EventDefinition.topic | Library.topic | Measure.topic | NamingSystem.topic | PlanDefinition.topic | ValueSet.topic
+CareTeam	date	date	missing	AdverseEvent.occurrence.ofType(dateTime) | AdverseEvent.occurrence.ofType(Period) | AdverseEvent.occurrence.ofType(Timing) | AllergyIntolerance.recordedDate | (start | requestedPeriod.start).first() | AuditEvent.recorded | CarePlan.period | ClinicalImpression.date | Composition.date | Consent.date | DiagnosticReport.effective.ofType(dateTime) | DiagnosticReport.effective.ofType(Period) | DocumentReference.date | Encounter.actualPeriod | EpisodeOfCare.period | FamilyMemberHistory.date | Flag.period | (Immunization.occurrence.ofType(dateTime)) | ImmunizationEvaluation.date | ImmunizationRecommendation.date | Invoice.date | List.date | MeasureReport.date | NutritionIntake.occurrence.ofType(dateTime) | NutritionIntake.occurrence.ofType(Period) | Observation.effective.ofType(dateTime) | Observation.effective.ofType(Period) | Observation.effective.ofType(Timing) | Observation.effective.ofType(instant) | Procedure.occurrence.ofType(dateTime) | Procedure.occurrence.ofType(Period) | Procedure.occurrence.ofType(Timing) | ResearchSubject.period | (RiskAssessment.occurrence.ofType(dateTime)) | SupplyRequest.authoredOn
+Observation	component-value-canonical	uri	missing	Observation.component.value.ofType(canonical)
+Observation	value-canonical	uri	missing	Observation.value.ofType(canonical)
+# [r5] declared pairs 1976, missing 4 (+8 on Resource/DomainResource), emitted rows 1964

@@ -1,0 +1,8 @@
+base	code	type	status	expression
+Resource	_id	token	common	Resource.id
+Resource	_lastUpdated	date	common	Resource.meta.lastUpdated
+Resource	_profile	uri	common	Resource.meta.profile
+Resource	_security	token	common	Resource.meta.security
+Resource	_source	uri	common	Resource.meta.source
+Resource	_tag	token	common	Resource.meta.tag
+# [r4] declared pairs 1737, missing 0 (+6 on Resource/DomainResource), emitted rows 1731
