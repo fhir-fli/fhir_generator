@@ -25,8 +25,31 @@ final Map<String, Map<String, FhirField>> fhirFieldMap =
 /// Types whose Dart class name is prefixed because Dart reserves the word.
 const _renamedTypes = {'Group', 'Endpoint', 'List'};
 
+/// Splits a FHIRPath-shaped search expression on `.` outside parentheses
+/// and quotes: `CareTeam.extension('http://hl7.org/x').value` is three
+/// segments, not the six a plain split makes of the URL's dots.
+List<String> splitPath(String path) {
+  final segments = <String>[];
+  var depth = 0;
+  var quote = false;
+  var start = 0;
+  for (var i = 0; i < path.length; i++) {
+    final c = path[i];
+    if (c == "'") quote = !quote;
+    if (quote) continue;
+    if (c == '(') depth++;
+    if (c == ')') depth--;
+    if (c == '.' && depth == 0) {
+      segments.add(path.substring(start, i));
+      start = i + 1;
+    }
+  }
+  segments.add(path.substring(start));
+  return segments;
+}
+
 FhirField? resolveSimplePath(String path) {
-  final segments = path.split('.');
+  final segments = splitPath(path);
   if (segments.isEmpty) return null;
 
   // The map keys Group, Endpoint and List by their Dart class names, because
@@ -38,6 +61,11 @@ FhirField? resolveSimplePath(String path) {
   FhirField? lastField;
 
   for (int i = 1; i < segments.length; i++) {
+    // A where() filter keeps the element's type and cardinality; only its
+    // membership changes. Seen through, so a member after a filter
+    // (`item.where(extension('u').exists()).answer.value.ofType(Reference)`,
+    // R5 QuestionnaireResponse item-subject) resolves like one without it.
+    if (segments[i].startsWith('where(')) continue;
     if (currentType == null) return null;
     final typeFields = fhirFieldMap[currentType];
     if (typeFields == null) return null;

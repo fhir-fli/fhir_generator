@@ -62,7 +62,12 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     if (resource['resourceType'] != 'SearchParameter') continue;
 
     final code = resource['code'] as String?;
-    final type = resource['type'] as String?;
+    // R6's `resource` parameters (Bundle composition, message) are indexed
+    // and searched as references: build.fhir.org/search.html 3.2.1.5.12,
+    // read whole 2026-09-13, the reference type "is also be used to search
+    // resource elements of type Resource".
+    final declaredType = resource['type'] as String?;
+    final type = declaredType == 'resource' ? 'reference' : declaredType;
     final bases = resource['base'] as List<dynamic>?;
     if (code == null || type == null || bases == null) continue;
 

@@ -28,6 +28,14 @@ const Map<String, (String listName, String extensionFn)> _typeToFunctionMap = {
   'uri': ('uriParams', 'uriRows'),
   'composite': ('compositeParams', 'compositeRows'),
   'special': ('specialParams', 'specialRows'),
+  // R6 (build.fhir.org/search.html, read whole 2026-09-13): 3.2.1.5.18, a
+  // `resource` parameter "is used to enable chaining through elements that
+  // are actual resources (e.g., Bundle.entry.resource)", and 3.2.1.5.12, the
+  // reference type "is also be used to search resource elements of type
+  // Resource - i.e., where one resource is directly nested within another -
+  // see the Bundle search parameters 'message' and 'composition'". Indexed
+  // as the reference to the nested resource, as R4B and R5 declare them.
+  'resource': ('referenceParams', 'referenceRows'),
 };
 
 /// Generates the `search_parameters.dart` file for a given FHIR version.
@@ -587,8 +595,12 @@ String _inCasePolymorphic(String type, String segment, List<String> segments) {
   return type;
 }
 
+/// [_buildDartAccessor] for a test: the Dart accessor for one expression.
+String buildDartAccessor(String expression) =>
+    _buildDartAccessor((expression, 'test', 'test'));
+
 String _buildDartAccessor((String, String, String) searchParameter) {
-  final segments = searchParameter.$1.split('.');
+  final segments = splitPath(searchParameter.$1);
   if (segments.isEmpty) return '';
   // Keep segments[0] as the original FHIR type name for resolveSimplePath lookups.
   // Use dartClassName only when writing Dart code to the output buffer.
@@ -597,6 +609,96 @@ String _buildDartAccessor((String, String, String) searchParameter) {
   var isList = false;
   for (var i = 0; i < segments.length; i++) {
     final segment = segments[i];
+    // `Bundle.entry[0].resource.ofType(Composition)` (R5 `as Composition`,
+    // rewritten to ofType before this): the nested resource narrowed by
+    // type. On a single value makeIterable<T> is a CAST (`<T>[this as T]`),
+    // so the narrowing cannot be its generic: a document Bundle's first
+    // entry threw "Composition is not a subtype of MessageHeader" in the
+    // message extractor (fhir_r5_db regen_2026_09_13_test, before this).
+    // Lift to Iterable<Resource> first, then whereType.
+    if (segment.startsWith('ofType(') &&
+        (sb.toString().endsWith('.makeIterable<fhir.Resource>()') ||
+            sb.toString().endsWith('?.resource'))) {
+      final narrowed = _makeDartClass(
+        segment.substring('ofType('.length, segment.length - 1),
+      );
+      if (sb.toString().endsWith('?.resource')) {
+        sb.write('?.makeIterable<fhir.Resource>()');
+      }
+      sb.write('?.whereType<fhir.$narrowed>()');
+      continue;
+    }
+    // `extension('url').value` (R5/R6 CareTeam name through careteam-alias):
+    // the extensions with that url, then their value. The value's type is
+    // whatever the extension carries, so the iterable is over FhirBase and
+    // the row builder reads the type off the node. Terminal: nothing after
+    // `.value` is supported.
+    final extensionCall =
+        RegExp(r"^extension\('([^']+)'\)$").firstMatch(segment);
+    if (extensionCall != null) {
+      final url = extensionCall.group(1)!;
+      final next = i + 1 < segments.length ? segments[i + 1] : null;
+      if (next != 'value' || i + 1 != segments.length - 1) {
+        throw Exception(
+          "extension('url') is supported only as extension('url').value: "
+          '${searchParameter.$1}',
+        );
+      }
+      if (i == 1) {
+        sb.write("?.extension_?.where((e) => e.url.valueString == '$url')");
+      } else {
+        sb.write(
+          "?.expand((e) => e?.extension_ ?? <fhir.FhirExtension>[])"
+          "?.where((e) => e.url.valueString == '$url')",
+        );
+      }
+      sb.write(
+        '?.map<fhir.FhirBase?>((e) => e.valueX as fhir.FhirBase?)'
+        '?.makeIterable<fhir.FhirBase>()',
+      );
+      break;
+    }
+    // `where(extension('url').exists())` (R5/R6 QuestionnaireResponse
+    // item-subject): keep the elements that carry the extension.
+    final whereExtension =
+        RegExp(r"^where\(extension\('([^']+)'\)\.exists\(\)\)$")
+            .firstMatch(segment);
+    if (whereExtension != null) {
+      final url = whereExtension.group(1)!;
+      final filtered = resolveSimplePath(segments.sublist(0, i).join('.'));
+      if (!(filtered?.isList ?? isList)) {
+        throw Exception(
+          "where(extension('url').exists()) needs a list: ${searchParameter.$1}",
+        );
+      }
+      sb.write(
+        '?.where((e) => e?.extension_?.any((x) => x.url.valueString == '
+        "'$url') ?? false)",
+      );
+      continue;
+    }
+    // A terminal `.exists()` (R6 Appointment has-recurrence-template and
+    // is-recurring): one boolean per resource, true when the path has a
+    // value. The boolean is built from the accessor so far, relative to the
+    // resource, so the emitted loop keeps its usual shape.
+    if (segment == 'exists()' && i == segments.length - 1) {
+      final built = sb.toString();
+      final member = built.startsWith(dartClassName)
+          ? built.substring(dartClassName.length)
+          : built;
+      final tested = resolveSimplePath(segments.sublist(0, i).join('.'));
+      final test = (tested?.isList ?? isList)
+          ? '((e$member)?.isNotEmpty ?? false)'
+          : '(e$member != null)';
+      sb
+        ..clear()
+        ..write(
+          '$dartClassName.makeIterable<fhir.$dartClassName>()'
+          '?.map<fhir.FhirBoolean?>((e) => fhir.FhirBoolean($test))'
+          '?.makeIterable<fhir.FhirBoolean>()',
+        );
+      break;
+    }
     if (i > 0 && segments[i - 1].startsWith('ofType(')) {
       // One member after a narrowing: `value.ofType(CodeableConcept).text`
       // (R5 Observation value-markdown), `concentration.ofType(Ratio)
@@ -630,11 +732,6 @@ String _buildDartAccessor((String, String, String) searchParameter) {
       sb.write('?.makeIterable<fhir.$memberType>()');
       continue;
     }
-    if (segment.startsWith('extension(')) {
-      // Would emit `resource.extension(url)` — a method call on a resource,
-      // which is not what the model offers. Skip rather than emit it.
-      throw Exception('extension() is not supported: ${searchParameter.$1}');
-    }
     final priorPath = segments.sublist(0, i).join('.');
     final fhirField = resolveSimplePath(priorPath);
     if (fhirField == null) {
@@ -652,10 +749,10 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           // canonicals), and makeIterable is a whereType, so every such
           // parameter — 35 in R4, all the relatedArtifact ones — quietly
           // indexed nothing.
-          final parent = resolveSimplePath(priorPath
-              .split('.')
-              .sublist(0, priorPath.split('.').length - 1)
-              .join('.'));
+          final priorSegments = splitPath(priorPath);
+          final parent = resolveSimplePath(
+            priorSegments.sublist(0, priorSegments.length - 1).join('.'),
+          );
           final member = fhirFieldMap[parent!.type]?[segment];
           if (member == null) {
             throw Exception('Field not found in $segment');
