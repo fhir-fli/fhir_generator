@@ -18,3 +18,9 @@ fhir_r*/definitions.json/profiles-resources.json
 fhir_r*/definitions.json/profiles-types.json
 fhir_r*/definitions.json/definitions.json/
 fhir_r*/definitions.json/__MACOSX/
+
+# Extracted generator inputs, per generate.sh (build inputs, not source).
+fhir_r*/definitions.json/valuesets.json
+fhir_r*/definitions.json/fhir.schema.json
+fhir_r*/examples-json/
+fhir_r*/examples-ndjson/

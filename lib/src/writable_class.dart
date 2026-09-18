@@ -239,10 +239,21 @@ class EnumValue {
     required this.value,
     required this.display,
     required this.definition,
+    this.system,
+    this.version,
   });
 
   final String code;
   final String value;
   final String display;
   final String definition;
+
+  /// The CodeSystem the code is defined in: the include's `system`, or the
+  /// CodeSystem's own `url`. The generated constant used to carry the
+  /// ValueSet's url as its system, which is not a code system, so a
+  /// `system|code` search on the value could never match.
+  final String? system;
+
+  /// That CodeSystem's version, when its definition is at hand.
+  final String? version;
 }

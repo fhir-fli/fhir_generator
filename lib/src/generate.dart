@@ -98,6 +98,53 @@ List<String> _getStructureDefinitionBundles(FhirVersionConfig config) {
   return <String>[config.resourceProfilesPath, config.typeProfilesPath];
 }
 
+/// Registers in [generator.valueSets] every value set a `code` element of
+/// the version's StructureDefinitions is bound to, exactly as
+/// [classesFromStructureDefinitions] does on its way to writing the
+/// classes, and writes nothing. For a regeneration of the enums alone
+/// (`bin/regen_enums.dart`): [writeEnums] walks that list, so without this
+/// pass it writes no enum at all.
+void registerBoundValueSets(Generator generator, FhirVersionConfig config) {
+  for (final file in _getStructureDefinitionBundles(config)) {
+    final bundle =
+        jsonDecode(File(file).readAsStringSync()) as Map<String, dynamic>;
+    for (final dynamic entry in bundle['entry'] as List<dynamic>) {
+      if (!_isValidStructureDefinition(entry)) continue;
+      final sd =
+          (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>;
+      if (!(sd['name'] as String).shouldGenerate) continue;
+      final elements =
+          (sd['snapshot'] as Map<String, dynamic>?)?['element'] as List?;
+      if (elements == null) continue;
+      for (final dynamic element in elements) {
+        _registerBinding(element as Map<String, dynamic>, generator);
+      }
+    }
+  }
+}
+
+/// The binding check of [_buildWritableClasses]: a `code` element bound to
+/// a value set the generator holds registers that value set. Returns the
+/// value set's url when it did.
+String? _registerBinding(Map<String, dynamic> element, Generator generator) {
+  if (element['binding'] != null &&
+      (element['binding'] as Map<String, dynamic>)['valueSet'] != null &&
+      element['type'] is List<dynamic> &&
+      (element['type'] as List<dynamic>).length == 1 &&
+      ((element['type'] as List<dynamic>).first
+              as Map<String, dynamic>)['code'] ==
+          'code') {
+    final fullUrl =
+        (element['binding'] as Map<String, dynamic>)['valueSet'] as String;
+    final valueSetUrl = fullUrl.splitOffVersion;
+    if (generator.codesAndVS.keys.contains(valueSetUrl)) {
+      generator.valueSets.add(valueSetUrl);
+      return valueSetUrl;
+    }
+  }
+  return null;
+}
+
 Map<String, WritableClass> _processBundle(
   String file,
   StringBuffer fieldMapBuffer,
@@ -274,28 +321,15 @@ Map<String, WritableClass> _buildWritableClasses(
     }
 
     // Handle ValueSets if binding is present
-    if (element['binding'] != null &&
-        (element['binding'] as Map<String, dynamic>)['valueSet'] != null &&
-        elementDefinition['type'] is List<dynamic> &&
-        (elementDefinition['type'] as List<dynamic>).length == 1 &&
-        ((elementDefinition['type'] as List<dynamic>).first
-                as Map<String, dynamic>)['code'] ==
-            'code') {
-      final fullUrl =
-          (element['binding'] as Map<String, dynamic>)['valueSet'] as String;
-      final valueSetUrl = fullUrl.splitOffVersion;
-      if (generator.codesAndVS.keys.contains(valueSetUrl)) {
-        generator.valueSets.add(valueSetUrl);
-        final newEnumName = getEnumNameFromValueSet(
-          valueSetUrl,
-          generator.codesAndVS[valueSetUrl]!,
-          generator.nameMap,
-        );
-        if (!badValueSets.contains(newEnumName)) {
-          enumName = newEnumName;
-        }
-      } else {
-        // print('Error: $valueSetUrl');
+    final valueSetUrl = _registerBinding(element, generator);
+    if (valueSetUrl != null) {
+      final newEnumName = getEnumNameFromValueSet(
+        valueSetUrl,
+        generator.codesAndVS[valueSetUrl]!,
+        generator.nameMap,
+      );
+      if (!badValueSets.contains(newEnumName)) {
+        enumName = newEnumName;
       }
     }
 

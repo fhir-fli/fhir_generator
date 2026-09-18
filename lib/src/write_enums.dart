@@ -82,7 +82,10 @@ List<Map<String, String>> _extractEnumValuesWithComments(
 
       if (newCodings != null) {
         enumValuesWithComments.addAll(
-          _extractEnumValuesFromCodeSystemWithComments(newCodings),
+          _extractEnumValuesFromCodeSystemWithComments(
+            newCodings,
+            system: systemUrl,
+          ),
         );
       } else {
         // print('System URL $systemUrl not found in local data.');
@@ -94,12 +97,16 @@ List<Map<String, String>> _extractEnumValuesWithComments(
         .toList();
 
     if (concepts != null) {
+      final version = (codesAndVS[systemUrl]?['version'] ??
+          inclusion['version']) as String?;
       for (final concept in concepts) {
         enumValuesWithComments.add({
           'code': concept['code'] as String,
           'display': _sanitizeComment(concept['display'] as String? ?? ''),
           'definition':
               _sanitizeComment(concept['definition'] as String? ?? ''),
+          if (systemUrl != null) 'system': systemUrl,
+          if (version != null) 'version': version,
         });
       }
     }
@@ -107,7 +114,10 @@ List<Map<String, String>> _extractEnumValuesWithComments(
 
   if (resource['resourceType'] == 'CodeSystem') {
     enumValuesWithComments.addAll(
-      _extractEnumValuesFromCodeSystemWithComments(resource),
+      _extractEnumValuesFromCodeSystemWithComments(
+        resource,
+        system: resource['url'] as String?,
+      ),
     );
   }
 
@@ -115,9 +125,11 @@ List<Map<String, String>> _extractEnumValuesWithComments(
 }
 
 List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
-  Map<String, dynamic> codeSystem,
-) {
+  Map<String, dynamic> codeSystem, {
+  String? system,
+}) {
   final enumValuesWithComments = <Map<String, String>>[];
+  final version = codeSystem['version'] as String?;
 
   void processConcepts(List<Map<String, dynamic>> concepts) {
     for (final concept in concepts) {
@@ -125,6 +137,8 @@ List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
         'code': concept['code'] as String,
         'display': _sanitizeComment(concept['display'] as String? ?? ''),
         'definition': _sanitizeComment(concept['definition'] as String? ?? ''),
+        if (system != null) 'system': system,
+        if (version != null) 'version': version,
       });
 
       final nestedConcepts = (concept['concept'] as List<dynamic>?)
@@ -177,6 +191,8 @@ String _buildEnumStringWithComments(
           display: display,
           definition: definition,
           value: validEnumValue,
+          system: value['system'],
+          version: value['version'],
         ),
       );
     }
@@ -233,12 +249,16 @@ String _buildEnumStringWithComments(
       '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
     )
     ..writeln('    final valueEnum = ${enumName}Enum.fromString(valueString);')
+    // A code the value set defines carries its CodeSystem, version and
+    // display, as the constant for it does: the token index reads them,
+    // and `system|code` never matched a parsed value without them.
+    ..writeln('    final known = _known(valueEnum);')
     ..writeln('    return $enumName._(')
     ..writeln('      valueString: valueString,')
     ..writeln('      valueEnum: valueEnum,')
-    ..writeln('      system: system,')
-    ..writeln('      version: version,')
-    ..writeln('      display: display,')
+    ..writeln('      system: system ?? known?.system,')
+    ..writeln('      version: version ?? known?.version,')
+    ..writeln('      display: display ?? known?.display,')
     ..writeln('      element: element,')
     ..writeln('      id: id,')
     ..writeln('      extension_: extension_,')
@@ -265,9 +285,25 @@ String _buildEnumStringWithComments(
       "      throw ArgumentError('$enumName cannot be constructed from JSON.',);",
     )
     ..writeln('    }')
+    ..writeln('    final known = _known(valueEnum);')
+    ..writeln('    return $enumName._(')
+    ..writeln('      valueString: value,')
+    ..writeln('      valueEnum: valueEnum,')
+    ..writeln('      system: known?.system,')
+    ..writeln('      version: known?.version,')
+    ..writeln('      display: known?.display,')
+    ..writeln('      element: element,')
+    ..writeln('    );')
+    ..writeln('  }\n')
     ..writeln(
-      '    return $enumName._(valueString: value, valueEnum: valueEnum, element: element,);',
-    )
+        '  /// The constant for [valueEnum], with its system, version and')
+    ..writeln('  /// display; null for a code the value set does not define.')
+    ..writeln('  static $enumName? _known(${enumName}Enum? valueEnum) {')
+    ..writeln('    if (valueEnum == null) return null;')
+    ..writeln('    for (final v in values) {')
+    ..writeln('      if (v.valueEnum == valueEnum) return v;')
+    ..writeln('    }')
+    ..writeln('    return null;')
     ..writeln('  }\n')
     ..writeln('  /// An actual enum that can be used for $enumName')
     ..writeln(' final ${enumName}Enum? valueEnum;');
@@ -283,13 +319,15 @@ String _buildEnumStringWithComments(
       ..writeln(
           "    valueEnum: ${enumName}Enum.${_fixValueDotValue(value.value)},");
     // If there's a known system from valueSet, version, etc.:
-    if (valueSet['url'] != null) {
-      buffer.writeln(
-          "    system: FhirUri._(valueString: '${valueSet['url']}',),");
+    // The CodeSystem the code is defined in, and its version: what a
+    // `system|code` search matches on. This used to write the ValueSet's
+    // url, which is not a code system.
+    if (value.system != null) {
+      buffer.writeln("    system: FhirUri._(valueString: '${value.system}',),");
     }
-    if (valueSet['version'] != null) {
+    if (value.version != null) {
       buffer.writeln(
-          "    version: FhirString._(valueString:'${valueSet['version']}'),");
+          "    version: FhirString._(valueString:'${value.version}'),");
     }
     buffer
       ..writeln(
@@ -309,9 +347,14 @@ String _buildEnumStringWithComments(
     ..writeln('  ];\n')
     ..writeln('  /// Returns the enum value with an element attached')
     ..writeln('  $enumName withElement(Element? newElement) {')
-    ..writeln(
-      '    return $enumName._(valueString: valueString, element: newElement,);',
-    )
+    ..writeln('    return $enumName._(')
+    ..writeln('      valueString: valueString,')
+    ..writeln('      valueEnum: valueEnum,')
+    ..writeln('      system: system,')
+    ..writeln('      version: version,')
+    ..writeln('      display: display,')
+    ..writeln('      element: newElement,')
+    ..writeln('    );')
     ..writeln('  }\n')
     ..writeln('  /// Serializes the instance to JSON with standardized keys')
     ..writeln('  @override')
