@@ -569,13 +569,17 @@ String _sanitizeDisplay(String comment) {
       .replaceAll(RegExp('[ ]{2,}'), ' ')
       .replaceAll('///', '')
       .replaceAll('  ', ' ')
-      .replaceAll('"', r'\"')
       .trim();
-  if (newComment.contains("'")) {
-    return '"$newComment"';
-  } else {
-    return "'$newComment'";
+  // A Dart string literal: the quote that wraps it is the one the text uses
+  // least, and only that quote, the backslash and `$` are escaped. R5's
+  // LinkRelationTypes has a display with both kinds of quote; wrapping it
+  // in double quotes unescaped did not compile, and escaping `"` inside
+  // single quotes drew the analyzer's unnecessary_string_escapes.
+  final escaped = newComment.replaceAll(r'\', r'\\').replaceAll(r'$', r'\$');
+  if (escaped.contains("'") && !escaped.contains('"')) {
+    return '"$escaped"';
   }
+  return "'${escaped.replaceAll("'", r"\'")}'";
 }
 
 void _writeAllLanguages(FhirVersionConfig config) {
