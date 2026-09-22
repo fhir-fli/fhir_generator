@@ -85,6 +85,8 @@ void main() {
         expect(piece.length, lessThanOrEqualTo(80 - 10 - 4 - 2 - 2 + 2));
       }
       expect(out.replaceAll("' '", '').replaceAll("'", ''), 'a $token b');
+      expect(w.hardCut, isTrue);
+      expect(w.header, contains('missing_whitespace_between_adjacent_strings'));
     });
 
     test('a hard cut never splits an escape sequence', () {

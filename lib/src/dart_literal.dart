@@ -30,16 +30,28 @@ class DartLiteralWriter {
   final int lineWidth;
 
   bool _splitInList = false;
+  bool _hardCut = false;
 
   /// Whether [literal] had to split a string that sits directly in a list.
   bool get splitInList => _splitInList;
 
-  /// The file header this document needs: empty, or the scoped ignore.
-  String get header => _splitInList
-      ? '// ignore_for_file: no_adjacent_strings_in_list\n'
-          '// Generated data: long strings are split into adjacent literals so\n'
-          '// no line passes $lineWidth columns; a serializer cannot drop a comma.\n\n'
-      : '';
+  /// Whether [literal] had to cut inside a token (no separator in reach),
+  /// which `missing_whitespace_between_adjacent_strings` reads as a lost
+  /// space.
+  bool get hardCut => _hardCut;
+
+  /// The file header this document needs: empty, or the scoped ignores.
+  String get header {
+    final rules = [
+      if (_splitInList) 'no_adjacent_strings_in_list',
+      if (_hardCut) 'missing_whitespace_between_adjacent_strings',
+    ];
+    if (rules.isEmpty) return '';
+    return '// ignore_for_file: ${rules.join(', ')}\n'
+        '// Generated data: long strings are split into adjacent literals so\n'
+        '// no line passes $lineWidth columns; a serializer cannot drop a comma\n'
+        '// or a space.\n\n';
+  }
 
   /// [value] as a Dart expression, indented [indent] levels of two spaces.
   String literal(Object? value, {int indent = 0, bool inList = false}) {
@@ -107,6 +119,7 @@ class DartLiteralWriter {
       // No separator in reach (a long HTML attribute, a long token): cut
       // hard, but never between a backslash and the character it escapes.
       if (cut <= 0) {
+        _hardCut = true;
         cut = room - 1;
         var slashes = 0;
         while (cut - slashes >= 0 && rest[cut - slashes] == r'\') {
