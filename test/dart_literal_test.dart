@@ -23,9 +23,12 @@ void main() {
 
     test(r'escapes backslash, $, and control characters', () {
       final w = DartLiteralWriter();
-      expect(w.literal(r'a\b'), r"'a\\b'");
-      expect(w.literal(r'$x'), r"'\$x'");
+      // backslash and $ alone make a raw string; control characters need
+      // escapes, so those stay in a normal string
+      expect(w.literal(r'a\b'), r"r'a\b'");
+      expect(w.literal(r'$x'), r"r'$x'");
       expect(w.literal('a\nb\tc'), r"'a\nb\tc'");
+      expect(w.literal('a\\\nb'), r"'a\\\nb'");
     });
 
     test('map keeps key order, one entry per line, trailing commas', () {
@@ -72,6 +75,33 @@ void main() {
       w.literal([long]);
       expect(w.splitInList, isTrue);
       expect(w.header, startsWith('// ignore_for_file: no_adjacent_strings'));
+    });
+
+    test('a token longer than the room is cut hard, not left long', () {
+      final w = DartLiteralWriter();
+      final token = 'x' * 150;
+      final out = w.literal('a $token b', indent: 4);
+      for (final piece in out.split("' '")) {
+        expect(piece.length, lessThanOrEqualTo(80 - 10 - 4 - 2 - 2 + 2));
+      }
+      expect(out.replaceAll("' '", '').replaceAll("'", ''), 'a $token b');
+    });
+
+    test('a hard cut never splits an escape sequence', () {
+      final w = DartLiteralWriter();
+      // backslashes land exactly on the cut position for indent 0 (room 70)
+      final s = '${'y' * 68}${r'\\'}z';
+      final out = w.literal(s);
+      expect(out, isNot(contains(r"\' '")));
+      expect(out, isNot(contains(r"\' r'")));
+    });
+
+    test('escapes with no quote or control character go out raw', () {
+      final w = DartLiteralWriter();
+      expect(w.literal(r'a\_b'), r"r'a\_b'");
+      expect(w.literal(r'$5'), r"r'$5'");
+      expect(w.literal('a\\\nb'), r"'a\\\nb'");
+      expect(w.literal(r"it's \ here"), '"it\'s \\\\ here"');
     });
 
     test('anything else is a defect', () {

@@ -104,8 +104,16 @@ class DartLiteralWriter {
     var rest = escaped;
     while (rest.length > room) {
       var cut = rest.lastIndexOf(sep, room - 1);
-      if (cut <= 0) cut = rest.indexOf(sep);
-      if (cut <= 0) break;
+      // No separator in reach (a long HTML attribute, a long token): cut
+      // hard, but never between a backslash and the character it escapes.
+      if (cut <= 0) {
+        cut = room - 1;
+        var slashes = 0;
+        while (cut - slashes >= 0 && rest[cut - slashes] == r'\') {
+          slashes++;
+        }
+        if (slashes.isOdd) cut--;
+      }
       pieces.add(rest.substring(0, cut + 1));
       rest = rest.substring(cut + 1);
     }
@@ -113,8 +121,17 @@ class DartLiteralWriter {
     return pieces.map(_quote).join(' ');
   }
 
+  /// [piece] is already escaped. A piece whose only escapes are `\\` or
+  /// `\$` and that holds no quote goes out raw (`use_raw_strings`).
   static String _quote(String piece) {
     if (piece.contains("'") && !piece.contains('"')) return '"$piece"';
+    final hasEscape = piece.contains(r'\');
+    if (hasEscape &&
+        !piece.contains("'") &&
+        !RegExp(r'\\[nrt"]').hasMatch(piece)) {
+      final raw = piece.replaceAll(r'\$', r'$').replaceAll(r'\\', r'\');
+      return "r'$raw'";
+    }
     return "'${piece.replaceAll("'", r"\'")}'";
   }
 }
