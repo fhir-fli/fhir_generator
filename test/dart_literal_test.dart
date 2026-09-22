@@ -34,7 +34,10 @@ void main() {
     test('map keeps key order, one entry per line, trailing commas', () {
       final w = DartLiteralWriter();
       expect(
-        w.literal({'b': 1, 'a': <String, dynamic>{'c': null}}),
+        w.literal({
+          'b': 1,
+          'a': <String, dynamic>{'c': null}
+        }),
         "{\n  'b': 1,\n  'a': {\n    'c': null,\n  },\n}",
       );
     });
@@ -62,11 +65,13 @@ void main() {
       expect(out.replaceAll("' '", '').replaceAll("'", ''), codes);
     });
 
-    test('a URL with no separator is left whole', () {
+    test('a long URL is cut at a non-word character, never inside a word', () {
       final w = DartLiteralWriter();
       const url = 'https://www.cdc.gov/covid/hcp/vaccine-considerations/'
           'special-situations-and-populations.html#cdc_clinical_guidance';
-      expect(w.literal(url), "'$url'");
+      final out = w.literal(url);
+      expect(out.replaceAll("' '", '').replaceAll("'", ''), url);
+      expect(w.hardCut, isFalse);
     });
 
     test('a split inside a list is reported and earns the scoped header', () {
@@ -89,13 +94,34 @@ void main() {
       expect(w.header, contains('missing_whitespace_between_adjacent_strings'));
     });
 
-    test('a hard cut never splits an escape sequence', () {
+    test('a long token is cut after a non-word character when one exists', () {
       final w = DartLiteralWriter();
-      // backslashes land exactly on the cut position for indent 0 (room 70)
-      final s = '${'y' * 68}${r'\\'}z';
-      final out = w.literal(s);
-      expect(out, isNot(contains(r"\' '")));
-      expect(out, isNot(contains(r"\' r'")));
+      final token = List.filled(30, 'abcde').join('-'); // 179 chars, no space
+      final out = w.literal(token);
+      expect(w.hardCut, isFalse);
+      for (final piece in out.split("' '")) {
+        expect(piece.replaceAll("'", ''), endsWith('-'),
+            reason: 'every piece but the last ends at a hyphen');
+        break;
+      }
+      expect(out.replaceAll("' '", '').replaceAll("'", ''), token);
+    });
+
+    test('a hard cut never splits an escape sequence', () {
+      // Reassemble the emitted pieces the way the compiler would; a cut
+      // inside an escape would leave a stray backslash and break this.
+      String rejoin(String out) => out
+          .split(RegExp(r"' r?'"))
+          .map((p) => p
+              .replaceFirst(RegExp(r"^r?'"), '')
+              .replaceFirst(RegExp(r"'$"), ''))
+          .map((p) => p.replaceAll(r'\\', r'\'))
+          .join();
+      final w = DartLiteralWriter();
+      for (final n in [67, 68, 69, 70]) {
+        final s = '${'y' * n}\\z${'w' * 5}';
+        expect(rejoin(w.literal(s)), s, reason: 'n=$n');
+      }
     });
 
     test('escapes with no quote or control character go out raw', () {

@@ -111,16 +111,24 @@ class DartLiteralWriter {
         : escaped.contains(';')
             ? ';'
             : ',';
-    if (!escaped.contains(sep)) return _quote(escaped);
     final pieces = <String>[];
     var rest = escaped;
     while (rest.length > room) {
       var cut = rest.lastIndexOf(sep, room - 1);
       // No separator in reach (a long HTML attribute, a long token): cut
-      // hard, but never between a backslash and the character it escapes.
+      // after the last non-word character instead, which the whitespace
+      // lint accepts; only a cut inside one word (letters on both sides)
+      // trips it, and that is reported. Never cut between a backslash and
+      // the character it escapes.
       if (cut <= 0) {
-        _hardCut = true;
         cut = room - 1;
+        while (cut > 0 && _isWord(rest[cut])) {
+          cut--;
+        }
+        if (cut <= 0) {
+          _hardCut = true;
+          cut = room - 1;
+        }
         var slashes = 0;
         while (cut - slashes >= 0 && rest[cut - slashes] == r'\') {
           slashes++;
@@ -133,6 +141,8 @@ class DartLiteralWriter {
     pieces.add(rest);
     return pieces.map(_quote).join(' ');
   }
+
+  static bool _isWord(String ch) => RegExp(r'\w').hasMatch(ch);
 
   /// [piece] is already escaped. A piece whose only escapes are `\\` or
   /// `\$` and that holds no quote goes out raw (`use_raw_strings`).
