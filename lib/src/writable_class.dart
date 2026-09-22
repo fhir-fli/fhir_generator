@@ -22,9 +22,10 @@ class WritableClass {
   });
 
   final String className;
-  String get dartName => className == 'EvidenceVariable' && isResource
-      ? 'EvidenceVariable'
-      : className.fhirToDartTypes;
+  String get dartName =>
+      className == 'EvidenceVariable' && isResource
+          ? 'EvidenceVariable'
+          : className.fhirToDartTypes;
 
   final String classPath;
   bool get isBaseClass => classPath.split('.').length == 1;
@@ -51,25 +52,26 @@ class WritableClass {
     fields.add(field);
   }
 
-  String extendsClause(FhirVersionConfig config) => isDataType
-      ? 'extends DataType'
-      : isQuantity
+  String extendsClause(FhirVersionConfig config) =>
+      isDataType
+          ? 'extends DataType'
+          : isQuantity
           ? 'extends Quantity'
           : isBackboneType
-              ? 'extends BackboneType'
-              : isBackboneElement
-                  ? 'extends BackboneElement'
-                  : isMetadataResource && config.hasMetadataResource
-                      ? 'extends MetadataResource'
-                      : isCanonicalResource
-                          ? 'extends CanonicalResource'
-                          : isDomainResource
-                              ? 'extends DomainResource'
-                              : isResource
-                                  ? 'extends Resource'
-                                  : isElement
-                                      ? 'extends Element'
-                                      : '';
+          ? 'extends BackboneType'
+          : isBackboneElement
+          ? 'extends BackboneElement'
+          : isMetadataResource && config.hasMetadataResource
+          ? 'extends MetadataResource'
+          : isCanonicalResource
+          ? 'extends CanonicalResource'
+          : isDomainResource
+          ? 'extends DomainResource'
+          : isResource
+          ? 'extends Resource'
+          : isElement
+          ? 'extends Element'
+          : '';
 }
 
 class Field {

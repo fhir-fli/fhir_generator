@@ -106,9 +106,10 @@ class DartLiteralWriter {
     // the extra 4, the quotes, and ", " or "," after it.
     final room = lineWidth - 2 * (indent + 1) - 4 - 2 - 2;
     if (escaped.length <= room) return _quote(escaped);
-    final sep = escaped.contains(' ')
-        ? ' '
-        : escaped.contains(';')
+    final sep =
+        escaped.contains(' ')
+            ? ' '
+            : escaped.contains(';')
             ? ';'
             : ',';
     final pieces = <String>[];

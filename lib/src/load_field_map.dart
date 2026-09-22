@@ -51,8 +51,10 @@ int loadFieldMap(String version) {
       final fieldName = fieldMatch.group(1)!;
       final isList = fieldMatch.group(2) == 'true';
       final type = fieldMatch.group(3)!;
-      runtime.fhirFieldMap[typeName]![fieldName] =
-          runtime.FhirField(isList, type);
+      runtime.fhirFieldMap[typeName]![fieldName] = runtime.FhirField(
+        isList,
+        type,
+      );
       fieldCount++;
     }
   }

@@ -9,43 +9,51 @@ import 'package:fhir_generator/fhir_generator.dart';
 ) {
   final fhirVersion = config.packageName;
   final utils = '${fhirVersion}_mapping'; // Utils package for builders
-  final buffer = StringBuffer()
-    ..writeln('// GENERATED CODE - DO NOT EDIT BY HAND.')
-    ..writeln('//')
-    ..writeln('// FHIR resource Builder mirror emitted by fhir_generator '
-        '(builder_class_buffer.dart).')
-    ..writeln('// Regenerate via fhir_generator/generate.sh; do not edit the '
-        'output directly.')
-    ..writeln()
-    ..writeln("import 'dart:convert';");
+  final buffer =
+      StringBuffer()
+        ..writeln('// GENERATED CODE - DO NOT EDIT BY HAND.')
+        ..writeln('//')
+        ..writeln(
+          '// FHIR resource Builder mirror emitted by fhir_generator '
+          '(builder_class_buffer.dart).',
+        )
+        ..writeln(
+          '// Regenerate via fhir_generator/generate.sh; do not edit the '
+          'output directly.',
+        )
+        ..writeln()
+        ..writeln("import 'dart:convert';");
   final show = <String>[];
   if (classes.values.first.isResource) {
     show.addAll(<String>[
       'yamlMapToJson',
       'yamlToJson',
       '${config.version.toUpperCase()}ResourceType',
-      ...classes.values.map((e) => e.dartName).toList()
+      ...classes.values.map((e) => e.dartName),
     ]);
   } else {
     show.addAll(<String>[
       'yamlMapToJson',
       'yamlToJson',
-      ...classes.values.map((e) => e.dartName).toList()
+      ...classes.values.map((e) => e.dartName),
     ]);
   }
   show.sort((a, b) => a.compareTo(b));
   buffer
     ..writeln(
-        "import 'package:fhir_${config.version}/fhir_${config.version}.dart' show ${show.join(', ')};")
+      "import 'package:fhir_${config.version}/fhir_${config.version}.dart' show ${show.join(', ')};",
+    )
     ..writeln(
-        "import 'package:$utils/$utils.dart';") // Use utils instead of fhir
+      "import 'package:$utils/$utils.dart';",
+    ) // Use utils instead of fhir
     ..writeln("import 'package:yaml/yaml.dart';");
 
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {
     _writeBuilderClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
-    polymorphicFields
-        .addAll(_writeBuilderConstructor(buffer, writableClass, config));
+    polymorphicFields.addAll(
+      _writeBuilderConstructor(buffer, writableClass, config),
+    );
     _writeBuilderEmptyConstructor(buffer, writableClass);
     _writeBuilderFromJson(buffer, writableClass);
     _writeBuilderFromYamlFactory(buffer, writableClass);
@@ -89,7 +97,9 @@ void _writeBuilderClassHeader(
       .extendsClause(config)
       .replaceAll('extends ', 'extends ')
       .replaceAllMapped(
-          RegExp(r'\b([A-Z][a-zA-Z0-9_]*)\b'), (match) => '${match[1]}Builder');
+        RegExp(r'\b([A-Z][a-zA-Z0-9_]*)\b'),
+        (match) => '${match[1]}Builder',
+      );
 
   buffer.writeln('class $builderName $extendsClause {');
 
@@ -114,16 +124,18 @@ List<Field> _writeBuilderConstructor(
   // Add regular fields and collect polymorphic fields
   for (final field in writableClass.fields) {
     if (field.fhirName != writableClass.dartName) {
-      final fieldName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final fieldName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
 
       if (field.isPolymorphic) {
         // For polymorphic fields in builders, always optional (no required)
         // Don't use 'this.fieldName' since we'll handle them in initializer
         final fieldType = _toBuilderType(field.dartName.capitalize);
         buffer.writeln(
-            '    ${field.isSuper ? 'super.' : "$fieldType? "}$fieldName,');
+          '    ${field.isSuper ? 'super.' : "$fieldType? "}$fieldName,',
+        );
 
         // Add specific polymorphic type parameters (constructor arguments only)
         final baseFieldName = field.dartName.split('X').first;
@@ -144,7 +156,8 @@ List<Field> _writeBuilderConstructor(
   // Add FhirBase-specific fields
   buffer
     ..writelnIf(
-      condition: !writableClass.isDomainResource &&
+      condition:
+          !writableClass.isDomainResource &&
           !writableClass.isCanonicalResource &&
           !writableClass.isMetadataResource &&
           !writableClass.isResource,
@@ -162,10 +175,10 @@ List<Field> _writeBuilderConstructor(
   // Close constructor with initialization logic
   if (polymorphicFields.isNotEmpty) {
     buffer.writeln('  }) ');
-    bool firstTime = true;
+    var firstTime = true;
 
     // Add initialization logic for each polymorphic field (all are optional in builders)
-    for (int i = 0; i < polymorphicFields.length; i++) {
+    for (var i = 0; i < polymorphicFields.length; i++) {
       final field = polymorphicFields[i];
       if (firstTime) {
         buffer.write(' : ');
@@ -254,9 +267,10 @@ void _writeBuilderEmptyConstructor(
     if (field.isRequired) {
       // Figure out an appropriate placeholder
       final placeholderValue = _placeholderForField(field, writableClass);
-      final paramName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final paramName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
 
       requiredBuffer.writeln('  $paramName: $placeholderValue,');
     }
@@ -265,7 +279,7 @@ void _writeBuilderEmptyConstructor(
   if (requiredBuffer.isEmpty) {
     buffer.writeln('factory $className.empty() => $className();\n');
   } else {
-    buffer..writeln('factory $className.empty() => $className(');
+    buffer.writeln('factory $className.empty() => $className(');
     buffer.write(requiredBuffer.toString());
     buffer.writeln(');\n');
   }
@@ -349,12 +363,14 @@ void _writeBuilderFromJson(StringBuffer buffer, WritableClass writableClass) {
     }
 
     // Resolve field and JSON key names
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    final jsonFieldName = fieldName.endsWith('_')
-        ? fieldName.substring(0, fieldName.length - 1)
-        : fieldName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
+    final jsonFieldName =
+        fieldName.endsWith('_')
+            ? fieldName.substring(0, fieldName.length - 1)
+            : fieldName;
 
     if (field.isPolymorphic) {
       _writeBuilderPolymorphicField(buffer, field, fieldName);
@@ -369,10 +385,20 @@ void _writeBuilderFromJson(StringBuffer buffer, WritableClass writableClass) {
       );
     } else if (field.isList) {
       _writeBuilderListField(
-          buffer, field, fieldType, fieldName, jsonFieldName);
+        buffer,
+        field,
+        fieldType,
+        fieldName,
+        jsonFieldName,
+      );
     } else {
       _writeBuilderComplexField(
-          buffer, field, fieldType, fieldName, jsonFieldName);
+        buffer,
+        field,
+        fieldType,
+        fieldName,
+        jsonFieldName,
+      );
     }
   }
 
@@ -461,12 +487,14 @@ void _writeBuilderComplexField(
     "json, '$jsonFieldName', "
     '$fieldType.fromJson,'
     "'\$objectPath.$jsonFieldName',"
-    "),", // No required marker
+    '),', // No required marker
   );
 }
 
 void _writeBuilderFromYamlFactory(
-    StringBuffer buffer, WritableClass writableClass) {
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
   final builderName = '${writableClass.dartName}Builder';
 
   buffer.writeln('''
@@ -541,12 +569,14 @@ void _writeBuilderFields(
   for (final field in writableClass.fields) {
     // Add field details to fhirFieldMapBuffer
     final isList = field.isList;
-    final fieldType = field.isEnum
-        ? 'FhirCodeEnumBuilder'
-        : _fieldToBuilderType(field.dartType);
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldType =
+        field.isEnum
+            ? 'FhirCodeEnumBuilder'
+            : _fieldToBuilderType(field.dartType);
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
 
     if (!field.isPolymorphic) {
       fhirFieldMapBuffer.writeln(
@@ -565,9 +595,10 @@ void _writeBuilderFields(
 
     // Handle fields that are not super fields
     if (!field.isSuper) {
-      var thisType = field.isPolymorphic
-          ? _toBuilderType(field.dartName.capitalize)
-          : _fieldToBuilderType(field.dartType);
+      var thisType =
+          field.isPolymorphic
+              ? _toBuilderType(field.dartName.capitalize)
+              : _fieldToBuilderType(field.dartType);
 
       if (thisType == 'ImplementationGuideResourceBuilder' &&
           builderName == 'ImplementationGuideManifestBuilder') {
@@ -595,13 +626,16 @@ void _writeBuilderFields(
         final getterName =
             '${field.dartName.split('X').first}${type.capitalize}';
         // Update return type to Builder type
-        final builderReturnType =
-            _toBuilderType(type.fhirToDartTypes.capitalize);
+        final builderReturnType = _toBuilderType(
+          type.fhirToDartTypes.capitalize,
+        );
         buffer
-          ..writeln('/// Getter for [$getterName] as a $builderReturnType'
-              '')
+          ..writeln(
+            '/// Getter for [$getterName] as a $builderReturnType'
+            '',
+          )
           ..writeln('$builderReturnType? get $getterName => ')
-          ..write("$fieldName?.isAs<$builderReturnType>();");
+          ..write('$fieldName?.isAs<$builderReturnType>();');
       }
     }
   }
@@ -616,19 +650,21 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('/// to [${writableClass.dartName}]')
     ..writeln('@override')
     ..writeln(
-        '${writableClass.dartName} build() => ${writableClass.dartName}.fromJson(toJson());')
+      '${writableClass.dartName} build() => ${writableClass.dartName}.fromJson(toJson());',
+    )
     ..writeln('/// Converts a [${writableClass.dartName}Builder] ')
     ..writeln('/// to a [Map<String, dynamic>]')
     ..writeln('@override')
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};')
-
     // Add a reusable helper function for field addition
     ..writeln('  void addField(String key, dynamic field) {')
     ..writeln(
-        '    if (!(field is FhirBaseBuilder? || field is List<FhirBaseBuilder>?)) {')
+      '    if (!(field is FhirBaseBuilder? || field is List<FhirBaseBuilder>?)) {',
+    )
     ..writeln(
-        "      throw ArgumentError('\"field\" must be a FhirBaseBuilder type');")
+      "      throw ArgumentError('\"field\" must be a FhirBaseBuilder type');",
+    )
     ..writeln('    }')
     ..writeln('    if (field == null) return;')
     ..writeln('    if (field is PrimitiveTypeBuilder) {')
@@ -663,12 +699,14 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
 
   // Process each field in the class
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    final jsonFieldName = fieldName.endsWith('_')
-        ? fieldName.substring(0, fieldName.length - 1)
-        : fieldName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
+    final jsonFieldName =
+        fieldName.endsWith('_')
+            ? fieldName.substring(0, fieldName.length - 1)
+            : fieldName;
 
     if (field.isPolymorphic) {
       // All fields are optional in builders
@@ -690,7 +728,9 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
 }
 
 void _writeBuilderClassFooter(
-    StringBuffer buffer, WritableClass writableClass) {
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
   final builderName = '${writableClass.dartName}Builder';
 
   _writeBuilderChildren(buffer, writableClass);
@@ -712,7 +752,9 @@ void _writeBuilderClassFooter(
 }
 
 void _writeBuilderCopyFunction(
-    StringBuffer buffer, WritableClass writableClass) {
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
   final builderName = '${writableClass.dartName}Builder';
 
   // Get polymorphic fields for this class
@@ -725,12 +767,14 @@ void _writeBuilderCopyFunction(
 
   // Add each field as an optional parameter
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    var fieldType = field.isPolymorphic
-        ? _toBuilderType(field.dartName.capitalize)
-        : _fieldToBuilderType(field.dartType);
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
+    var fieldType =
+        field.isPolymorphic
+            ? _toBuilderType(field.dartName.capitalize)
+            : _fieldToBuilderType(field.dartType);
 
     if (fieldType == 'ImplementationGuideResourceBuilder' &&
         builderName == 'ImplementationGuideManifestBuilder') {
@@ -780,13 +824,14 @@ void _writeBuilderCopyFunction(
     );
 
   // Create new builder with updated fields
-  buffer..writeln('    final newResult = $builderName(');
+  buffer.writeln('    final newResult = $builderName(');
 
   // Assign each field in the constructor, handling polymorphic field precedence
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
 
     if (field.isPolymorphic) {
       // Handle polymorphic field with precedence logic
@@ -817,15 +862,19 @@ void _writeBuilderCopyFunction(
           if (field.dartType == 'ResourceBuilder') {
             buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
           } else {
-            buffer.writeln('$fieldName:'
-                " $fieldName ?? this.$fieldName,");
+            buffer.writeln(
+              '$fieldName:'
+              ' $fieldName ?? this.$fieldName,',
+            );
           }
         } else {
           if (field.dartType == 'ResourceBuilder') {
             buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
           } else {
-            buffer.writeln('$fieldName:'
-                " $fieldName ?? this.$fieldName,");
+            buffer.writeln(
+              '$fieldName:'
+              ' $fieldName ?? this.$fieldName,',
+            );
           }
         }
       }
@@ -847,7 +896,7 @@ void _writeBuilderCopyFunction(
     ..writeln('    if (annotations != null) {')
     ..writeln('      newResult.annotations = annotations;')
     ..writeln('    }')
-    ..writeln('')
+    ..writeln()
     ..writeln('    return newResult;')
     ..writeln('  }');
 }
@@ -865,9 +914,10 @@ void _writeBuilderEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
 
   // Compare all fields
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
 
     if (field.isList) {
       buffer.writeln(
@@ -994,7 +1044,9 @@ void _writeBuilderGetChildByName(
 }
 
 void _writeBuilderSetChildByName(
-    StringBuffer buffer, WritableClass writableClass) {
+  StringBuffer buffer,
+  WritableClass writableClass,
+) {
   final builderName = '${writableClass.dartName}Builder';
 
   buffer
@@ -1005,21 +1057,25 @@ void _writeBuilderSetChildByName(
     ..writeln('      return; // In builders, setting to null is allowed')
     ..writeln('    }')
     ..writeln(
-        '    if (child is! FhirBaseBuilder && child is! List<FhirBaseBuilder>) {')
+      '    if (child is! FhirBaseBuilder && child is! List<FhirBaseBuilder>) {',
+    )
     ..writeln(
-        r"      throw Exception('Cannot set child value for $childName');")
+      r"      throw Exception('Cannot set child value for $childName');",
+    )
     ..writeln('    }')
     ..writeln()
     ..writeln('    switch (childName) {');
 
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
     final fieldFhirName = field.fhirName;
-    var innerType = field.isPolymorphic
-        ? _toBuilderType(field.dartName.capitalize)
-        : _fieldToBuilderType(field.dartType);
+    var innerType =
+        field.isPolymorphic
+            ? _toBuilderType(field.dartName.capitalize)
+            : _fieldToBuilderType(field.dartType);
 
     // Special edge cases
     if (innerType == 'ImplementationGuideResourceBuilder' &&
@@ -1032,7 +1088,8 @@ void _writeBuilderSetChildByName(
     }
 
     // Check if this is a number type
-    final isNumberType = innerType == 'FhirIntegerBuilder' ||
+    final isNumberType =
+        innerType == 'FhirIntegerBuilder' ||
         innerType == 'FhirDecimalBuilder' ||
         innerType == 'FhirUnsignedIntBuilder' ||
         innerType == 'FhirPositiveIntBuilder';
@@ -1050,7 +1107,8 @@ void _writeBuilderSetChildByName(
           ..writeln('          return;')
           ..writeln('        } else if (child is $innerType) {')
           ..writeln(
-              '          // Add single element to existing list or create new list')
+            '          // Add single element to existing list or create new list',
+          )
           ..writeln('          $fieldName = [...($fieldName ?? []), child,];')
           ..writeln('          return;');
 
@@ -1058,7 +1116,8 @@ void _writeBuilderSetChildByName(
         if (field.isPrimitiveType || field.isEnum) {
           buffer
             ..writeln(
-                '        } else if (child is List<PrimitiveTypeBuilder>) {')
+              '        } else if (child is List<PrimitiveTypeBuilder>) {',
+            )
             ..writeln('          // Try to convert list of primitive types')
             ..writeln('          final convertedList = <$innerType>[];')
             ..writeln('          for (final element in child) {')
@@ -1069,12 +1128,15 @@ void _writeBuilderSetChildByName(
             buffer
               ..writeln('              // For number types,')
               ..writeln(
-                  '              // first parse to num then pass the number directly')
+                '              // first parse to num then pass the number directly',
+              )
               ..writeln(
-                  '              final numValue = num.tryParse(stringValue);')
+                '              final numValue = num.tryParse(stringValue);',
+              )
               ..writeln('              if (numValue != null) {')
               ..writeln(
-                  '                final converted = $innerType.tryParse(numValue);')
+                '                final converted = $innerType.tryParse(numValue);',
+              )
               ..writeln('                if (converted != null) {')
               ..writeln('                  convertedList.add(converted);')
               ..writeln('                }')
@@ -1082,10 +1144,12 @@ void _writeBuilderSetChildByName(
           } else if (field.isEnum) {
             buffer
               ..writeln(
-                  '              // For enums, try to create directly from the string value')
+                '              // For enums, try to create directly from the string value',
+              )
               ..writeln('              try {')
               ..writeln(
-                  '                final converted = $innerType(stringValue);')
+                '                final converted = $innerType(stringValue);',
+              )
               ..writeln('                convertedList.add(converted);')
               ..writeln('              } catch (e) {')
               ..writeln('                // Continue if enum creation fails')
@@ -1093,7 +1157,8 @@ void _writeBuilderSetChildByName(
           } else {
             buffer
               ..writeln(
-                  '              final converted = $innerType.tryParse(stringValue);')
+                '              final converted = $innerType.tryParse(stringValue);',
+              )
               ..writeln('              if (converted != null) {')
               ..writeln('                convertedList.add(converted);')
               ..writeln('              }');
@@ -1117,27 +1182,34 @@ void _writeBuilderSetChildByName(
             buffer
               ..writeln('              // For number types,')
               ..writeln(
-                  '              // first parse to num then pass the number directly')
+                '              // first parse to num then pass the number directly',
+              )
               ..writeln(
-                  '            final numValue = num.tryParse(stringValue);')
+                '            final numValue = num.tryParse(stringValue);',
+              )
               ..writeln('            if (numValue != null) {')
               ..writeln(
-                  '              final converted = $innerType.tryParse(numValue);')
+                '              final converted = $innerType.tryParse(numValue);',
+              )
               ..writeln('              if (converted != null) {')
               ..writeln(
-                  '                $fieldName = [...($fieldName ?? []), converted,];')
+                '                $fieldName = [...($fieldName ?? []), converted,];',
+              )
               ..writeln('                return;')
               ..writeln('              }')
               ..writeln('            }');
           } else if (field.isEnum) {
             buffer
               ..writeln(
-                  '            // For enums, try to create directly from the string value')
+                '            // For enums, try to create directly from the string value',
+              )
               ..writeln('            try {')
               ..writeln(
-                  '              final converted = $innerType(stringValue);')
+                '              final converted = $innerType(stringValue);',
+              )
               ..writeln(
-                  '              $fieldName = [...($fieldName ?? []), converted,];')
+                '              $fieldName = [...($fieldName ?? []), converted,];',
+              )
               ..writeln('              return;')
               ..writeln('            } catch (e) {')
               ..writeln('              // Continue if enum creation fails')
@@ -1145,10 +1217,12 @@ void _writeBuilderSetChildByName(
           } else {
             buffer
               ..writeln(
-                  '            final converted = $innerType.tryParse(stringValue);')
+                '            final converted = $innerType.tryParse(stringValue);',
+              )
               ..writeln('            if (converted != null) {')
               ..writeln(
-                  '              $fieldName = [...($fieldName ?? []), converted,];')
+                '              $fieldName = [...($fieldName ?? []), converted,];',
+              )
               ..writeln('              return;')
               ..writeln('            }');
           }
@@ -1162,7 +1236,8 @@ void _writeBuilderSetChildByName(
         buffer
           ..writeln('        }')
           ..writeln(
-              r"        throw Exception('Invalid child type for $childName');");
+            r"        throw Exception('Invalid child type for $childName');",
+          );
       } else {
         // Single-value field handling
         buffer
@@ -1175,7 +1250,8 @@ void _writeBuilderSetChildByName(
           buffer
             ..writeln('        } else if (child is PrimitiveTypeBuilder) {')
             ..writeln(
-                '          // Try to convert from one primitive type to another')
+              '          // Try to convert from one primitive type to another',
+            )
             ..writeln('          try {')
             ..writeln('            final stringValue = child.toString();');
 
@@ -1183,12 +1259,15 @@ void _writeBuilderSetChildByName(
             buffer
               ..writeln('              // For number types,')
               ..writeln(
-                  '              // first parse to num then pass the number directly')
+                '              // first parse to num then pass the number directly',
+              )
               ..writeln(
-                  '            final numValue = num.tryParse(stringValue);')
+                '            final numValue = num.tryParse(stringValue);',
+              )
               ..writeln('            if (numValue != null) {')
               ..writeln(
-                  '              final converted = $innerType.tryParse(numValue);')
+                '              final converted = $innerType.tryParse(numValue);',
+              )
               ..writeln('              if (converted != null) {')
               ..writeln('                $fieldName = converted;')
               ..writeln('                return;')
@@ -1197,10 +1276,12 @@ void _writeBuilderSetChildByName(
           } else if (field.isEnum) {
             buffer
               ..writeln(
-                  '            // For enums, try to create directly from the string value')
+                '            // For enums, try to create directly from the string value',
+              )
               ..writeln('            try {')
               ..writeln(
-                  '              final converted = $innerType(stringValue);')
+                '              final converted = $innerType(stringValue);',
+              )
               ..writeln('              $fieldName = converted;')
               ..writeln('              return;')
               ..writeln('            } catch (e) {')
@@ -1209,7 +1290,8 @@ void _writeBuilderSetChildByName(
           } else {
             buffer
               ..writeln(
-                  '            final converted = $innerType.tryParse(stringValue);')
+                '            final converted = $innerType.tryParse(stringValue);',
+              )
               ..writeln('            if (converted != null) {')
               ..writeln('              $fieldName = converted;')
               ..writeln('              return;')
@@ -1225,7 +1307,8 @@ void _writeBuilderSetChildByName(
         buffer
           ..writeln('        }')
           ..writeln(
-              r"        throw Exception('Invalid child type for $childName');");
+            r"        throw Exception('Invalid child type for $childName');",
+          );
       }
 
       buffer.writeln('      }');
@@ -1245,8 +1328,9 @@ void _writeBuilderSetChildByName(
 
       // Handle when a specific subtype is passed to the umbrella field
       for (final subtype in subTypes) {
-        final capitalSubtype =
-            _toBuilderType(subtype.fhirToDartTypes.capitalize);
+        final capitalSubtype = _toBuilderType(
+          subtype.fhirToDartTypes.capitalize,
+        );
         buffer
           ..writeln('          if (child is $capitalSubtype) {')
           ..writeln('            $fieldName = child;')
@@ -1257,13 +1341,15 @@ void _writeBuilderSetChildByName(
       buffer
         ..writeln('        }')
         ..writeln(
-            r"        throw Exception('Invalid child type for $childName');")
+          r"        throw Exception('Invalid child type for $childName');",
+        )
         ..writeln('      }');
 
       // Handle each subtype case
       for (final subtype in subTypes) {
-        final capitalSubtype =
-            _toBuilderType(subtype.fhirToDartTypes.capitalize);
+        final capitalSubtype = _toBuilderType(
+          subtype.fhirToDartTypes.capitalize,
+        );
         final typedCaseName = '$baseName${subtype.capitalize}';
 
         buffer
@@ -1273,7 +1359,8 @@ void _writeBuilderSetChildByName(
           ..writeln('          return;')
           ..writeln('        } else {')
           ..writeln(
-              r"          throw Exception('Invalid child type for $childName');")
+            r"          throw Exception('Invalid child type for $childName');",
+          )
           ..writeln('        }')
           ..writeln('      }');
       }
@@ -1284,7 +1371,8 @@ void _writeBuilderSetChildByName(
   buffer
     ..writeln('      default:')
     ..writeln(
-        r"        throw Exception('Cannot set child value for $childName');")
+      r"        throw Exception('Cannot set child value for $childName');",
+    )
     ..writeln('    }') // end switch
     ..writeln('  }') // end method
     ..writeln();
@@ -1306,9 +1394,10 @@ void _writeBuilderTypeByElement(
   for (final field in writableClass.fields) {
     if (field.isPolymorphic) {
       final baseName = field.dartName.split('X').first;
-      final allSubTypes = field.polymorphicTypes
-          .map((t) => _toBuilderType(t.fhirToDartTypes.capitalize))
-          .toList();
+      final allSubTypes =
+          field.polymorphicTypes
+              .map((t) => _toBuilderType(t.fhirToDartTypes.capitalize))
+              .toList();
 
       final joinedAllSubTypes = allSubTypes.map((s) => "'$s'").join(', ');
       buffer
@@ -1318,18 +1407,20 @@ void _writeBuilderTypeByElement(
 
       for (final type in field.polymorphicTypes) {
         final subtypeName = '$baseName${type.capitalize}';
-        final dartType = field.isList
-            ? 'List<${_toBuilderType(type.fhirToDartTypes.capitalize)}>'
-            : _toBuilderType(type.fhirToDartTypes.capitalize);
+        final dartType =
+            field.isList
+                ? 'List<${_toBuilderType(type.fhirToDartTypes.capitalize)}>'
+                : _toBuilderType(type.fhirToDartTypes.capitalize);
         buffer
           ..writeln("    case '$subtypeName':")
           ..writeln("      return ['$dartType'];");
       }
     } else {
       final fieldFhirName = field.fhirName;
-      final cleanType = field.isEnum
-          ? 'FhirCodeEnumBuilder'
-          : _fieldToBuilderType(field.dartType).replaceAll('?', '');
+      final cleanType =
+          field.isEnum
+              ? 'FhirCodeEnumBuilder'
+              : _fieldToBuilderType(field.dartType).replaceAll('?', '');
 
       buffer
         ..writeln("    case '$fieldFhirName':")
@@ -1359,9 +1450,10 @@ void _writeBuilderCreateProperty(
 
   for (final field in writableClass.fields) {
     final fhirFieldName = field.fhirName;
-    final dartFieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final dartFieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
 
     if (field.isPolymorphic) {
       final baseName = field.dartName.split('X').first;
@@ -1373,8 +1465,9 @@ void _writeBuilderCreateProperty(
 
       for (final subtype in subTypes) {
         final subtypeName = '$baseName${subtype.capitalize}';
-        final subtypeDartType =
-            _toBuilderType(subtype.fhirToDartTypes.capitalize);
+        final subtypeDartType = _toBuilderType(
+          subtype.fhirToDartTypes.capitalize,
+        );
         final finalType =
             field.isList ? '<$subtypeDartType>[]' : '$subtypeDartType.empty()';
 
@@ -1410,7 +1503,8 @@ void _writeBuilderCreateProperty(
   buffer
     ..writeln('    default:')
     ..writeln(
-        r"      throw ArgumentError('No matching property: $propertyName');")
+      r"      throw ArgumentError('No matching property: $propertyName');",
+    )
     ..writeln('  }')
     ..writeln('}');
 }

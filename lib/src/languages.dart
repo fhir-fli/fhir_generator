@@ -1,3750 +1,3750 @@
-final languages = {
-  "resourceType": "ValueSet",
-  "id": "languages",
-  "meta": {
-    "lastUpdated": "2023-03-26T04:21:02.749+00:00",
-    "profile": ["http://hl7.org/fhir/StructureDefinition/shareablevalueset"]
+final Map<String, Object> languages = {
+  'resourceType': 'ValueSet',
+  'id': 'languages',
+  'meta': {
+    'lastUpdated': '2023-03-26T04:21:02.749+00:00',
+    'profile': ['http://hl7.org/fhir/StructureDefinition/shareablevalueset'],
   },
-  "text": {
-    "status": "generated",
-    "div":
-        "<div xmlns=\"http://www.w3.org/1999/xhtml\"><ul><li>Include these codes as defined in <a href=\"http://terminology.hl7.org/5.1.0/CodeSystem-v3-ietf3066.html\"><code>urn:ietf:bcp:47</code></a><table class=\"none\"><tr><td style=\"white-space:nowrap\"><b>Code</b></td><td><b>Display</b></td></tr><tr><td>ar</td><td>Arabic</td></tr><tr><td>bg</td><td>Bulgarian</td></tr><tr><td>bg-BG</td><td>Bulgarian (Bulgaria)</td></tr><tr><td>bn</td><td>Bengali</td></tr><tr><td>cs</td><td>Czech</td></tr><tr><td>cs-CZ</td><td>Czech (Czechia)</td></tr><tr><td>bs</td><td>Bosnian</td></tr><tr><td>bs-BA</td><td>Bosnian (Bosnia and Herzegovina)</td></tr><tr><td>da</td><td>Danish</td></tr><tr><td>da-DK</td><td>Danish (Denmark)</td></tr><tr><td>de</td><td>German</td></tr><tr><td>de-AT</td><td>German (Austria)</td></tr><tr><td>de-CH</td><td>German (Switzerland)</td></tr><tr><td>de-DE</td><td>German (Germany)</td></tr><tr><td>el</td><td>Greek</td></tr><tr><td>el-GR</td><td>Greek (Greece)</td></tr><tr><td>en</td><td>English</td></tr><tr><td>en-AU</td><td>English (Australia)</td></tr><tr><td>en-CA</td><td>English (Canada)</td></tr><tr><td>en-GB</td><td>English (Great Britain)</td></tr><tr><td>en-IN</td><td>English (India)</td></tr><tr><td>en-NZ</td><td>English (New Zealand)</td></tr><tr><td>en-SG</td><td>English (Singapore)</td></tr><tr><td>en-US</td><td>English (United States)</td></tr><tr><td>es</td><td>Spanish</td></tr><tr><td>es-AR</td><td>Spanish (Argentina)</td></tr><tr><td>es-ES</td><td>Spanish (Spain)</td></tr><tr><td>es-UY</td><td>Spanish (Uruguay)</td></tr><tr><td>et</td><td>Estonian</td></tr><tr><td>et-EE</td><td>Estonian (Estonia)</td></tr><tr><td>fi</td><td>Finnish</td></tr><tr><td>fr</td><td>French</td></tr><tr><td>fr-BE</td><td>French (Belgium)</td></tr><tr><td>fr-CH</td><td>French (Switzerland)</td></tr><tr><td>fr-FR</td><td>French (France)</td></tr><tr><td>fi-FI</td><td>Finnish (Finland)</td></tr><tr><td>fr-CA</td><td>French (Canada)</td></tr><tr><td>fy</td><td>Frisian</td></tr><tr><td>fy-NL</td><td>Frisian (Netherlands)</td></tr><tr><td>hi</td><td>Hindi</td></tr><tr><td>hr</td><td>Croatian</td></tr><tr><td>hr-HR</td><td>Croatian (Croatia)</td></tr><tr><td>is</td><td>Icelandic</td></tr><tr><td>is-IS</td><td>Icelandic (Iceland)</td></tr><tr><td>it</td><td>Italian</td></tr><tr><td>it-CH</td><td>Italian (Switzerland)</td></tr><tr><td>it-IT</td><td>Italian (Italy)</td></tr><tr><td>ja</td><td>Japanese</td></tr><tr><td>ko</td><td>Korean</td></tr><tr><td>lt</td><td>Lithuanian</td></tr><tr><td>lt-LT</td><td>Lithuanian (Lithuania)</td></tr><tr><td>lv</td><td>Latvian</td></tr><tr><td>lv-LV</td><td>Latvian (Latvia)</td></tr><tr><td>nl</td><td>Dutch</td></tr><tr><td>nl-BE</td><td>Dutch (Belgium)</td></tr><tr><td>nl-NL</td><td>Dutch (Netherlands)</td></tr><tr><td>no</td><td>Norwegian</td></tr><tr><td>no-NO</td><td>Norwegian (Norway)</td></tr><tr><td>pa</td><td>Punjabi</td></tr><tr><td>pl</td><td>Polish</td></tr><tr><td>pl-PL</td><td>Polish (Poland)</td></tr><tr><td>pt</td><td>Portuguese</td></tr><tr><td>pt-PT</td><td>Portuguese (Portugal)</td></tr><tr><td>pt-BR</td><td>Portuguese (Brazil)</td></tr><tr><td>ro</td><td>Romanian</td></tr><tr><td>ro-RO</td><td>Romanian (Romania)</td></tr><tr><td>ru</td><td>Russian</td></tr><tr><td>ru-RU</td><td>Russian (Russia)</td></tr><tr><td>sk</td><td>Slovakian</td></tr><tr><td>sk-SK</td><td>Slovakian (Slovakia)</td></tr><tr><td>sl</td><td>Slovenian</td></tr><tr><td>sl-SI</td><td>Slovenian (Slovenia)</td></tr><tr><td>sr</td><td>Serbian</td></tr><tr><td>sr-RS</td><td>Serbian (Serbia)</td></tr><tr><td>sv</td><td>Swedish</td></tr><tr><td>sv-SE</td><td>Swedish (Sweden)</td></tr><tr><td>te</td><td>Telugu</td></tr><tr><td>zh</td><td>Chinese</td></tr><tr><td>zh-CN</td><td>Chinese (China)</td></tr><tr><td>zh-HK</td><td>Chinese (Hong Kong)</td></tr><tr><td>zh-SG</td><td>Chinese (Singapore)</td></tr><tr><td>zh-TW</td><td>Chinese (Taiwan)</td></tr></table></li></ul><p><b>Additional Designations and Language Displays</b></p><table class=\"codes\"><tr><td><b>Code</b></td><td><b>http://terminology.hl7.org/CodeSystem/designation-usage#display</b></td><td><b>Dansk (Danish, da)</b></td><td><b>Deutsch (German, de)</b></td><td><b>English (English, en)</b></td><td><b>Nederlands (Dutch, nl)</b></td><td><b>Polskie (Polish, pl)</b></td><td><b>Русский (Russian, ru)</b></td><td><b>中文 (Chinese, zh)</b></td></tr><tr><td>ar</td><td>阿拉伯语</td><td>Arabisk</td><td></td><td>Arabic</td><td>Arabisch</td><td></td><td></td><td>阿拉伯语</td></tr><tr><td>bg</td><td>Bulgarian</td><td></td><td></td><td>Bulgarian</td><td></td><td></td><td></td><td></td></tr><tr><td>bg-BG</td><td>Bulgarian (Bulgaria)</td><td></td><td></td><td>Bulgarian (Bulgaria)</td><td></td><td></td><td></td><td></td></tr><tr><td>bn</td><td>Bengalsk</td><td>Bengalsk</td><td>Bengalisch</td><td>Bengali</td><td>Bengaals</td><td></td><td>Бенгальский</td><td>孟加拉语</td></tr><tr><td>cs</td><td>Tjekkisk</td><td>Tjekkisk</td><td>Tschechisch</td><td>Czech</td><td>Tsjechisch</td><td></td><td>Чешский</td><td>捷克语</td></tr><tr><td>cs-CZ</td><td>Czech (Czechia)</td><td></td><td></td><td>Czech (Czechia)</td><td></td><td></td><td></td><td></td></tr><tr><td>bs</td><td>Bosnian</td><td></td><td></td><td>Bosnian</td><td></td><td></td><td></td><td></td></tr><tr><td>bs-BA</td><td>Bosnian (Bosnia and Herzegovina))</td><td></td><td></td><td>Bosnian (Bosnia and Herzegovina))</td><td></td><td></td><td></td><td></td></tr><tr><td>da</td><td>Dansk</td><td>Dansk</td><td>Dänisch</td><td>Danish</td><td>Deens</td><td></td><td>Датский</td><td>丹麦语</td></tr><tr><td>da-DK</td><td>Danish (Denmark)</td><td></td><td></td><td>Danish (Denmark)</td><td></td><td></td><td></td><td></td></tr><tr><td>de</td><td>Tysk</td><td>Tysk</td><td>Deutsch</td><td>German</td><td>Duits</td><td></td><td>Немецкий</td><td>德语</td></tr><tr><td>de-AT</td><td>Tysk (Østrig</td><td>Tysk (Østrig</td><td>Deutsch (Österreich)</td><td>German (Austria)</td><td>Duits (Oostenrijk)</td><td></td><td>Немецкий (Австрия)</td><td>德语 （奥地利）</td></tr><tr><td>de-CH</td><td>Tysk (Schweiz)</td><td>Tysk (Schweiz)</td><td>Deutsch (Schweiz)</td><td>German (Switzerland)</td><td>Duits (Zwitserland)</td><td></td><td>Немецкий (Швейцария)</td><td>德语 （瑞士）</td></tr><tr><td>de-DE</td><td>Tysk (Tyskland)</td><td>Tysk (Tyskland)</td><td>Deutsch (Deutschland)</td><td>German (Germany)</td><td>Duits (Duitsland)</td><td></td><td>Немецкий (Германия)</td><td>德语 （德国）</td></tr><tr><td>el</td><td>Græsk</td><td>Græsk</td><td>Griechisch</td><td>Greek</td><td>Grieks</td><td></td><td>Греческий</td><td>希腊语</td></tr><tr><td>el-GR</td><td>Greek (Greece)</td><td></td><td></td><td>Greek (Greece)</td><td></td><td></td><td></td><td></td></tr><tr><td>en</td><td>Engelsk</td><td>Engelsk</td><td>Englisch</td><td>English</td><td>Engels</td><td></td><td>Английский</td><td>英语</td></tr><tr><td>en-AU</td><td>Engelsk (Australien)</td><td>Engelsk (Australien)</td><td>Englisch (Australien)</td><td>English (Australia)</td><td>Engels (Australië)</td><td></td><td>Английский (Австралия)</td><td>英语 （澳大利亚）</td></tr><tr><td>en-CA</td><td>Engelsk (Canada)</td><td>Engelsk (Canada)</td><td>Englisch (Kanada)</td><td>English (Canada)</td><td>Engels (Canada)</td><td></td><td>Английский (Канада)</td><td>英语 （加拿大）</td></tr><tr><td>en-GB</td><td>Engelsk (Storbritannien)</td><td>Engelsk (Storbritannien)</td><td>Englisch (Großbritannien)</td><td>English (Great Britain)</td><td>Engels (Groot Brittannië)</td><td></td><td>Английский (Великобритания)</td><td>英语 （英国）</td></tr><tr><td>en-IN</td><td>Engelsk (Indien)</td><td>Engelsk (Indien)</td><td>Englisch (Indien)</td><td>English (India)</td><td>Engels (India)</td><td></td><td>Английский (Индия)</td><td>英语 （印度）</td></tr><tr><td>en-NZ</td><td>Engelsk (New Zeeland)</td><td>Engelsk (New Zeeland)</td><td>Englisch (Neuseeland)</td><td>English (New Zealand)</td><td>Engels (Nieuw Zeeland)</td><td></td><td>Английский (Новая Зеландия)</td><td>英语 （新西兰）</td></tr><tr><td>en-SG</td><td>Engelsk (Singapore)</td><td>Engelsk (Singapore)</td><td>Englisch (Singapur)</td><td>English (Singapore)</td><td>Engels (Singapore)</td><td></td><td>Английский (Сингапур)</td><td>英语 （新加坡）</td></tr><tr><td>en-US</td><td>Engelsk (Amerikansk)</td><td>Engelsk (Amerikansk)</td><td>Englisch (USA)</td><td>English (United States)</td><td>Engels (Verenigde Staten)</td><td></td><td>Английский (США)</td><td>英语 （美国）</td></tr><tr><td>es</td><td>Spansk</td><td>Spansk</td><td>Spanisch</td><td>Spanish</td><td>Spaans</td><td></td><td>Испанский</td><td>西班牙语</td></tr><tr><td>es-AR</td><td>Spansk (Argentina)</td><td>Spansk (Argentina)</td><td>Spanisch (Argentinien)</td><td>Spanish (Argentina)</td><td>Spaans (Argentinië)</td><td></td><td>Испанский (Аргентина)</td><td>西班牙语 （阿根廷）</td></tr><tr><td>es-ES</td><td>Spansk (Spanien)</td><td>Spansk (Spanien)</td><td>Spanisch (Spanien)</td><td>Spanish (Spain)</td><td>Spaans (Spanje)</td><td></td><td>Испанский (Испания)</td><td>西班牙语 （西班牙）</td></tr><tr><td>es-UY</td><td>Spansk (Uruguay)</td><td>Spansk (Uruguay)</td><td>Spanisch (Uruguay)</td><td>Spanish (Uruguay)</td><td>Spaans (Uruguay)</td><td></td><td>Испанский (Уругвай)</td><td>西班牙语 （乌拉圭）</td></tr><tr><td>et</td><td>Estonian</td><td></td><td></td><td>Estonian</td><td></td><td></td><td></td><td></td></tr><tr><td>et-EE</td><td>Estonian (Estonia)</td><td></td><td></td><td>Estonian (Estonia)</td><td></td><td></td><td></td><td></td></tr><tr><td>fi</td><td>Finsk</td><td>Finsk</td><td>Finnisch</td><td>Finnish</td><td>Fins</td><td></td><td>Финский</td><td>芬兰语</td></tr><tr><td>fr</td><td>Fransk</td><td>Fransk</td><td>Französisch</td><td>French</td><td>Frans</td><td></td><td>Французский</td><td>法语</td></tr><tr><td>fr-BE</td><td>法语 （比利时）</td><td>Finsk (Belgien)</td><td>Französisch (Belgien)</td><td>French (Belgium)</td><td>Frans (België)</td><td></td><td></td><td>法语 （比利时）</td></tr><tr><td>fr-CH</td><td>Fransk (Schweiz)</td><td>Fransk (Schweiz)</td><td>Französisch (Schweiz)</td><td>French (Switzerland)</td><td>Frans (Zwitserland)</td><td></td><td>Французский (Швейцария)</td><td>法语 （瑞士）</td></tr><tr><td>fr-FR</td><td>Fransk (Frankrig)</td><td>Fransk (Frankrig)</td><td>Französisch (Frankreich)</td><td>French (France)</td><td>Frans (Frankrijk)</td><td></td><td>Французский (Франция)</td><td>法语 （法国）</td></tr><tr><td>fi-FI</td><td>Finnish (Finland)</td><td></td><td></td><td>Finnish (Finland)</td><td></td><td></td><td></td><td></td></tr><tr><td>fr-CA</td><td>Fransk (Canada)</td><td>Fransk (Canada)</td><td>Französisch (Kanada)</td><td>French (Canada)</td><td>Frans (Frankrijk)</td><td></td><td>Французский (Канада)</td><td>法语 （加拿大）</td></tr><tr><td>fy</td><td>Frisisk</td><td>Frisisk</td><td>Friesisch</td><td>Frisian</td><td>Fries</td><td></td><td></td><td>弗里士兰语</td></tr><tr><td>fy-NL</td><td>Frisisk (Holland)</td><td>Frisisk (Holland)</td><td>Friesisch (Niederlande)</td><td>Frisian (Netherlands)</td><td>Fries (Nederland)</td><td></td><td></td><td>弗里士兰语（荷兰）</td></tr><tr><td>hi</td><td>印地语</td><td>Hindi</td><td></td><td>Hindi</td><td>Hindi</td><td></td><td></td><td>印地语</td></tr><tr><td>hr</td><td>Kroatisk</td><td>Kroatisk</td><td>Kroatisch</td><td>Croatian</td><td>Kroatisch</td><td></td><td>Хорватский</td><td>克罗地亚语</td></tr><tr><td>hr-HR</td><td>Croatian (Croatia)</td><td></td><td></td><td>Croatian (Croatia)</td><td></td><td></td><td></td><td></td></tr><tr><td>is</td><td>Icelandic</td><td></td><td></td><td>Icelandic</td><td></td><td></td><td></td><td></td></tr><tr><td>is-IS</td><td>Icelandic (Iceland)</td><td></td><td></td><td>Icelandic (Iceland)</td><td></td><td></td><td></td><td></td></tr><tr><td>it</td><td>Italiensk</td><td>Italiensk</td><td>Italienisch</td><td>Italian</td><td>Italiaans</td><td></td><td>Итальянский</td><td>意大利语</td></tr><tr><td>it-CH</td><td>Italiensk (Schweiz)</td><td>Italiensk (Schweiz)</td><td>Italienisch (Schweiz)</td><td>Italian (Switzerland)</td><td>Italiaans (Zwitserland)</td><td></td><td>Итальянский (Швейцария)</td><td>意大利语 （瑞士）</td></tr><tr><td>it-IT</td><td>Italiensk (Italien)</td><td>Italiensk (Italien)</td><td>Italienisch (Italien)</td><td>Italian (Italy)</td><td>Italiaans (Italië)</td><td></td><td>Итальянский (Италия)</td><td>意大利语 （意大利）</td></tr><tr><td>ja</td><td>Japansk</td><td>Japansk</td><td>Japanisch</td><td>Japanese</td><td>Japans</td><td></td><td>Японский</td><td>日语</td></tr><tr><td>ko</td><td>Koreansk</td><td>Koreansk</td><td>Koreanisch</td><td>Korean</td><td>Koreaans</td><td></td><td>Корейский</td><td>朝鲜语</td></tr><tr><td>lt</td><td>Lithuanian</td><td></td><td></td><td>Lithuanian</td><td></td><td></td><td></td><td></td></tr><tr><td>lt-LT</td><td>Lithuanian (Lithuania)</td><td></td><td></td><td>Lithuanian (Lithuania)</td><td></td><td></td><td></td><td></td></tr><tr><td>lv</td><td>Latvian</td><td></td><td></td><td>Latvian</td><td></td><td></td><td></td><td></td></tr><tr><td>lv-LV</td><td>Latvian (Latvia)</td><td></td><td></td><td>Latvian (Latvia)</td><td></td><td></td><td></td><td></td></tr><tr><td>nl</td><td>Hollandsk</td><td>Hollandsk</td><td>Niederländisch</td><td>Dutch</td><td>Nederlands</td><td></td><td>Нидерландский</td><td>荷兰语</td></tr><tr><td>nl-BE</td><td>Hollandsk (Belgien)</td><td>Hollandsk (Belgien)</td><td>Niederländisch (Belgien)</td><td>Dutch (Belgium)</td><td>Nederlands (België)</td><td></td><td></td><td>荷兰语 （比利时）</td></tr><tr><td>nl-NL</td><td>Hollandsk (Holland)</td><td>Hollandsk (Holland)</td><td>Niederländisch (Niederlande)</td><td>Dutch (Netherlands)</td><td>Nederlands (Nederland)</td><td></td><td>Нидерландский (Нидерланды)</td><td>荷兰语 （荷兰）</td></tr><tr><td>no</td><td>Norsk</td><td>Norsk</td><td>Norwegisch</td><td>Norwegian</td><td>Noors</td><td></td><td>Норвежский</td><td>挪威语</td></tr><tr><td>no-NO</td><td>Norsk (Norge)</td><td>Norsk (Norge)</td><td>Norwegisch (Norwegen)</td><td>Norwegian (Norway)</td><td>Noors (Noorwegen)</td><td></td><td>Норвежский (Норвегия)</td><td>挪威语 （挪威）</td></tr><tr><td>pa</td><td>旁遮普语</td><td>Punjabi</td><td></td><td>Punjabi</td><td>Punjabi</td><td></td><td></td><td>旁遮普语</td></tr><tr><td>pl</td><td>波兰语</td><td></td><td></td><td></td><td></td><td>Polskie</td><td></td><td>波兰语</td></tr><tr><td>pl-PL</td><td>Polish (Poland)</td><td></td><td></td><td>Polish (Poland)</td><td></td><td></td><td></td><td></td></tr><tr><td>pt</td><td>Portugisisk</td><td>Portugisisk</td><td>Portugiesisch</td><td>Portuguese</td><td>Portugees</td><td></td><td>Португальский</td><td>葡萄牙语</td></tr><tr><td>pt-PT</td><td>Portuguese (Portugal)</td><td></td><td></td><td>Portuguese (Portugal)</td><td></td><td></td><td></td><td></td></tr><tr><td>pt-BR</td><td>Portugisisk (Brasilien)</td><td>Portugisisk (Brasilien)</td><td>Portugiesisch (Brasilien)</td><td>Portuguese (Brazil)</td><td>Portugees (Brazilië)</td><td></td><td>Португальский (Бразилия)</td><td>葡萄牙语 （巴西）</td></tr><tr><td>ro</td><td>Romanian</td><td></td><td></td><td>Romanian</td><td></td><td></td><td></td><td></td></tr><tr><td>ro-RO</td><td>Romanian (Romania)</td><td></td><td></td><td>Romanian (Romania)</td><td></td><td></td><td></td><td></td></tr><tr><td>ru</td><td>Russisk</td><td>Russisk</td><td>Russisch</td><td>Russian</td><td>Russisch</td><td></td><td>Русский</td><td>俄语</td></tr><tr><td>ru-RU</td><td>Russisk (Rusland)</td><td>Russisk (Rusland)</td><td>Russisch (Russland)</td><td>Russian (Russia)</td><td>Russisch (Rusland)</td><td></td><td>Русский (Россия)</td><td>俄语 （俄罗斯）</td></tr><tr><td>sk</td><td>Slovakian</td><td></td><td></td><td>Slovakian</td><td></td><td></td><td></td><td></td></tr><tr><td>sk-SK</td><td>Slovakian (Slovakia)</td><td></td><td></td><td>Slovakian (Slovakia)</td><td></td><td></td><td></td><td></td></tr><tr><td>sl</td><td>Slovenian</td><td></td><td></td><td>Slovenian</td><td></td><td></td><td></td><td></td></tr><tr><td>sl-SI</td><td>Slovenian (Slovenia)</td><td></td><td></td><td>Slovenian (Slovenia)</td><td></td><td></td><td></td><td></td></tr><tr><td>sr</td><td>Serbisk</td><td>Serbisk</td><td>Serbisch</td><td>Serbian</td><td>Servisch</td><td></td><td>Сербский</td><td>塞尔维亚语</td></tr><tr><td>sr-RS</td><td>Serbisk (Serbien)</td><td>Serbisk (Serbien)</td><td>Serbisch (Serbien)</td><td>Serbian (Serbia)</td><td>Servisch (Servië)</td><td></td><td>Сербский (Сербия)</td><td>塞尔维亚语 （塞尔维亚）</td></tr><tr><td>sv</td><td>Svensk</td><td>Svensk</td><td>Schwedisch</td><td>Swedish</td><td>Zweeds</td><td></td><td>Шведский</td><td>瑞典语</td></tr><tr><td>sv-SE</td><td>Svensk (Sverige)</td><td>Svensk (Sverige)</td><td>Schwedisch (Schweden)</td><td>Swedish (Sweden)</td><td>Zweeds (Zweden)</td><td></td><td>Шведский (Швеция)</td><td>瑞典语 （瑞典）</td></tr><tr><td>te</td><td>Telugu</td><td>Telugu</td><td>Telugu</td><td>Telugu</td><td>Teloegoe</td><td></td><td>Телугу</td><td>泰卢固语</td></tr><tr><td>zh</td><td>Kinesisk</td><td>Kinesisk</td><td>Chinesisch</td><td>Chinese</td><td>Chinees</td><td></td><td>Kитайский</td><td>中文</td></tr><tr><td>zh-CN</td><td>Kinesisk (Kina)</td><td>Kinesisk (Kina)</td><td>Chinesisch (China)</td><td>Chinese (China)</td><td>Chinees (China)</td><td></td><td>Kитайский (Китай)</td><td>中文 （中国）</td></tr><tr><td>zh-HK</td><td>Kinesisk (Hong Kong)</td><td>Kinesisk (Hong Kong)</td><td>Chinesisch (Hong Kong)</td><td>Chinese (Hong Kong)</td><td>Chinees (Hong Kong)</td><td></td><td>Kитайский (Гонконг)</td><td>中文 （香港特别行政区）</td></tr><tr><td>zh-SG</td><td>Kinesisk (Singapore)</td><td>Kinesisk (Singapore)</td><td>Chinesisch (Singapur)</td><td>Chinese (Singapore)</td><td>Chinees (Singapore)</td><td></td><td>Kитайский (Сингапур)</td><td>中文 （新加坡）</td></tr><tr><td>zh-TW</td><td>Kinesisk (Taiwan)</td><td>Kinesisk (Taiwan)</td><td>Chinesisch (Taiwan)</td><td>Chinese (Taiwan)</td><td>Chinees (Taiwan)</td><td></td><td>Kитайский (Тайвань)</td><td>中文 （台湾）</td></tr></table></div>"
+  'text': {
+    'status': 'generated',
+    'div':
+        '<div xmlns="http://www.w3.org/1999/xhtml"><ul><li>Include these codes as defined in <a href="http://terminology.hl7.org/5.1.0/CodeSystem-v3-ietf3066.html"><code>urn:ietf:bcp:47</code></a><table class="none"><tr><td style="white-space:nowrap"><b>Code</b></td><td><b>Display</b></td></tr><tr><td>ar</td><td>Arabic</td></tr><tr><td>bg</td><td>Bulgarian</td></tr><tr><td>bg-BG</td><td>Bulgarian (Bulgaria)</td></tr><tr><td>bn</td><td>Bengali</td></tr><tr><td>cs</td><td>Czech</td></tr><tr><td>cs-CZ</td><td>Czech (Czechia)</td></tr><tr><td>bs</td><td>Bosnian</td></tr><tr><td>bs-BA</td><td>Bosnian (Bosnia and Herzegovina)</td></tr><tr><td>da</td><td>Danish</td></tr><tr><td>da-DK</td><td>Danish (Denmark)</td></tr><tr><td>de</td><td>German</td></tr><tr><td>de-AT</td><td>German (Austria)</td></tr><tr><td>de-CH</td><td>German (Switzerland)</td></tr><tr><td>de-DE</td><td>German (Germany)</td></tr><tr><td>el</td><td>Greek</td></tr><tr><td>el-GR</td><td>Greek (Greece)</td></tr><tr><td>en</td><td>English</td></tr><tr><td>en-AU</td><td>English (Australia)</td></tr><tr><td>en-CA</td><td>English (Canada)</td></tr><tr><td>en-GB</td><td>English (Great Britain)</td></tr><tr><td>en-IN</td><td>English (India)</td></tr><tr><td>en-NZ</td><td>English (New Zealand)</td></tr><tr><td>en-SG</td><td>English (Singapore)</td></tr><tr><td>en-US</td><td>English (United States)</td></tr><tr><td>es</td><td>Spanish</td></tr><tr><td>es-AR</td><td>Spanish (Argentina)</td></tr><tr><td>es-ES</td><td>Spanish (Spain)</td></tr><tr><td>es-UY</td><td>Spanish (Uruguay)</td></tr><tr><td>et</td><td>Estonian</td></tr><tr><td>et-EE</td><td>Estonian (Estonia)</td></tr><tr><td>fi</td><td>Finnish</td></tr><tr><td>fr</td><td>French</td></tr><tr><td>fr-BE</td><td>French (Belgium)</td></tr><tr><td>fr-CH</td><td>French (Switzerland)</td></tr><tr><td>fr-FR</td><td>French (France)</td></tr><tr><td>fi-FI</td><td>Finnish (Finland)</td></tr><tr><td>fr-CA</td><td>French (Canada)</td></tr><tr><td>fy</td><td>Frisian</td></tr><tr><td>fy-NL</td><td>Frisian (Netherlands)</td></tr><tr><td>hi</td><td>Hindi</td></tr><tr><td>hr</td><td>Croatian</td></tr><tr><td>hr-HR</td><td>Croatian (Croatia)</td></tr><tr><td>is</td><td>Icelandic</td></tr><tr><td>is-IS</td><td>Icelandic (Iceland)</td></tr><tr><td>it</td><td>Italian</td></tr><tr><td>it-CH</td><td>Italian (Switzerland)</td></tr><tr><td>it-IT</td><td>Italian (Italy)</td></tr><tr><td>ja</td><td>Japanese</td></tr><tr><td>ko</td><td>Korean</td></tr><tr><td>lt</td><td>Lithuanian</td></tr><tr><td>lt-LT</td><td>Lithuanian (Lithuania)</td></tr><tr><td>lv</td><td>Latvian</td></tr><tr><td>lv-LV</td><td>Latvian (Latvia)</td></tr><tr><td>nl</td><td>Dutch</td></tr><tr><td>nl-BE</td><td>Dutch (Belgium)</td></tr><tr><td>nl-NL</td><td>Dutch (Netherlands)</td></tr><tr><td>no</td><td>Norwegian</td></tr><tr><td>no-NO</td><td>Norwegian (Norway)</td></tr><tr><td>pa</td><td>Punjabi</td></tr><tr><td>pl</td><td>Polish</td></tr><tr><td>pl-PL</td><td>Polish (Poland)</td></tr><tr><td>pt</td><td>Portuguese</td></tr><tr><td>pt-PT</td><td>Portuguese (Portugal)</td></tr><tr><td>pt-BR</td><td>Portuguese (Brazil)</td></tr><tr><td>ro</td><td>Romanian</td></tr><tr><td>ro-RO</td><td>Romanian (Romania)</td></tr><tr><td>ru</td><td>Russian</td></tr><tr><td>ru-RU</td><td>Russian (Russia)</td></tr><tr><td>sk</td><td>Slovakian</td></tr><tr><td>sk-SK</td><td>Slovakian (Slovakia)</td></tr><tr><td>sl</td><td>Slovenian</td></tr><tr><td>sl-SI</td><td>Slovenian (Slovenia)</td></tr><tr><td>sr</td><td>Serbian</td></tr><tr><td>sr-RS</td><td>Serbian (Serbia)</td></tr><tr><td>sv</td><td>Swedish</td></tr><tr><td>sv-SE</td><td>Swedish (Sweden)</td></tr><tr><td>te</td><td>Telugu</td></tr><tr><td>zh</td><td>Chinese</td></tr><tr><td>zh-CN</td><td>Chinese (China)</td></tr><tr><td>zh-HK</td><td>Chinese (Hong Kong)</td></tr><tr><td>zh-SG</td><td>Chinese (Singapore)</td></tr><tr><td>zh-TW</td><td>Chinese (Taiwan)</td></tr></table></li></ul><p><b>Additional Designations and Language Displays</b></p><table class="codes"><tr><td><b>Code</b></td><td><b>http://terminology.hl7.org/CodeSystem/designation-usage#display</b></td><td><b>Dansk (Danish, da)</b></td><td><b>Deutsch (German, de)</b></td><td><b>English (English, en)</b></td><td><b>Nederlands (Dutch, nl)</b></td><td><b>Polskie (Polish, pl)</b></td><td><b>Русский (Russian, ru)</b></td><td><b>中文 (Chinese, zh)</b></td></tr><tr><td>ar</td><td>阿拉伯语</td><td>Arabisk</td><td></td><td>Arabic</td><td>Arabisch</td><td></td><td></td><td>阿拉伯语</td></tr><tr><td>bg</td><td>Bulgarian</td><td></td><td></td><td>Bulgarian</td><td></td><td></td><td></td><td></td></tr><tr><td>bg-BG</td><td>Bulgarian (Bulgaria)</td><td></td><td></td><td>Bulgarian (Bulgaria)</td><td></td><td></td><td></td><td></td></tr><tr><td>bn</td><td>Bengalsk</td><td>Bengalsk</td><td>Bengalisch</td><td>Bengali</td><td>Bengaals</td><td></td><td>Бенгальский</td><td>孟加拉语</td></tr><tr><td>cs</td><td>Tjekkisk</td><td>Tjekkisk</td><td>Tschechisch</td><td>Czech</td><td>Tsjechisch</td><td></td><td>Чешский</td><td>捷克语</td></tr><tr><td>cs-CZ</td><td>Czech (Czechia)</td><td></td><td></td><td>Czech (Czechia)</td><td></td><td></td><td></td><td></td></tr><tr><td>bs</td><td>Bosnian</td><td></td><td></td><td>Bosnian</td><td></td><td></td><td></td><td></td></tr><tr><td>bs-BA</td><td>Bosnian (Bosnia and Herzegovina))</td><td></td><td></td><td>Bosnian (Bosnia and Herzegovina))</td><td></td><td></td><td></td><td></td></tr><tr><td>da</td><td>Dansk</td><td>Dansk</td><td>Dänisch</td><td>Danish</td><td>Deens</td><td></td><td>Датский</td><td>丹麦语</td></tr><tr><td>da-DK</td><td>Danish (Denmark)</td><td></td><td></td><td>Danish (Denmark)</td><td></td><td></td><td></td><td></td></tr><tr><td>de</td><td>Tysk</td><td>Tysk</td><td>Deutsch</td><td>German</td><td>Duits</td><td></td><td>Немецкий</td><td>德语</td></tr><tr><td>de-AT</td><td>Tysk (Østrig</td><td>Tysk (Østrig</td><td>Deutsch (Österreich)</td><td>German (Austria)</td><td>Duits (Oostenrijk)</td><td></td><td>Немецкий (Австрия)</td><td>德语 （奥地利）</td></tr><tr><td>de-CH</td><td>Tysk (Schweiz)</td><td>Tysk (Schweiz)</td><td>Deutsch (Schweiz)</td><td>German (Switzerland)</td><td>Duits (Zwitserland)</td><td></td><td>Немецкий (Швейцария)</td><td>德语 （瑞士）</td></tr><tr><td>de-DE</td><td>Tysk (Tyskland)</td><td>Tysk (Tyskland)</td><td>Deutsch (Deutschland)</td><td>German (Germany)</td><td>Duits (Duitsland)</td><td></td><td>Немецкий (Германия)</td><td>德语 （德国）</td></tr><tr><td>el</td><td>Græsk</td><td>Græsk</td><td>Griechisch</td><td>Greek</td><td>Grieks</td><td></td><td>Греческий</td><td>希腊语</td></tr><tr><td>el-GR</td><td>Greek (Greece)</td><td></td><td></td><td>Greek (Greece)</td><td></td><td></td><td></td><td></td></tr><tr><td>en</td><td>Engelsk</td><td>Engelsk</td><td>Englisch</td><td>English</td><td>Engels</td><td></td><td>Английский</td><td>英语</td></tr><tr><td>en-AU</td><td>Engelsk (Australien)</td><td>Engelsk (Australien)</td><td>Englisch (Australien)</td><td>English (Australia)</td><td>Engels (Australië)</td><td></td><td>Английский (Австралия)</td><td>英语 （澳大利亚）</td></tr><tr><td>en-CA</td><td>Engelsk (Canada)</td><td>Engelsk (Canada)</td><td>Englisch (Kanada)</td><td>English (Canada)</td><td>Engels (Canada)</td><td></td><td>Английский (Канада)</td><td>英语 （加拿大）</td></tr><tr><td>en-GB</td><td>Engelsk (Storbritannien)</td><td>Engelsk (Storbritannien)</td><td>Englisch (Großbritannien)</td><td>English (Great Britain)</td><td>Engels (Groot Brittannië)</td><td></td><td>Английский (Великобритания)</td><td>英语 （英国）</td></tr><tr><td>en-IN</td><td>Engelsk (Indien)</td><td>Engelsk (Indien)</td><td>Englisch (Indien)</td><td>English (India)</td><td>Engels (India)</td><td></td><td>Английский (Индия)</td><td>英语 （印度）</td></tr><tr><td>en-NZ</td><td>Engelsk (New Zeeland)</td><td>Engelsk (New Zeeland)</td><td>Englisch (Neuseeland)</td><td>English (New Zealand)</td><td>Engels (Nieuw Zeeland)</td><td></td><td>Английский (Новая Зеландия)</td><td>英语 （新西兰）</td></tr><tr><td>en-SG</td><td>Engelsk (Singapore)</td><td>Engelsk (Singapore)</td><td>Englisch (Singapur)</td><td>English (Singapore)</td><td>Engels (Singapore)</td><td></td><td>Английский (Сингапур)</td><td>英语 （新加坡）</td></tr><tr><td>en-US</td><td>Engelsk (Amerikansk)</td><td>Engelsk (Amerikansk)</td><td>Englisch (USA)</td><td>English (United States)</td><td>Engels (Verenigde Staten)</td><td></td><td>Английский (США)</td><td>英语 （美国）</td></tr><tr><td>es</td><td>Spansk</td><td>Spansk</td><td>Spanisch</td><td>Spanish</td><td>Spaans</td><td></td><td>Испанский</td><td>西班牙语</td></tr><tr><td>es-AR</td><td>Spansk (Argentina)</td><td>Spansk (Argentina)</td><td>Spanisch (Argentinien)</td><td>Spanish (Argentina)</td><td>Spaans (Argentinië)</td><td></td><td>Испанский (Аргентина)</td><td>西班牙语 （阿根廷）</td></tr><tr><td>es-ES</td><td>Spansk (Spanien)</td><td>Spansk (Spanien)</td><td>Spanisch (Spanien)</td><td>Spanish (Spain)</td><td>Spaans (Spanje)</td><td></td><td>Испанский (Испания)</td><td>西班牙语 （西班牙）</td></tr><tr><td>es-UY</td><td>Spansk (Uruguay)</td><td>Spansk (Uruguay)</td><td>Spanisch (Uruguay)</td><td>Spanish (Uruguay)</td><td>Spaans (Uruguay)</td><td></td><td>Испанский (Уругвай)</td><td>西班牙语 （乌拉圭）</td></tr><tr><td>et</td><td>Estonian</td><td></td><td></td><td>Estonian</td><td></td><td></td><td></td><td></td></tr><tr><td>et-EE</td><td>Estonian (Estonia)</td><td></td><td></td><td>Estonian (Estonia)</td><td></td><td></td><td></td><td></td></tr><tr><td>fi</td><td>Finsk</td><td>Finsk</td><td>Finnisch</td><td>Finnish</td><td>Fins</td><td></td><td>Финский</td><td>芬兰语</td></tr><tr><td>fr</td><td>Fransk</td><td>Fransk</td><td>Französisch</td><td>French</td><td>Frans</td><td></td><td>Французский</td><td>法语</td></tr><tr><td>fr-BE</td><td>法语 （比利时）</td><td>Finsk (Belgien)</td><td>Französisch (Belgien)</td><td>French (Belgium)</td><td>Frans (België)</td><td></td><td></td><td>法语 （比利时）</td></tr><tr><td>fr-CH</td><td>Fransk (Schweiz)</td><td>Fransk (Schweiz)</td><td>Französisch (Schweiz)</td><td>French (Switzerland)</td><td>Frans (Zwitserland)</td><td></td><td>Французский (Швейцария)</td><td>法语 （瑞士）</td></tr><tr><td>fr-FR</td><td>Fransk (Frankrig)</td><td>Fransk (Frankrig)</td><td>Französisch (Frankreich)</td><td>French (France)</td><td>Frans (Frankrijk)</td><td></td><td>Французский (Франция)</td><td>法语 （法国）</td></tr><tr><td>fi-FI</td><td>Finnish (Finland)</td><td></td><td></td><td>Finnish (Finland)</td><td></td><td></td><td></td><td></td></tr><tr><td>fr-CA</td><td>Fransk (Canada)</td><td>Fransk (Canada)</td><td>Französisch (Kanada)</td><td>French (Canada)</td><td>Frans (Frankrijk)</td><td></td><td>Французский (Канада)</td><td>法语 （加拿大）</td></tr><tr><td>fy</td><td>Frisisk</td><td>Frisisk</td><td>Friesisch</td><td>Frisian</td><td>Fries</td><td></td><td></td><td>弗里士兰语</td></tr><tr><td>fy-NL</td><td>Frisisk (Holland)</td><td>Frisisk (Holland)</td><td>Friesisch (Niederlande)</td><td>Frisian (Netherlands)</td><td>Fries (Nederland)</td><td></td><td></td><td>弗里士兰语（荷兰）</td></tr><tr><td>hi</td><td>印地语</td><td>Hindi</td><td></td><td>Hindi</td><td>Hindi</td><td></td><td></td><td>印地语</td></tr><tr><td>hr</td><td>Kroatisk</td><td>Kroatisk</td><td>Kroatisch</td><td>Croatian</td><td>Kroatisch</td><td></td><td>Хорватский</td><td>克罗地亚语</td></tr><tr><td>hr-HR</td><td>Croatian (Croatia)</td><td></td><td></td><td>Croatian (Croatia)</td><td></td><td></td><td></td><td></td></tr><tr><td>is</td><td>Icelandic</td><td></td><td></td><td>Icelandic</td><td></td><td></td><td></td><td></td></tr><tr><td>is-IS</td><td>Icelandic (Iceland)</td><td></td><td></td><td>Icelandic (Iceland)</td><td></td><td></td><td></td><td></td></tr><tr><td>it</td><td>Italiensk</td><td>Italiensk</td><td>Italienisch</td><td>Italian</td><td>Italiaans</td><td></td><td>Итальянский</td><td>意大利语</td></tr><tr><td>it-CH</td><td>Italiensk (Schweiz)</td><td>Italiensk (Schweiz)</td><td>Italienisch (Schweiz)</td><td>Italian (Switzerland)</td><td>Italiaans (Zwitserland)</td><td></td><td>Итальянский (Швейцария)</td><td>意大利语 （瑞士）</td></tr><tr><td>it-IT</td><td>Italiensk (Italien)</td><td>Italiensk (Italien)</td><td>Italienisch (Italien)</td><td>Italian (Italy)</td><td>Italiaans (Italië)</td><td></td><td>Итальянский (Италия)</td><td>意大利语 （意大利）</td></tr><tr><td>ja</td><td>Japansk</td><td>Japansk</td><td>Japanisch</td><td>Japanese</td><td>Japans</td><td></td><td>Японский</td><td>日语</td></tr><tr><td>ko</td><td>Koreansk</td><td>Koreansk</td><td>Koreanisch</td><td>Korean</td><td>Koreaans</td><td></td><td>Корейский</td><td>朝鲜语</td></tr><tr><td>lt</td><td>Lithuanian</td><td></td><td></td><td>Lithuanian</td><td></td><td></td><td></td><td></td></tr><tr><td>lt-LT</td><td>Lithuanian (Lithuania)</td><td></td><td></td><td>Lithuanian (Lithuania)</td><td></td><td></td><td></td><td></td></tr><tr><td>lv</td><td>Latvian</td><td></td><td></td><td>Latvian</td><td></td><td></td><td></td><td></td></tr><tr><td>lv-LV</td><td>Latvian (Latvia)</td><td></td><td></td><td>Latvian (Latvia)</td><td></td><td></td><td></td><td></td></tr><tr><td>nl</td><td>Hollandsk</td><td>Hollandsk</td><td>Niederländisch</td><td>Dutch</td><td>Nederlands</td><td></td><td>Нидерландский</td><td>荷兰语</td></tr><tr><td>nl-BE</td><td>Hollandsk (Belgien)</td><td>Hollandsk (Belgien)</td><td>Niederländisch (Belgien)</td><td>Dutch (Belgium)</td><td>Nederlands (België)</td><td></td><td></td><td>荷兰语 （比利时）</td></tr><tr><td>nl-NL</td><td>Hollandsk (Holland)</td><td>Hollandsk (Holland)</td><td>Niederländisch (Niederlande)</td><td>Dutch (Netherlands)</td><td>Nederlands (Nederland)</td><td></td><td>Нидерландский (Нидерланды)</td><td>荷兰语 （荷兰）</td></tr><tr><td>no</td><td>Norsk</td><td>Norsk</td><td>Norwegisch</td><td>Norwegian</td><td>Noors</td><td></td><td>Норвежский</td><td>挪威语</td></tr><tr><td>no-NO</td><td>Norsk (Norge)</td><td>Norsk (Norge)</td><td>Norwegisch (Norwegen)</td><td>Norwegian (Norway)</td><td>Noors (Noorwegen)</td><td></td><td>Норвежский (Норвегия)</td><td>挪威语 （挪威）</td></tr><tr><td>pa</td><td>旁遮普语</td><td>Punjabi</td><td></td><td>Punjabi</td><td>Punjabi</td><td></td><td></td><td>旁遮普语</td></tr><tr><td>pl</td><td>波兰语</td><td></td><td></td><td></td><td></td><td>Polskie</td><td></td><td>波兰语</td></tr><tr><td>pl-PL</td><td>Polish (Poland)</td><td></td><td></td><td>Polish (Poland)</td><td></td><td></td><td></td><td></td></tr><tr><td>pt</td><td>Portugisisk</td><td>Portugisisk</td><td>Portugiesisch</td><td>Portuguese</td><td>Portugees</td><td></td><td>Португальский</td><td>葡萄牙语</td></tr><tr><td>pt-PT</td><td>Portuguese (Portugal)</td><td></td><td></td><td>Portuguese (Portugal)</td><td></td><td></td><td></td><td></td></tr><tr><td>pt-BR</td><td>Portugisisk (Brasilien)</td><td>Portugisisk (Brasilien)</td><td>Portugiesisch (Brasilien)</td><td>Portuguese (Brazil)</td><td>Portugees (Brazilië)</td><td></td><td>Португальский (Бразилия)</td><td>葡萄牙语 （巴西）</td></tr><tr><td>ro</td><td>Romanian</td><td></td><td></td><td>Romanian</td><td></td><td></td><td></td><td></td></tr><tr><td>ro-RO</td><td>Romanian (Romania)</td><td></td><td></td><td>Romanian (Romania)</td><td></td><td></td><td></td><td></td></tr><tr><td>ru</td><td>Russisk</td><td>Russisk</td><td>Russisch</td><td>Russian</td><td>Russisch</td><td></td><td>Русский</td><td>俄语</td></tr><tr><td>ru-RU</td><td>Russisk (Rusland)</td><td>Russisk (Rusland)</td><td>Russisch (Russland)</td><td>Russian (Russia)</td><td>Russisch (Rusland)</td><td></td><td>Русский (Россия)</td><td>俄语 （俄罗斯）</td></tr><tr><td>sk</td><td>Slovakian</td><td></td><td></td><td>Slovakian</td><td></td><td></td><td></td><td></td></tr><tr><td>sk-SK</td><td>Slovakian (Slovakia)</td><td></td><td></td><td>Slovakian (Slovakia)</td><td></td><td></td><td></td><td></td></tr><tr><td>sl</td><td>Slovenian</td><td></td><td></td><td>Slovenian</td><td></td><td></td><td></td><td></td></tr><tr><td>sl-SI</td><td>Slovenian (Slovenia)</td><td></td><td></td><td>Slovenian (Slovenia)</td><td></td><td></td><td></td><td></td></tr><tr><td>sr</td><td>Serbisk</td><td>Serbisk</td><td>Serbisch</td><td>Serbian</td><td>Servisch</td><td></td><td>Сербский</td><td>塞尔维亚语</td></tr><tr><td>sr-RS</td><td>Serbisk (Serbien)</td><td>Serbisk (Serbien)</td><td>Serbisch (Serbien)</td><td>Serbian (Serbia)</td><td>Servisch (Servië)</td><td></td><td>Сербский (Сербия)</td><td>塞尔维亚语 （塞尔维亚）</td></tr><tr><td>sv</td><td>Svensk</td><td>Svensk</td><td>Schwedisch</td><td>Swedish</td><td>Zweeds</td><td></td><td>Шведский</td><td>瑞典语</td></tr><tr><td>sv-SE</td><td>Svensk (Sverige)</td><td>Svensk (Sverige)</td><td>Schwedisch (Schweden)</td><td>Swedish (Sweden)</td><td>Zweeds (Zweden)</td><td></td><td>Шведский (Швеция)</td><td>瑞典语 （瑞典）</td></tr><tr><td>te</td><td>Telugu</td><td>Telugu</td><td>Telugu</td><td>Telugu</td><td>Teloegoe</td><td></td><td>Телугу</td><td>泰卢固语</td></tr><tr><td>zh</td><td>Kinesisk</td><td>Kinesisk</td><td>Chinesisch</td><td>Chinese</td><td>Chinees</td><td></td><td>Kитайский</td><td>中文</td></tr><tr><td>zh-CN</td><td>Kinesisk (Kina)</td><td>Kinesisk (Kina)</td><td>Chinesisch (China)</td><td>Chinese (China)</td><td>Chinees (China)</td><td></td><td>Kитайский (Китай)</td><td>中文 （中国）</td></tr><tr><td>zh-HK</td><td>Kinesisk (Hong Kong)</td><td>Kinesisk (Hong Kong)</td><td>Chinesisch (Hong Kong)</td><td>Chinese (Hong Kong)</td><td>Chinees (Hong Kong)</td><td></td><td>Kитайский (Гонконг)</td><td>中文 （香港特别行政区）</td></tr><tr><td>zh-SG</td><td>Kinesisk (Singapore)</td><td>Kinesisk (Singapore)</td><td>Chinesisch (Singapur)</td><td>Chinese (Singapore)</td><td>Chinees (Singapore)</td><td></td><td>Kитайский (Сингапур)</td><td>中文 （新加坡）</td></tr><tr><td>zh-TW</td><td>Kinesisk (Taiwan)</td><td>Kinesisk (Taiwan)</td><td>Chinesisch (Taiwan)</td><td>Chinese (Taiwan)</td><td>Chinees (Taiwan)</td><td></td><td>Kитайский (Тайвань)</td><td>中文 （台湾）</td></tr></table></div>',
   },
-  "extension": [
+  'extension': [
     {
-      "url": "http://hl7.org/fhir/StructureDefinition/structuredefinition-wg",
-      "valueCode": "fhir"
+      'url': 'http://hl7.org/fhir/StructureDefinition/structuredefinition-wg',
+      'valueCode': 'fhir',
     },
     {
-      "url":
-          "http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status",
-      "valueCode": "normative"
+      'url':
+          'http://hl7.org/fhir/StructureDefinition/structuredefinition-standards-status',
+      'valueCode': 'normative',
     },
     {
-      "url": "http://hl7.org/fhir/StructureDefinition/structuredefinition-fmm",
-      "valueInteger": 5
+      'url': 'http://hl7.org/fhir/StructureDefinition/structuredefinition-fmm',
+      'valueInteger': 5,
     },
     {
-      "url":
-          "http://hl7.org/fhir/StructureDefinition/structuredefinition-normative-version",
-      "valueCode": "4.0.0"
-    }
+      'url':
+          'http://hl7.org/fhir/StructureDefinition/structuredefinition-normative-version',
+      'valueCode': '4.0.0',
+    },
   ],
-  "url": "http://hl7.org/fhir/ValueSet/languages",
-  "identifier": [
+  'url': 'http://hl7.org/fhir/ValueSet/languages',
+  'identifier': [
     {
-      "system": "urn:ietf:rfc:3986",
-      "value": "urn:oid:2.16.840.1.113883.4.642.3.20"
+      'system': 'urn:ietf:rfc:3986',
+      'value': 'urn:oid:2.16.840.1.113883.4.642.3.20',
     },
     {
-      "use": "old",
-      "system": "urn:ietf:rfc:3986",
-      "value": "urn:oid:2.16.840.1.113883.4.642.3.891"
-    }
+      'use': 'old',
+      'system': 'urn:ietf:rfc:3986',
+      'value': 'urn:oid:2.16.840.1.113883.4.642.3.891',
+    },
   ],
-  "version": "5.0.0",
-  "name": "CommonLanguages",
-  "title": "Common Languages",
-  "status": "active",
-  "experimental": false,
-  "date": "2016-08-22T09:53:05+00:00",
-  "publisher": "HL7 International - FHIR-Infrastructure",
-  "contact": [
+  'version': '5.0.0',
+  'name': 'CommonLanguages',
+  'title': 'Common Languages',
+  'status': 'active',
+  'experimental': false,
+  'date': '2016-08-22T09:53:05+00:00',
+  'publisher': 'HL7 International - FHIR-Infrastructure',
+  'contact': [
     {
-      "telecom": [
-        {"system": "url", "value": "http://hl7.org/fhir"}
-      ]
-    }
+      'telecom': [
+        {'system': 'url', 'value': 'http://hl7.org/fhir'},
+      ],
+    },
   ],
-  "description":
-      "This value set includes common codes from BCP-47 (see http://tools.ietf.org/html/bcp47)",
-  "jurisdiction": [
+  'description':
+      'This value set includes common codes from BCP-47 (see http://tools.ietf.org/html/bcp47)',
+  'jurisdiction': [
     {
-      "coding": [
+      'coding': [
         {
-          "system": "http://unstats.un.org/unsd/methods/m49/m49.htm",
-          "code": "001",
-          "display": "World"
-        }
-      ]
-    }
+          'system': 'http://unstats.un.org/unsd/methods/m49/m49.htm',
+          'code': '001',
+          'display': 'World',
+        },
+      ],
+    },
   ],
-  "compose": {
-    "include": [
+  'compose': {
+    'include': [
       {
-        "system": "urn:ietf:bcp:47",
-        "concept": [
+        'system': 'urn:ietf:bcp:47',
+        'concept': [
           {
-            "code": "ar",
-            "display": "Arabic",
-            "designation": [
+            'code': 'ar',
+            'display': 'Arabic',
+            'designation': [
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Arabisk"
+                'value': 'Arabisk',
               },
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Arabic"
+                'value': 'Arabic',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Arabisch"
+                'value': 'Arabisch',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "阿拉伯语"
-              }
-            ]
+                'value': '阿拉伯语',
+              },
+            ],
           },
           {
-            "code": "bg",
-            "display": "Bulgarian",
-            "designation": [
+            'code': 'bg',
+            'display': 'Bulgarian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bulgarian"
-              }
-            ]
+                'value': 'Bulgarian',
+              },
+            ],
           },
           {
-            "code": "bg-BG",
-            "display": "Bulgarian (Bulgaria)",
-            "designation": [
+            'code': 'bg-BG',
+            'display': 'Bulgarian (Bulgaria)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bulgarian (Bulgaria)"
-              }
-            ]
+                'value': 'Bulgarian (Bulgaria)',
+              },
+            ],
           },
           {
-            "code": "bn",
-            "display": "Bengali",
-            "designation": [
+            'code': 'bn',
+            'display': 'Bengali',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bengali"
+                'value': 'Bengali',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bengaals"
+                'value': 'Bengaals',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Бенгальский"
+                'value': 'Бенгальский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "孟加拉语"
+                'value': '孟加拉语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bengalisch"
+                'value': 'Bengalisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bengalsk"
-              }
-            ]
+                'value': 'Bengalsk',
+              },
+            ],
           },
           {
-            "code": "cs",
-            "display": "Czech",
-            "designation": [
+            'code': 'cs',
+            'display': 'Czech',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Czech"
+                'value': 'Czech',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tsjechisch"
+                'value': 'Tsjechisch',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Чешский"
+                'value': 'Чешский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "捷克语"
+                'value': '捷克语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tschechisch"
+                'value': 'Tschechisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tjekkisk"
-              }
-            ]
+                'value': 'Tjekkisk',
+              },
+            ],
           },
           {
-            "code": "cs-CZ",
-            "display": "Czech (Czechia)",
-            "designation": [
+            'code': 'cs-CZ',
+            'display': 'Czech (Czechia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Czech (Czechia)"
-              }
-            ]
+                'value': 'Czech (Czechia)',
+              },
+            ],
           },
           {
-            "code": "bs",
-            "display": "Bosnian",
-            "designation": [
+            'code': 'bs',
+            'display': 'Bosnian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bosnian"
-              }
-            ]
+                'value': 'Bosnian',
+              },
+            ],
           },
           {
-            "code": "bs-BA",
-            "display": "Bosnian (Bosnia and Herzegovina)",
-            "designation": [
+            'code': 'bs-BA',
+            'display': 'Bosnian (Bosnia and Herzegovina)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Bosnian (Bosnia and Herzegovina))"
-              }
-            ]
+                'value': 'Bosnian (Bosnia and Herzegovina))',
+              },
+            ],
           },
           {
-            "code": "da",
-            "display": "Danish",
-            "designation": [
+            'code': 'da',
+            'display': 'Danish',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Danish"
+                'value': 'Danish',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Deens"
+                'value': 'Deens',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Датский"
+                'value': 'Датский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "丹麦语"
+                'value': '丹麦语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Dänisch"
+                'value': 'Dänisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Dansk"
-              }
-            ]
+                'value': 'Dansk',
+              },
+            ],
           },
           {
-            "code": "da-DK",
-            "display": "Danish (Denmark)",
-            "designation": [
+            'code': 'da-DK',
+            'display': 'Danish (Denmark)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Danish (Denmark)"
-              }
-            ]
+                'value': 'Danish (Denmark)',
+              },
+            ],
           },
           {
-            "code": "de",
-            "display": "German",
-            "designation": [
+            'code': 'de',
+            'display': 'German',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "German"
+                'value': 'German',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Duits"
+                'value': 'Duits',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Немецкий"
+                'value': 'Немецкий',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "德语"
+                'value': '德语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Deutsch"
+                'value': 'Deutsch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tysk"
-              }
-            ]
+                'value': 'Tysk',
+              },
+            ],
           },
           {
-            "code": "de-AT",
-            "display": "German (Austria)",
-            "designation": [
+            'code': 'de-AT',
+            'display': 'German (Austria)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "German (Austria)"
+                'value': 'German (Austria)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Duits (Oostenrijk)"
+                'value': 'Duits (Oostenrijk)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Немецкий (Австрия)"
+                'value': 'Немецкий (Австрия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "德语 （奥地利）"
+                'value': '德语 （奥地利）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Deutsch (Österreich)"
+                'value': 'Deutsch (Österreich)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tysk (Østrig"
-              }
-            ]
+                'value': 'Tysk (Østrig',
+              },
+            ],
           },
           {
-            "code": "de-CH",
-            "display": "German (Switzerland)",
-            "designation": [
+            'code': 'de-CH',
+            'display': 'German (Switzerland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "German (Switzerland)"
+                'value': 'German (Switzerland)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Duits (Zwitserland)"
+                'value': 'Duits (Zwitserland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Немецкий (Швейцария)"
+                'value': 'Немецкий (Швейцария)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "德语 （瑞士）"
+                'value': '德语 （瑞士）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Deutsch (Schweiz)"
+                'value': 'Deutsch (Schweiz)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tysk (Schweiz)"
-              }
-            ]
+                'value': 'Tysk (Schweiz)',
+              },
+            ],
           },
           {
-            "code": "de-DE",
-            "display": "German (Germany)",
-            "designation": [
+            'code': 'de-DE',
+            'display': 'German (Germany)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "German (Germany)"
+                'value': 'German (Germany)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Duits (Duitsland)"
+                'value': 'Duits (Duitsland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Немецкий (Германия)"
+                'value': 'Немецкий (Германия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "德语 （德国）"
+                'value': '德语 （德国）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Deutsch (Deutschland)"
+                'value': 'Deutsch (Deutschland)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Tysk (Tyskland)"
-              }
-            ]
+                'value': 'Tysk (Tyskland)',
+              },
+            ],
           },
           {
-            "code": "el",
-            "display": "Greek",
-            "designation": [
+            'code': 'el',
+            'display': 'Greek',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Greek"
+                'value': 'Greek',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Grieks"
+                'value': 'Grieks',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Греческий"
+                'value': 'Греческий',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "希腊语"
+                'value': '希腊语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Griechisch"
+                'value': 'Griechisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Græsk"
-              }
-            ]
+                'value': 'Græsk',
+              },
+            ],
           },
           {
-            "code": "el-GR",
-            "display": "Greek (Greece)",
-            "designation": [
+            'code': 'el-GR',
+            'display': 'Greek (Greece)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Greek (Greece)"
-              }
-            ]
+                'value': 'Greek (Greece)',
+              },
+            ],
           },
           {
-            "code": "en",
-            "display": "English",
-            "designation": [
+            'code': 'en',
+            'display': 'English',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English"
+                'value': 'English',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels"
+                'value': 'Engels',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский"
+                'value': 'Английский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语"
+                'value': '英语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch"
+                'value': 'Englisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk"
-              }
-            ]
+                'value': 'Engelsk',
+              },
+            ],
           },
           {
-            "code": "en-AU",
-            "display": "English (Australia)",
-            "designation": [
+            'code': 'en-AU',
+            'display': 'English (Australia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (Australia)"
+                'value': 'English (Australia)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Australië)"
+                'value': 'Engels (Australië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Австралия)"
+                'value': 'Английский (Австралия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （澳大利亚）"
+                'value': '英语 （澳大利亚）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Australien)"
+                'value': 'Englisch (Australien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Australien)"
-              }
-            ]
+                'value': 'Engelsk (Australien)',
+              },
+            ],
           },
           {
-            "code": "en-CA",
-            "display": "English (Canada)",
-            "designation": [
+            'code': 'en-CA',
+            'display': 'English (Canada)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (Canada)"
+                'value': 'English (Canada)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Canada)"
+                'value': 'Engels (Canada)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Канада)"
+                'value': 'Английский (Канада)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （加拿大）"
+                'value': '英语 （加拿大）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Kanada)"
+                'value': 'Englisch (Kanada)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Canada)"
-              }
-            ]
+                'value': 'Engelsk (Canada)',
+              },
+            ],
           },
           {
-            "code": "en-GB",
-            "display": "English (Great Britain)",
-            "designation": [
+            'code': 'en-GB',
+            'display': 'English (Great Britain)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (Great Britain)"
+                'value': 'English (Great Britain)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Groot Brittannië)"
+                'value': 'Engels (Groot Brittannië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Великобритания)"
+                'value': 'Английский (Великобритания)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （英国）"
+                'value': '英语 （英国）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Großbritannien)"
+                'value': 'Englisch (Großbritannien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Storbritannien)"
-              }
-            ]
+                'value': 'Engelsk (Storbritannien)',
+              },
+            ],
           },
           {
-            "code": "en-IN",
-            "display": "English (India)",
-            "designation": [
+            'code': 'en-IN',
+            'display': 'English (India)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (India)"
+                'value': 'English (India)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (India)"
+                'value': 'Engels (India)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Индия)"
+                'value': 'Английский (Индия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （印度）"
+                'value': '英语 （印度）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Indien)"
+                'value': 'Englisch (Indien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Indien)"
-              }
-            ]
+                'value': 'Engelsk (Indien)',
+              },
+            ],
           },
           {
-            "code": "en-NZ",
-            "display": "English (New Zealand)",
-            "designation": [
+            'code': 'en-NZ',
+            'display': 'English (New Zealand)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (New Zealand)"
+                'value': 'English (New Zealand)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Nieuw Zeeland)"
+                'value': 'Engels (Nieuw Zeeland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Новая Зеландия)"
+                'value': 'Английский (Новая Зеландия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （新西兰）"
+                'value': '英语 （新西兰）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Neuseeland)"
+                'value': 'Englisch (Neuseeland)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (New Zeeland)"
-              }
-            ]
+                'value': 'Engelsk (New Zeeland)',
+              },
+            ],
           },
           {
-            "code": "en-SG",
-            "display": "English (Singapore)",
-            "designation": [
+            'code': 'en-SG',
+            'display': 'English (Singapore)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (Singapore)"
+                'value': 'English (Singapore)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Singapore)"
+                'value': 'Engels (Singapore)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (Сингапур)"
+                'value': 'Английский (Сингапур)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （新加坡）"
+                'value': '英语 （新加坡）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (Singapur)"
+                'value': 'Englisch (Singapur)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Singapore)"
-              }
-            ]
+                'value': 'Engelsk (Singapore)',
+              },
+            ],
           },
           {
-            "code": "en-US",
-            "display": "English (United States)",
-            "designation": [
+            'code': 'en-US',
+            'display': 'English (United States)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "English (United States)"
+                'value': 'English (United States)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engels (Verenigde Staten)"
+                'value': 'Engels (Verenigde Staten)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Английский (США)"
+                'value': 'Английский (США)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "英语 （美国）"
+                'value': '英语 （美国）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Englisch (USA)"
+                'value': 'Englisch (USA)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Engelsk (Amerikansk)"
-              }
-            ]
+                'value': 'Engelsk (Amerikansk)',
+              },
+            ],
           },
           {
-            "code": "es",
-            "display": "Spanish",
-            "designation": [
+            'code': 'es',
+            'display': 'Spanish',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanish"
+                'value': 'Spanish',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spaans"
+                'value': 'Spaans',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Испанский"
+                'value': 'Испанский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "西班牙语"
+                'value': '西班牙语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanisch"
+                'value': 'Spanisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spansk"
-              }
-            ]
+                'value': 'Spansk',
+              },
+            ],
           },
           {
-            "code": "es-AR",
-            "display": "Spanish (Argentina)",
-            "designation": [
+            'code': 'es-AR',
+            'display': 'Spanish (Argentina)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanish (Argentina)"
+                'value': 'Spanish (Argentina)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spaans (Argentinië)"
+                'value': 'Spaans (Argentinië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Испанский (Аргентина)"
+                'value': 'Испанский (Аргентина)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "西班牙语 （阿根廷）"
+                'value': '西班牙语 （阿根廷）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanisch (Argentinien)"
+                'value': 'Spanisch (Argentinien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spansk (Argentina)"
-              }
-            ]
+                'value': 'Spansk (Argentina)',
+              },
+            ],
           },
           {
-            "code": "es-ES",
-            "display": "Spanish (Spain)",
-            "designation": [
+            'code': 'es-ES',
+            'display': 'Spanish (Spain)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanish (Spain)"
+                'value': 'Spanish (Spain)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spaans (Spanje)"
+                'value': 'Spaans (Spanje)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Испанский (Испания)"
+                'value': 'Испанский (Испания)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "西班牙语 （西班牙）"
+                'value': '西班牙语 （西班牙）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanisch (Spanien)"
+                'value': 'Spanisch (Spanien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spansk (Spanien)"
-              }
-            ]
+                'value': 'Spansk (Spanien)',
+              },
+            ],
           },
           {
-            "code": "es-UY",
-            "display": "Spanish (Uruguay)",
-            "designation": [
+            'code': 'es-UY',
+            'display': 'Spanish (Uruguay)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanish (Uruguay)"
+                'value': 'Spanish (Uruguay)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spaans (Uruguay)"
+                'value': 'Spaans (Uruguay)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Испанский (Уругвай)"
+                'value': 'Испанский (Уругвай)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "西班牙语 （乌拉圭）"
+                'value': '西班牙语 （乌拉圭）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spanisch (Uruguay)"
+                'value': 'Spanisch (Uruguay)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Spansk (Uruguay)"
-              }
-            ]
+                'value': 'Spansk (Uruguay)',
+              },
+            ],
           },
           {
-            "code": "et",
-            "display": "Estonian",
-            "designation": [
+            'code': 'et',
+            'display': 'Estonian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Estonian"
-              }
-            ]
+                'value': 'Estonian',
+              },
+            ],
           },
           {
-            "code": "et-EE",
-            "display": "Estonian (Estonia)",
-            "designation": [
+            'code': 'et-EE',
+            'display': 'Estonian (Estonia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Estonian (Estonia)"
-              }
-            ]
+                'value': 'Estonian (Estonia)',
+              },
+            ],
           },
           {
-            "code": "fi",
-            "display": "Finnish",
-            "designation": [
+            'code': 'fi',
+            'display': 'Finnish',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Finnish"
+                'value': 'Finnish',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fins"
+                'value': 'Fins',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Финский"
+                'value': 'Финский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "芬兰语"
+                'value': '芬兰语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Finnisch"
+                'value': 'Finnisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Finsk"
-              }
-            ]
+                'value': 'Finsk',
+              },
+            ],
           },
           {
-            "code": "fr",
-            "display": "French",
-            "designation": [
+            'code': 'fr',
+            'display': 'French',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "French"
+                'value': 'French',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frans"
+                'value': 'Frans',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Французский"
+                'value': 'Французский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "法语"
+                'value': '法语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Französisch"
+                'value': 'Französisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fransk"
-              }
-            ]
+                'value': 'Fransk',
+              },
+            ],
           },
           {
-            "code": "fr-BE",
-            "display": "French (Belgium)",
-            "designation": [
+            'code': 'fr-BE',
+            'display': 'French (Belgium)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "French (Belgium)"
+                'value': 'French (Belgium)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frans (België)"
+                'value': 'Frans (België)',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Französisch (Belgien)"
+                'value': 'Französisch (Belgien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Finsk (Belgien)"
+                'value': 'Finsk (Belgien)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "法语 （比利时）"
-              }
-            ]
+                'value': '法语 （比利时）',
+              },
+            ],
           },
           {
-            "code": "fr-CH",
-            "display": "French (Switzerland)",
-            "designation": [
+            'code': 'fr-CH',
+            'display': 'French (Switzerland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "French (Switzerland)"
+                'value': 'French (Switzerland)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frans (Zwitserland)"
+                'value': 'Frans (Zwitserland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Французский (Швейцария)"
+                'value': 'Французский (Швейцария)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "法语 （瑞士）"
+                'value': '法语 （瑞士）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Französisch (Schweiz)"
+                'value': 'Französisch (Schweiz)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fransk (Schweiz)"
-              }
-            ]
+                'value': 'Fransk (Schweiz)',
+              },
+            ],
           },
           {
-            "code": "fr-FR",
-            "display": "French (France)",
-            "designation": [
+            'code': 'fr-FR',
+            'display': 'French (France)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "French (France)"
+                'value': 'French (France)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frans (Frankrijk)"
+                'value': 'Frans (Frankrijk)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Французский (Франция)"
+                'value': 'Французский (Франция)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "法语 （法国）"
+                'value': '法语 （法国）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Französisch (Frankreich)"
+                'value': 'Französisch (Frankreich)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fransk (Frankrig)"
-              }
-            ]
+                'value': 'Fransk (Frankrig)',
+              },
+            ],
           },
           {
-            "code": "fi-FI",
-            "display": "Finnish (Finland)",
-            "designation": [
+            'code': 'fi-FI',
+            'display': 'Finnish (Finland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Finnish (Finland)"
-              }
-            ]
+                'value': 'Finnish (Finland)',
+              },
+            ],
           },
           {
-            "code": "fr-CA",
-            "display": "French (Canada)",
-            "designation": [
+            'code': 'fr-CA',
+            'display': 'French (Canada)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "French (Canada)"
+                'value': 'French (Canada)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frans (Frankrijk)"
+                'value': 'Frans (Frankrijk)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Французский (Канада)"
+                'value': 'Французский (Канада)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "法语 （加拿大）"
+                'value': '法语 （加拿大）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Französisch (Kanada)"
+                'value': 'Französisch (Kanada)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fransk (Canada)"
-              }
-            ]
+                'value': 'Fransk (Canada)',
+              },
+            ],
           },
           {
-            "code": "fy",
-            "display": "Frisian",
-            "designation": [
+            'code': 'fy',
+            'display': 'Frisian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frisian"
+                'value': 'Frisian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fries"
+                'value': 'Fries',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "弗里士兰语"
+                'value': '弗里士兰语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Friesisch"
+                'value': 'Friesisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frisisk"
-              }
-            ]
+                'value': 'Frisisk',
+              },
+            ],
           },
           {
-            "code": "fy-NL",
-            "display": "Frisian (Netherlands)",
-            "designation": [
+            'code': 'fy-NL',
+            'display': 'Frisian (Netherlands)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frisian (Netherlands)"
+                'value': 'Frisian (Netherlands)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Fries (Nederland)"
+                'value': 'Fries (Nederland)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "弗里士兰语（荷兰）"
+                'value': '弗里士兰语（荷兰）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Friesisch (Niederlande)"
+                'value': 'Friesisch (Niederlande)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Frisisk (Holland)"
-              }
-            ]
+                'value': 'Frisisk (Holland)',
+              },
+            ],
           },
           {
-            "code": "hi",
-            "display": "Hindi",
-            "designation": [
+            'code': 'hi',
+            'display': 'Hindi',
+            'designation': [
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hindi"
+                'value': 'Hindi',
               },
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hindi"
+                'value': 'Hindi',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hindi"
+                'value': 'Hindi',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "印地语"
-              }
-            ]
+                'value': '印地语',
+              },
+            ],
           },
           {
-            "code": "hr",
-            "display": "Croatian",
-            "designation": [
+            'code': 'hr',
+            'display': 'Croatian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Croatian"
+                'value': 'Croatian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kroatisch"
+                'value': 'Kroatisch',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Хорватский"
+                'value': 'Хорватский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "克罗地亚语"
+                'value': '克罗地亚语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kroatisch"
+                'value': 'Kroatisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kroatisk"
-              }
-            ]
+                'value': 'Kroatisk',
+              },
+            ],
           },
           {
-            "code": "hr-HR",
-            "display": "Croatian (Croatia)",
-            "designation": [
+            'code': 'hr-HR',
+            'display': 'Croatian (Croatia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Croatian (Croatia)"
-              }
-            ]
+                'value': 'Croatian (Croatia)',
+              },
+            ],
           },
           {
-            "code": "is",
-            "display": "Icelandic",
-            "designation": [
+            'code': 'is',
+            'display': 'Icelandic',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Icelandic"
-              }
-            ]
+                'value': 'Icelandic',
+              },
+            ],
           },
           {
-            "code": "is-IS",
-            "display": "Icelandic (Iceland)",
-            "designation": [
+            'code': 'is-IS',
+            'display': 'Icelandic (Iceland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Icelandic (Iceland)"
-              }
-            ]
+                'value': 'Icelandic (Iceland)',
+              },
+            ],
           },
           {
-            "code": "it",
-            "display": "Italian",
-            "designation": [
+            'code': 'it',
+            'display': 'Italian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italian"
+                'value': 'Italian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiaans"
+                'value': 'Italiaans',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Итальянский"
+                'value': 'Итальянский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "意大利语"
+                'value': '意大利语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italienisch"
+                'value': 'Italienisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiensk"
-              }
-            ]
+                'value': 'Italiensk',
+              },
+            ],
           },
           {
-            "code": "it-CH",
-            "display": "Italian (Switzerland)",
-            "designation": [
+            'code': 'it-CH',
+            'display': 'Italian (Switzerland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italian (Switzerland)"
+                'value': 'Italian (Switzerland)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiaans (Zwitserland)"
+                'value': 'Italiaans (Zwitserland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Итальянский (Швейцария)"
+                'value': 'Итальянский (Швейцария)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "意大利语 （瑞士）"
+                'value': '意大利语 （瑞士）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italienisch (Schweiz)"
+                'value': 'Italienisch (Schweiz)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiensk (Schweiz)"
-              }
-            ]
+                'value': 'Italiensk (Schweiz)',
+              },
+            ],
           },
           {
-            "code": "it-IT",
-            "display": "Italian (Italy)",
-            "designation": [
+            'code': 'it-IT',
+            'display': 'Italian (Italy)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italian (Italy)"
+                'value': 'Italian (Italy)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiaans (Italië)"
+                'value': 'Italiaans (Italië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Итальянский (Италия)"
+                'value': 'Итальянский (Италия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "意大利语 （意大利）"
+                'value': '意大利语 （意大利）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italienisch (Italien)"
+                'value': 'Italienisch (Italien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Italiensk (Italien)"
-              }
-            ]
+                'value': 'Italiensk (Italien)',
+              },
+            ],
           },
           {
-            "code": "ja",
-            "display": "Japanese",
-            "designation": [
+            'code': 'ja',
+            'display': 'Japanese',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Japanese"
+                'value': 'Japanese',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Japans"
+                'value': 'Japans',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Японский"
+                'value': 'Японский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "日语"
+                'value': '日语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Japanisch"
+                'value': 'Japanisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Japansk"
-              }
-            ]
+                'value': 'Japansk',
+              },
+            ],
           },
           {
-            "code": "ko",
-            "display": "Korean",
-            "designation": [
+            'code': 'ko',
+            'display': 'Korean',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Korean"
+                'value': 'Korean',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Koreaans"
+                'value': 'Koreaans',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Корейский"
+                'value': 'Корейский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "朝鲜语"
+                'value': '朝鲜语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Koreanisch"
+                'value': 'Koreanisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Koreansk"
-              }
-            ]
+                'value': 'Koreansk',
+              },
+            ],
           },
           {
-            "code": "lt",
-            "display": "Lithuanian",
-            "designation": [
+            'code': 'lt',
+            'display': 'Lithuanian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Lithuanian"
-              }
-            ]
+                'value': 'Lithuanian',
+              },
+            ],
           },
           {
-            "code": "lt-LT",
-            "display": "Lithuanian (Lithuania)",
-            "designation": [
+            'code': 'lt-LT',
+            'display': 'Lithuanian (Lithuania)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Lithuanian (Lithuania)"
-              }
-            ]
+                'value': 'Lithuanian (Lithuania)',
+              },
+            ],
           },
           {
-            "code": "lv",
-            "display": "Latvian",
-            "designation": [
+            'code': 'lv',
+            'display': 'Latvian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Latvian"
-              }
-            ]
+                'value': 'Latvian',
+              },
+            ],
           },
           {
-            "code": "lv-LV",
-            "display": "Latvian (Latvia)",
-            "designation": [
+            'code': 'lv-LV',
+            'display': 'Latvian (Latvia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Latvian (Latvia)"
-              }
-            ]
+                'value': 'Latvian (Latvia)',
+              },
+            ],
           },
           {
-            "code": "nl",
-            "display": "Dutch",
-            "designation": [
+            'code': 'nl',
+            'display': 'Dutch',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Dutch"
+                'value': 'Dutch',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Nederlands"
+                'value': 'Nederlands',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Нидерландский"
+                'value': 'Нидерландский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "荷兰语"
+                'value': '荷兰语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Niederländisch"
+                'value': 'Niederländisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hollandsk"
-              }
-            ]
+                'value': 'Hollandsk',
+              },
+            ],
           },
           {
-            "code": "nl-BE",
-            "display": "Dutch (Belgium)",
-            "designation": [
+            'code': 'nl-BE',
+            'display': 'Dutch (Belgium)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Dutch (Belgium)"
+                'value': 'Dutch (Belgium)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Nederlands (België)"
+                'value': 'Nederlands (België)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "荷兰语 （比利时）"
+                'value': '荷兰语 （比利时）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Niederländisch (Belgien)"
+                'value': 'Niederländisch (Belgien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hollandsk (Belgien)"
-              }
-            ]
+                'value': 'Hollandsk (Belgien)',
+              },
+            ],
           },
           {
-            "code": "nl-NL",
-            "display": "Dutch (Netherlands)",
-            "designation": [
+            'code': 'nl-NL',
+            'display': 'Dutch (Netherlands)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Dutch (Netherlands)"
+                'value': 'Dutch (Netherlands)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Nederlands (Nederland)"
+                'value': 'Nederlands (Nederland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Нидерландский (Нидерланды)"
+                'value': 'Нидерландский (Нидерланды)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "荷兰语 （荷兰）"
+                'value': '荷兰语 （荷兰）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Niederländisch (Niederlande)"
+                'value': 'Niederländisch (Niederlande)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Hollandsk (Holland)"
-              }
-            ]
+                'value': 'Hollandsk (Holland)',
+              },
+            ],
           },
           {
-            "code": "no",
-            "display": "Norwegian",
-            "designation": [
+            'code': 'no',
+            'display': 'Norwegian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norwegian"
+                'value': 'Norwegian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Noors"
+                'value': 'Noors',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Норвежский"
+                'value': 'Норвежский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "挪威语"
+                'value': '挪威语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norwegisch"
+                'value': 'Norwegisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norsk"
-              }
-            ]
+                'value': 'Norsk',
+              },
+            ],
           },
           {
-            "code": "no-NO",
-            "display": "Norwegian (Norway)",
-            "designation": [
+            'code': 'no-NO',
+            'display': 'Norwegian (Norway)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norwegian (Norway)"
+                'value': 'Norwegian (Norway)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Noors (Noorwegen)"
+                'value': 'Noors (Noorwegen)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Норвежский (Норвегия)"
+                'value': 'Норвежский (Норвегия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "挪威语 （挪威）"
+                'value': '挪威语 （挪威）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norwegisch (Norwegen)"
+                'value': 'Norwegisch (Norwegen)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Norsk (Norge)"
-              }
-            ]
+                'value': 'Norsk (Norge)',
+              },
+            ],
           },
           {
-            "code": "pa",
-            "display": "Punjabi",
-            "designation": [
+            'code': 'pa',
+            'display': 'Punjabi',
+            'designation': [
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Punjabi"
+                'value': 'Punjabi',
               },
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Punjabi"
+                'value': 'Punjabi',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Punjabi"
+                'value': 'Punjabi',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "旁遮普语"
-              }
-            ]
+                'value': '旁遮普语',
+              },
+            ],
           },
           {
-            "code": "pl",
-            "display": "Polish",
-            "designation": [
+            'code': 'pl',
+            'display': 'Polish',
+            'designation': [
               {
-                "language": "pl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'pl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Polskie"
+                'value': 'Polskie',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "波兰语"
-              }
-            ]
+                'value': '波兰语',
+              },
+            ],
           },
           {
-            "code": "pl-PL",
-            "display": "Polish (Poland)",
-            "designation": [
+            'code': 'pl-PL',
+            'display': 'Polish (Poland)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Polish (Poland)"
-              }
-            ]
+                'value': 'Polish (Poland)',
+              },
+            ],
           },
           {
-            "code": "pt",
-            "display": "Portuguese",
-            "designation": [
+            'code': 'pt',
+            'display': 'Portuguese',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portuguese"
+                'value': 'Portuguese',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugees"
+                'value': 'Portugees',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Португальский"
+                'value': 'Португальский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "葡萄牙语"
+                'value': '葡萄牙语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugiesisch"
+                'value': 'Portugiesisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugisisk"
-              }
-            ]
+                'value': 'Portugisisk',
+              },
+            ],
           },
           {
-            "code": "pt-PT",
-            "display": "Portuguese (Portugal)",
-            "designation": [
+            'code': 'pt-PT',
+            'display': 'Portuguese (Portugal)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portuguese (Portugal)"
-              }
-            ]
+                'value': 'Portuguese (Portugal)',
+              },
+            ],
           },
           {
-            "code": "pt-BR",
-            "display": "Portuguese (Brazil)",
-            "designation": [
+            'code': 'pt-BR',
+            'display': 'Portuguese (Brazil)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portuguese (Brazil)"
+                'value': 'Portuguese (Brazil)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugees (Brazilië)"
+                'value': 'Portugees (Brazilië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Португальский (Бразилия)"
+                'value': 'Португальский (Бразилия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "葡萄牙语 （巴西）"
+                'value': '葡萄牙语 （巴西）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugiesisch (Brasilien)"
+                'value': 'Portugiesisch (Brasilien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Portugisisk (Brasilien)"
-              }
-            ]
+                'value': 'Portugisisk (Brasilien)',
+              },
+            ],
           },
           {
-            "code": "ro",
-            "display": "Romanian",
-            "designation": [
+            'code': 'ro',
+            'display': 'Romanian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Romanian"
-              }
-            ]
+                'value': 'Romanian',
+              },
+            ],
           },
           {
-            "code": "ro-RO",
-            "display": "Romanian (Romania)",
-            "designation": [
+            'code': 'ro-RO',
+            'display': 'Romanian (Romania)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Romanian (Romania)"
-              }
-            ]
+                'value': 'Romanian (Romania)',
+              },
+            ],
           },
           {
-            "code": "ru",
-            "display": "Russian",
-            "designation": [
+            'code': 'ru',
+            'display': 'Russian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russian"
+                'value': 'Russian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisch"
+                'value': 'Russisch',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Русский"
+                'value': 'Русский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "俄语"
+                'value': '俄语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisch"
+                'value': 'Russisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisk"
-              }
-            ]
+                'value': 'Russisk',
+              },
+            ],
           },
           {
-            "code": "ru-RU",
-            "display": "Russian (Russia)",
-            "designation": [
+            'code': 'ru-RU',
+            'display': 'Russian (Russia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russian (Russia)"
+                'value': 'Russian (Russia)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisch (Rusland)"
+                'value': 'Russisch (Rusland)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Русский (Россия)"
+                'value': 'Русский (Россия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "俄语 （俄罗斯）"
+                'value': '俄语 （俄罗斯）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisch (Russland)"
+                'value': 'Russisch (Russland)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Russisk (Rusland)"
-              }
-            ]
+                'value': 'Russisk (Rusland)',
+              },
+            ],
           },
           {
-            "code": "sk",
-            "display": "Slovakian",
-            "designation": [
+            'code': 'sk',
+            'display': 'Slovakian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Slovakian"
-              }
-            ]
+                'value': 'Slovakian',
+              },
+            ],
           },
           {
-            "code": "sk-SK",
-            "display": "Slovakian (Slovakia)",
-            "designation": [
+            'code': 'sk-SK',
+            'display': 'Slovakian (Slovakia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Slovakian (Slovakia)"
-              }
-            ]
+                'value': 'Slovakian (Slovakia)',
+              },
+            ],
           },
           {
-            "code": "sl",
-            "display": "Slovenian",
-            "designation": [
+            'code': 'sl',
+            'display': 'Slovenian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Slovenian"
-              }
-            ]
+                'value': 'Slovenian',
+              },
+            ],
           },
           {
-            "code": "sl-SI",
-            "display": "Slovenian (Slovenia)",
-            "designation": [
+            'code': 'sl-SI',
+            'display': 'Slovenian (Slovenia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Slovenian (Slovenia)"
-              }
-            ]
+                'value': 'Slovenian (Slovenia)',
+              },
+            ],
           },
           {
-            "code": "sr",
-            "display": "Serbian",
-            "designation": [
+            'code': 'sr',
+            'display': 'Serbian',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbian"
+                'value': 'Serbian',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Servisch"
+                'value': 'Servisch',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Сербский"
+                'value': 'Сербский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "塞尔维亚语"
+                'value': '塞尔维亚语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbisch"
+                'value': 'Serbisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbisk"
-              }
-            ]
+                'value': 'Serbisk',
+              },
+            ],
           },
           {
-            "code": "sr-RS",
-            "display": "Serbian (Serbia)",
-            "designation": [
+            'code': 'sr-RS',
+            'display': 'Serbian (Serbia)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbian (Serbia)"
+                'value': 'Serbian (Serbia)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Servisch (Servië)"
+                'value': 'Servisch (Servië)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Сербский (Сербия)"
+                'value': 'Сербский (Сербия)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "塞尔维亚语 （塞尔维亚）"
+                'value': '塞尔维亚语 （塞尔维亚）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbisch (Serbien)"
+                'value': 'Serbisch (Serbien)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Serbisk (Serbien)"
-              }
-            ]
+                'value': 'Serbisk (Serbien)',
+              },
+            ],
           },
           {
-            "code": "sv",
-            "display": "Swedish",
-            "designation": [
+            'code': 'sv',
+            'display': 'Swedish',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Swedish"
+                'value': 'Swedish',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Zweeds"
+                'value': 'Zweeds',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Шведский"
+                'value': 'Шведский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "瑞典语"
+                'value': '瑞典语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Schwedisch"
+                'value': 'Schwedisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Svensk"
-              }
-            ]
+                'value': 'Svensk',
+              },
+            ],
           },
           {
-            "code": "sv-SE",
-            "display": "Swedish (Sweden)",
-            "designation": [
+            'code': 'sv-SE',
+            'display': 'Swedish (Sweden)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Swedish (Sweden)"
+                'value': 'Swedish (Sweden)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Zweeds (Zweden)"
+                'value': 'Zweeds (Zweden)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Шведский (Швеция)"
+                'value': 'Шведский (Швеция)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "瑞典语 （瑞典）"
+                'value': '瑞典语 （瑞典）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Schwedisch (Schweden)"
+                'value': 'Schwedisch (Schweden)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Svensk (Sverige)"
-              }
-            ]
+                'value': 'Svensk (Sverige)',
+              },
+            ],
           },
           {
-            "code": "te",
-            "display": "Telugu",
-            "designation": [
+            'code': 'te',
+            'display': 'Telugu',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Telugu"
+                'value': 'Telugu',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Teloegoe"
+                'value': 'Teloegoe',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Телугу"
+                'value': 'Телугу',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "泰卢固语"
+                'value': '泰卢固语',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Telugu"
+                'value': 'Telugu',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Telugu"
-              }
-            ]
+                'value': 'Telugu',
+              },
+            ],
           },
           {
-            "code": "zh",
-            "display": "Chinese",
-            "designation": [
+            'code': 'zh',
+            'display': 'Chinese',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinese"
+                'value': 'Chinese',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinees"
+                'value': 'Chinees',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kитайский"
+                'value': 'Kитайский',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "中文"
+                'value': '中文',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinesisch"
+                'value': 'Chinesisch',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kinesisk"
-              }
-            ]
+                'value': 'Kinesisk',
+              },
+            ],
           },
           {
-            "code": "zh-CN",
-            "display": "Chinese (China)",
-            "designation": [
+            'code': 'zh-CN',
+            'display': 'Chinese (China)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinese (China)"
+                'value': 'Chinese (China)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinees (China)"
+                'value': 'Chinees (China)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kитайский (Китай)"
+                'value': 'Kитайский (Китай)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "中文 （中国）"
+                'value': '中文 （中国）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinesisch (China)"
+                'value': 'Chinesisch (China)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kinesisk (Kina)"
-              }
-            ]
+                'value': 'Kinesisk (Kina)',
+              },
+            ],
           },
           {
-            "code": "zh-HK",
-            "display": "Chinese (Hong Kong)",
-            "designation": [
+            'code': 'zh-HK',
+            'display': 'Chinese (Hong Kong)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinese (Hong Kong)"
+                'value': 'Chinese (Hong Kong)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinees (Hong Kong)"
+                'value': 'Chinees (Hong Kong)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kитайский (Гонконг)"
+                'value': 'Kитайский (Гонконг)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "中文 （香港特别行政区）"
+                'value': '中文 （香港特别行政区）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinesisch (Hong Kong)"
+                'value': 'Chinesisch (Hong Kong)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kinesisk (Hong Kong)"
-              }
-            ]
+                'value': 'Kinesisk (Hong Kong)',
+              },
+            ],
           },
           {
-            "code": "zh-SG",
-            "display": "Chinese (Singapore)",
-            "designation": [
+            'code': 'zh-SG',
+            'display': 'Chinese (Singapore)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinese (Singapore)"
+                'value': 'Chinese (Singapore)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinees (Singapore)"
+                'value': 'Chinees (Singapore)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kитайский (Сингапур)"
+                'value': 'Kитайский (Сингапур)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "中文 （新加坡）"
+                'value': '中文 （新加坡）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinesisch (Singapur)"
+                'value': 'Chinesisch (Singapur)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kinesisk (Singapore)"
-              }
-            ]
+                'value': 'Kinesisk (Singapore)',
+              },
+            ],
           },
           {
-            "code": "zh-TW",
-            "display": "Chinese (Taiwan)",
-            "designation": [
+            'code': 'zh-TW',
+            'display': 'Chinese (Taiwan)',
+            'designation': [
               {
-                "language": "en",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'en',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinese (Taiwan)"
+                'value': 'Chinese (Taiwan)',
               },
               {
-                "language": "nl",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'nl',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinees (Taiwan)"
+                'value': 'Chinees (Taiwan)',
               },
               {
-                "language": "ru",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'ru',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kитайский (Тайвань)"
+                'value': 'Kитайский (Тайвань)',
               },
               {
-                "language": "zh",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'zh',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "中文 （台湾）"
+                'value': '中文 （台湾）',
               },
               {
-                "language": "de",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'de',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Chinesisch (Taiwan)"
+                'value': 'Chinesisch (Taiwan)',
               },
               {
-                "language": "da",
-                "use": {
-                  "system":
-                      "http://terminology.hl7.org/CodeSystem/designation-usage",
-                  "code": "display"
+                'language': 'da',
+                'use': {
+                  'system':
+                      'http://terminology.hl7.org/CodeSystem/designation-usage',
+                  'code': 'display',
                 },
-                "value": "Kinesisk (Taiwan)"
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  }
+                'value': 'Kinesisk (Taiwan)',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
 };

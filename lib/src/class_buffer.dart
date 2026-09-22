@@ -1,5 +1,7 @@
 // ignore_for_file: lines_longer_than_80_chars, missing_whitespace_between_adjacent_strings
 
+import 'dart:io';
+
 import 'package:fhir_generator/fhir_generator.dart';
 
 (StringBuffer, List<Field>) generateClassBuffer(
@@ -9,10 +11,11 @@ import 'package:fhir_generator/fhir_generator.dart';
   FhirVersionConfig config,
 ) {
   final fhirVersion = config.packageName;
-  final buffer = StringBuffer()
-    ..writeln("import 'dart:convert';")
-    ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    ..writeln("import 'package:yaml/yaml.dart';\n");
+  final buffer =
+      StringBuffer()
+        ..writeln("import 'dart:convert';")
+        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+        ..writeln("import 'package:yaml/yaml.dart';\n");
 
   buffer.writeln("part '$fileName.g.dart';");
 
@@ -70,19 +73,22 @@ List<Field> _writeConstructor(
   // Add regular fields and collect polymorphic fields
   for (final field in writableClass.fields) {
     if (field.fhirName != writableName) {
-      final fieldName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final fieldName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
 
       if (field.isPolymorphic) {
         final fieldType = field.dartName.capitalize;
         if (field.isRequired) {
           buffer.writeln(
-              '    required ${field.isSuper ? 'super.' : 'this.'}$fieldName,');
+            '    required ${field.isSuper ? 'super.' : 'this.'}$fieldName,',
+          );
         } else {
           // Don't use 'this.fieldName' for polymorphic fields since we'll handle them in initializer
           buffer.writeln(
-              '${field.isSuper ? 'super.' : "$fieldType${field.isRequired ? '' : '?'} "}$fieldName,');
+            '${field.isSuper ? 'super.' : "$fieldType${field.isRequired ? '' : '?'} "}$fieldName,',
+          );
 
           final baseFieldName = field.dartName.split('X').first;
           for (final type in field.polymorphicTypes) {
@@ -93,29 +99,31 @@ List<Field> _writeConstructor(
         }
         polymorphicFields.add(field);
       } else {
-        buffer.writeln('    ${field.isRequired ? 'required ' : ''}'
-            '${field.isSuper ? 'super' : 'this'}.$fieldName,');
+        buffer.writeln(
+          '    ${field.isRequired ? 'required ' : ''}'
+          '${field.isSuper ? 'super' : 'this'}.$fieldName,',
+        );
       }
     }
   }
 
   // Add FhirBase-specific fields
-  buffer
-    ..writelnIf(
-      condition: !writableClass.isDomainResource &&
-          !writableClass.isCanonicalResource &&
-          !writableClass.isMetadataResource &&
-          !writableClass.isResource,
-      content: '    super.disallowExtensions,',
-    );
+  buffer.writelnIf(
+    condition:
+        !writableClass.isDomainResource &&
+        !writableClass.isCanonicalResource &&
+        !writableClass.isMetadataResource &&
+        !writableClass.isResource,
+    content: '    super.disallowExtensions,',
+  );
 
   // Close constructor with initialization logic
   if (polymorphicFields.isNotEmpty) {
     buffer.writeln('  }) ');
-    bool firstTime = true;
+    var firstTime = true;
 
     // Add initialization logic for each polymorphic field
-    for (int i = 0; i < polymorphicFields.length; i++) {
+    for (var i = 0; i < polymorphicFields.length; i++) {
       final field = polymorphicFields[i];
       if (!field.isRequired) {
         if (firstTime) {
@@ -156,7 +164,7 @@ List<Field> _writeConstructor(
       if (firstTime) {
         buffer.write(' : ');
       }
-      buffer..writeln('        super();');
+      buffer.writeln('        super();');
     } else {
       buffer.writeln(';');
     }
@@ -212,12 +220,14 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     }
 
     // Resolve field and JSON key names
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    final jsonFieldName = fieldName.endsWith('_')
-        ? fieldName.substring(0, fieldName.length - 1)
-        : fieldName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
+    final jsonFieldName =
+        fieldName.endsWith('_')
+            ? fieldName.substring(0, fieldName.length - 1)
+            : fieldName;
 
     if (field.isPolymorphic) {
       _writePolymorphicField(buffer, field, fieldName);
@@ -247,19 +257,21 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
 void _writePrimitiveField(
   StringBuffer buffer,
   Field field,
-  String fieldType,
+  String fieldTypeIn,
   String fieldName,
   String jsonFieldName,
   bool isCanonicalResource,
   bool isMetadataResource,
   String className,
 ) {
+  var fieldType = fieldTypeIn;
   final fieldNames = ['url', 'description', 'date'];
-  final required = field.isRequired ||
-          !(fieldNames.contains(field.dartName) &&
-              (isCanonicalResource || isMetadataResource))
-      ? '!'
-      : '';
+  final required =
+      field.isRequired ||
+              !(fieldNames.contains(field.dartName) &&
+                  (isCanonicalResource || isMetadataResource))
+          ? '!'
+          : '';
   if (fieldName == 'usage' && className == 'NamingSystem') {
     fieldType = 'FhirMarkdown';
   }
@@ -268,14 +280,14 @@ void _writePrimitiveField(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      ")$required,",
+      ')$required,',
     );
   } else {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitive<$fieldType>('
       "json, '$jsonFieldName', "
       '$fieldType.fromJson,'
-      ")$required,",
+      ')$required,',
     );
   }
 }
@@ -287,11 +299,13 @@ void _writeListField(
   String fieldName,
   String jsonFieldName,
 ) {
-  buffer.writeln("$fieldName: (json['$jsonFieldName'] as List<dynamic>"
-      "${!field.isRequired ? '?)?' : ')'}"
-      '.map<$fieldType>((v) => $fieldType.fromJson('
-      '{...v as Map<String, dynamic>},),'
-      ').toList(),');
+  buffer.writeln(
+    "$fieldName: (json['$jsonFieldName'] as List<dynamic>"
+    "${!field.isRequired ? '?)?' : ')'}"
+    '.map<$fieldType>((v) => $fieldType.fromJson('
+    '{...v as Map<String, dynamic>},),'
+    ').toList(),',
+  );
 }
 
 void _writePolymorphicField(
@@ -406,12 +420,15 @@ void _writeFields(
     // Add field details to fhirFieldMapBuffer
     final isList = field.isList;
     final fieldType = field.isEnum ? 'FhirCodeEnum' : field.dartType;
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
     // Get or create the runtime map entry for this class
-    final runtimeFields =
-        fhirFieldMap.putIfAbsent(writableName, () => <String, FhirField>{});
+    final runtimeFields = fhirFieldMap.putIfAbsent(
+      writableName,
+      () => <String, FhirField>{},
+    );
 
     if (!field.isPolymorphic) {
       fhirFieldMapBuffer.writeln(
@@ -450,9 +467,10 @@ void _writeFields(
         thisType = 'ValueSetProperty1';
       }
 
-      final fieldDeclaration = field.isList
-          ? 'List<$thisType>${field.isRequired ? '' : '?'}'
-          : '$thisType${field.isRequired ? '' : '?'}';
+      final fieldDeclaration =
+          field.isList
+              ? 'List<$thisType>${field.isRequired ? '' : '?'}'
+              : '$thisType${field.isRequired ? '' : '?'}';
 
       // Format field comment
       final formattedComment = formatComment(field.comment);
@@ -469,8 +487,9 @@ void _writeFields(
             '${field.dartName.split('X').first}${type.capitalize}';
         buffer
           ..writeln(
-              '/// Getter for [$getterName] as a ${type.fhirToDartTypes.capitalize}'
-              '')
+            '/// Getter for [$getterName] as a ${type.fhirToDartTypes.capitalize}'
+            '',
+          )
           ..writeln('${type.fhirToDartTypes.capitalize}? get $getterName => ')
           ..write("$fieldName${field.isRequired ? '' : '?'}")
           ..write('.isAs<${type.fhirToDartTypes.capitalize}>();');
@@ -483,13 +502,15 @@ void _writeFields(
 }
 
 void _writeToJson(
-    StringBuffer buffer, WritableClass writableClass, String version) {
-  print('Version: $version');
+  StringBuffer buffer,
+  WritableClass writableClass,
+  String version,
+) {
+  stdout.writeln('Version: $version');
   buffer
     ..writeln('@override')
     ..writeln('Map<String, dynamic> toJson() {')
     ..writeln('  final json = <String, dynamic>{};')
-
     // Helper to check for non-empty
     ..writeln('  bool isNonEmpty(dynamic val) {')
     ..writeln('    if (val == null) return false;')
@@ -499,7 +520,7 @@ void _writeToJson(
     ..writeln('  }')
     ..writeln('  void addField(String key, dynamic field) {')
     ..writeln('    if (field == null) return;')
-    ..writeln("    if (!(field is FhirBase? || field is List<FhirBase>?)) {")
+    ..writeln('    if (!(field is FhirBase? || field is List<FhirBase>?)) {')
     ..writeln("      throw ArgumentError('\"field\" must be a FhirBase type');")
     ..writeln('    }')
     ..writeln('    if (field is PrimitiveType) {')
@@ -509,7 +530,7 @@ void _writeToJson(
     ..writeln('      final hasVal = isNonEmpty(val);')
     ..writeln('      final hasExt = isNonEmpty(ext);')
     ..writeln('      if (hasVal) json[key] = val;')
-    ..writeln("      if (hasExt) json['_\$key'] = ext;")
+    ..writeln(r"      if (hasExt) json['_$key'] = ext;")
     ..writeln('    } else if (field is List<FhirBase>) {')
     ..writeln('      if (field.isEmpty) return;')
     ..writeln('      final isPrimitive = field.first is PrimitiveType;')
@@ -532,18 +553,21 @@ void _writeToJson(
     ..writeln('      if (tempList.isEmpty) return;')
     ..writeln('      if (isPrimitive) {')
     ..writelnIf(
-        condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
-        content: '        final hasAnyValues = tempList.any((v) => v != null);')
+      condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
+      content: '        final hasAnyValues = tempList.any((v) => v != null);',
+    )
     ..writelnIf(
-        condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
-        content: '        if (hasAnyValues) {')
+      condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
+      content: '        if (hasAnyValues) {',
+    )
     ..writeln('        json[key] = tempList;')
     ..writelnIf(
-        condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
-        content: '        }')
+      condition: ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version),
+      content: '        }',
+    )
     ..writeln('        final anyExt = tempExtensions.any(isNonEmpty);')
     ..writeln('        if (anyExt) {')
-    ..writeln("          json['_\$key'] = tempExtensions;")
+    ..writeln(r"          json['_$key'] = tempExtensions;")
     ..writeln('        }')
     ..writeln('      } else {')
     ..writeln('        json[key] = tempList;')
@@ -563,12 +587,14 @@ void _writeToJson(
 
   // Process each field in the class
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
-    final jsonFieldName = fieldName.endsWith('_')
-        ? fieldName.substring(0, fieldName.length - 1)
-        : fieldName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
+    final jsonFieldName =
+        fieldName.endsWith('_')
+            ? fieldName.substring(0, fieldName.length - 1)
+            : fieldName;
 
     if (field.isPolymorphic) {
       if (field.isRequired) {
@@ -620,17 +646,22 @@ void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
   buffer
     ..writeln('/// Copy function for [$writableName]')
     ..writeln(
-        '/// Returns a copy of the current instance with the provided fields modified.')
+      '/// Returns a copy of the current instance with the provided fields modified.',
+    )
     ..writeln(
-        '/// If a field is not provided, it will retain its original value.')
+      '/// If a field is not provided, it will retain its original value.',
+    )
     ..writeln(
-        '/// If a null is provided, this will clearn the field, unless the ')
+      '/// If a null is provided, this will clearn the field, unless the ',
+    )
     ..writeln(
-        '/// field is required, in which case it will keep its current value.')
+      '/// field is required, in which case it will keep its current value.',
+    )
     ..writeln('@override')
     ..writeln(' \$${writableName}CopyWith<$writableName> get copyWith =>')
     ..writeln(
-        '     _\$${writableName}CopyWithImpl<$writableName>(this, (value) => value,);');
+      '     _\$${writableName}CopyWithImpl<$writableName>(this, (value) => value,);',
+    );
 }
 
 // void _writeCopyFunction(StringBuffer buffer, WritableClass writableClass) {
@@ -806,9 +837,10 @@ void _writeEqualsDeep(StringBuffer buffer, WritableClass writableClass) {
 
   // Compare all fields
   for (final field in writableClass.fields) {
-    final fieldName = field.isPolymorphic
-        ? '${field.dartName.split('X').first}X'
-        : field.dartName;
+    final fieldName =
+        field.isPolymorphic
+            ? '${field.dartName.split('X').first}X'
+            : field.dartName;
 
     if (field.isList) {
       buffer.writeln(
@@ -914,7 +946,8 @@ void _writeGetChildrenByName(
       if (field.isList) {
         buffer
           ..writelnIf(
-            condition: !field.isRequired ||
+            condition:
+                !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
                         writableClass.isMetadataResource) &&
                     fieldNames.contains(field.dartName)),
@@ -925,7 +958,8 @@ void _writeGetChildrenByName(
             '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.isMetadataResource) && fieldNames.contains(field.dartName)) ? "" : "!"});',
           )
           ..writelnIf(
-            condition: !field.isRequired ||
+            condition:
+                !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
                         writableClass.isMetadataResource) &&
                     fieldNames.contains(field.dartName)),
@@ -934,7 +968,8 @@ void _writeGetChildrenByName(
       } else {
         buffer
           ..writelnIf(
-            condition: !field.isRequired ||
+            condition:
+                !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
                         writableClass.isMetadataResource) &&
                     fieldNames.contains(field.dartName)),
@@ -945,7 +980,8 @@ void _writeGetChildrenByName(
             '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.isMetadataResource) && fieldNames.contains(field.dartName)) ? "" : "!"});',
           )
           ..writelnIf(
-            condition: !field.isRequired ||
+            condition:
+                !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
                         writableClass.isMetadataResource) &&
                     fieldNames.contains(field.dartName)),

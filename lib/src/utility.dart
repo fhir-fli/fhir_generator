@@ -13,8 +13,10 @@ Map<String, String> populateNameMap(String fhirSchemaPath) {
   final fileString = File(fhirSchemaPath).readAsStringSync();
   final jsonSchema = jsonDecode(fileString) as Map<String, dynamic>;
 
-  (jsonSchema['definitions'] as Map<String, dynamic>)
-      .forEach((String key, dynamic value) {
+  (jsonSchema['definitions'] as Map<String, dynamic>).forEach((
+    key,
+    dynamic value,
+  ) {
     nameMap[key.toLowerCase().replaceAll('_', '')] = key;
   });
   return nameMap;
@@ -28,26 +30,27 @@ String formatComment(String comment, {int indentationLevel = 0}) {
   final newComment = comment.replaceAll(RegExp(r'^///\s*'), '').trim();
 
   // Split the comment into lines, then split each line into words
-  final commentLines = newComment.split('\n').expand((String line) {
-    final words = line.split(RegExp(r'\s+')); // Split line into words
-    final formattedLines = <String>[];
-    var currentLine = '/// ';
+  final commentLines =
+      newComment.split('\n').expand((line) {
+        final words = line.split(RegExp(r'\s+')); // Split line into words
+        final formattedLines = <String>[];
+        var currentLine = '/// ';
 
-    for (final word in words) {
-      // If adding the next word exceeds the line length, create a new line
-      if (currentLine.length + word.length + 1 > maxLineLength) {
+        for (final word in words) {
+          // If adding the next word exceeds the line length, create a new line
+          if (currentLine.length + word.length + 1 > maxLineLength) {
+            formattedLines.add(currentLine.trim());
+            currentLine = '/// $word '; // Start the new line with the word
+          } else {
+            currentLine += '$word '; // Add the word to the current line
+          }
+        }
+
+        // Add the last line to the list
         formattedLines.add(currentLine.trim());
-        currentLine = '/// $word '; // Start the new line with the word
-      } else {
-        currentLine += '$word '; // Add the word to the current line
-      }
-    }
 
-    // Add the last line to the list
-    formattedLines.add(currentLine.trim());
-
-    return formattedLines;
-  }).toList();
+        return formattedLines;
+      }).toList();
 
   // Return the formatted comment
   return commentLines.join('\n');
@@ -91,8 +94,11 @@ void writeToFile(
     final fileString = buffer.toString();
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
-  } catch (e) {
-    print('Error: Unable to write file for class "$className". Details: $e');
+  } on FileSystemException catch (e) {
+    stderr.writeln(
+      'Error: Unable to write file for class "$className". Details: $e',
+    );
+    rethrow;
   }
 }
 
@@ -155,7 +161,7 @@ void writePolymorphicFile(
   final combinedMap = <String, List<String>>{...tempMap, ...primitiveMap};
   // END OF ADDITION
 
-  final reallyTempMap = combinedMap.map((key, value) => MapEntry(key, value));
+  final reallyTempMap = combinedMap.map(MapEntry.new);
   for (final key in reallyTempMap.keys) {
     for (final value in reallyTempMap[key]!) {
       combinedMap[value] ??= [];
@@ -166,8 +172,9 @@ void writePolymorphicFile(
   }
 
   // CHANGE THIS LINE:
-  File(filePath.replaceAll('.dart', '.json'))
-      .writeAsStringSync(jsonEncode(combinedMap));
+  File(
+    filePath.replaceAll('.dart', '.json'),
+  ).writeAsStringSync(jsonEncode(combinedMap));
 
   // REST OF YOUR ORIGINAL FUNCTION UNCHANGED:
   try {
@@ -178,8 +185,11 @@ void writePolymorphicFile(
     var fileString = buffer.toString();
     fileString = '$header$fileString';
     File(filePath).writeAsStringSync(fileString);
-  } catch (e) {
-    print('Error: Failed to write polymorphic_types.dart. Details: $e');
+  } on FileSystemException catch (e) {
+    stderr.writeln(
+      'Error: Failed to write polymorphic_types.dart. Details: $e',
+    );
+    rethrow;
   }
 
   for (final entry in map.entries) {
@@ -196,8 +206,9 @@ void writePolymorphicFile(
       continue;
     }
 
-    final writeFileName =
-        fileClassName.fileNameFromClassName(generator.nameMap);
+    final writeFileName = fileClassName.fileNameFromClassName(
+      generator.nameMap,
+    );
     if (writeFileName == null) {
       print(
         'Warning: Skipping file update for class "$fileClassName". '
@@ -233,8 +244,9 @@ void writePolymorphicFile(
           'class $className extends Quantity implements '
               '${interfaces.toSet().join(', ')} ',
         );
-      } else if (fileContent
-          .contains('class $className extends BackboneType ')) {
+      } else if (fileContent.contains(
+        'class $className extends BackboneType ',
+      )) {
         fileContent = fileContent.replaceAll(
           'class $className extends BackboneType ',
           'class $className extends BackboneType implements '
@@ -245,10 +257,11 @@ void writePolymorphicFile(
       }
 
       file.writeAsStringSync(fileContent);
-    } catch (e) {
-      print(
+    } on FileSystemException catch (e) {
+      stderr.writeln(
         'Error: Failed to update file for class "$fileClassName". Details: $e',
       );
+      rethrow;
     }
   }
 }
@@ -270,7 +283,7 @@ void writeBuilderPolymorphicFile(
     tempMap[entry] =
         map.keys.where((element) => map[element]!.contains(entry)).toList();
   }
-  final reallyTempMap = tempMap.map((key, value) => MapEntry(key, value));
+  final reallyTempMap = tempMap.map(MapEntry.new);
   for (final key in reallyTempMap.keys) {
     for (final value in reallyTempMap[key]!) {
       tempMap[value] ??= [];
@@ -279,8 +292,9 @@ void writeBuilderPolymorphicFile(
       }
     }
   }
-  File(filePath.replaceAll('.dart', '.json'))
-      .writeAsStringSync(jsonEncode(tempMap));
+  File(
+    filePath.replaceAll('.dart', '.json'),
+  ).writeAsStringSync(jsonEncode(tempMap));
   try {
     var header =
         "import 'package:fhir_${config.version}_mapping/fhir_${config.version}_mapping.dart';\n\n";
@@ -290,7 +304,9 @@ void writeBuilderPolymorphicFile(
     fileString = fileString
         .replaceAll('extends DataType', 'extends DataTypeBuilder')
         .replaceAll(
-            'implements PolymorphicType', 'implements PolymorphicTypeBuilder')
+          'implements PolymorphicType',
+          'implements PolymorphicTypeBuilder',
+        )
         .replaceAllMapped(
           RegExp(r'abstract class ([A-Za-z0-9_]+)(?=\s)'),
           (match) => 'abstract class ${match[1]}Builder',
@@ -298,8 +314,11 @@ void writeBuilderPolymorphicFile(
     fileString = '$header$fileString';
     // Write the buffer content to the specified file path
     File(filePath).writeAsStringSync(fileString);
-  } catch (e) {
-    print('Error: Failed to write polymorphic_types.dart. Details: $e');
+  } on FileSystemException catch (e) {
+    stderr.writeln(
+      'Error: Failed to write polymorphic_types.dart. Details: $e',
+    );
+    rethrow;
   }
 
   for (final entry in map.entries) {
@@ -318,8 +337,9 @@ void writeBuilderPolymorphicFile(
     }
 
     // Locate the file for the data type
-    final writeFileName =
-        fileClassName.fileNameFromClassName(generator.nameMap);
+    final writeFileName = fileClassName.fileNameFromClassName(
+      generator.nameMap,
+    );
     if (writeFileName == null) {
       print(
         'Warning: Skipping file update for class "$fileClassName". '
@@ -350,15 +370,17 @@ void writeBuilderPolymorphicFile(
           'class $className extends DataTypeBuilder implements '
               '${interfaces.toSet().join(', ')} ',
         );
-      } else if (fileContent
-          .contains('class $className extends QuantityBuilder ')) {
+      } else if (fileContent.contains(
+        'class $className extends QuantityBuilder ',
+      )) {
         fileContent = fileContent.replaceAll(
           'class $className extends QuantityBuilder ',
           'class $className extends QuantityBuilder implements '
               '${interfaces.toSet().join(', ')} ',
         );
-      } else if (fileContent
-          .contains('class $className extends BackboneTypeBuilder ')) {
+      } else if (fileContent.contains(
+        'class $className extends BackboneTypeBuilder ',
+      )) {
         fileContent = fileContent.replaceAll(
           'class $className extends BackboneTypeBuilder ',
           'class $className extends BackboneTypeBuilder implements '
@@ -370,10 +392,11 @@ void writeBuilderPolymorphicFile(
 
       // Write the updated content back to the file
       file.writeAsStringSync(fileContent);
-    } catch (e) {
-      print(
+    } on FileSystemException catch (e) {
+      stderr.writeln(
         'Error: Failed to update file for class "$fileClassName". Details: $e',
       );
+      rethrow;
     }
   }
 }

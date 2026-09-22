@@ -1,3 +1,6 @@
+// ignore_for_file: missing_whitespace_between_adjacent_strings
+// the adjacent strings here are pieces of Dart code the generator emits; no space belongs between them.
+
 // ignore_for_file: avoid_print
 import 'dart:convert';
 import 'dart:io';
@@ -55,8 +58,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   final searchParamsRoot = jsonDecode(rawJson);
 
   // Get all resource type strings from the fhirFieldMap
-  final allResourceTypes =
-      fhirFieldMap.keys.where((k) => _isResourceType(k)).toList();
+  final allResourceTypes = fhirFieldMap.keys.where(_isResourceType).toList();
 
   // A map of resourceType -> a list of (expression, type, searchName)
   final expressions = <String, List<(String, String, String)>>{};
@@ -74,7 +76,8 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     final name = resource['name'] as String?;
     if (expression == null || type == null || name == null) continue;
 
-    final bases = (resource['base'] as List<dynamic>?)?.cast<String>() ??
+    final bases =
+        (resource['base'] as List<dynamic>?)?.cast<String>() ??
         const <String>[];
     for (final normalised in expressionFragments(expression, bases)) {
       final segments = normalised.split('.');
@@ -93,43 +96,49 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
   // Build the Dart code
   final packageName = config.packageName;
-  final sb = StringBuffer()
-    ..writeln('// ignore_for_file: dead_null_aware_expression')
-    ..writeln(
-        '// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions')
-    ..writeln('// Do not edit by hand.\n')
-    ..writeln("import 'package:fhir_db/fhir_db.dart';")
-    ..writeln("import 'package:$packageName/$packageName.dart' as fhir;")
-    ..writeln()
-    ..writeln('extension MakeIterable on fhir.FhirBase {')
-    ..writeln('  /// Returns an iterable of the given type.')
-    ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
-    ..writeln('    return <T>[this as T];')
-    ..writeln('  }')
-    ..writeln('}\n')
-    ..writeln('extension MakeIterableList on Iterable<fhir.FhirBase?> {')
-    ..writeln('  /// Returns an iterable of the given type.')
-    ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
-    ..writeln('    return whereType<T>();')
-    ..writeln('  }')
-    ..writeln('}\n')
-    ..writeln(
-        '/// The index rows of [resource], one list per index table: every')
-    ..writeln(
-        '/// element a search parameter of this FHIR version reads, handed')
-    ..writeln('/// to the row builder of its type on [indexer].')
-    ..writeln('SearchParameterLists updateSearchParameters(')
-    ..writeln('  SearchIndexer indexer,')
-    ..writeln('  fhir.Resource resource,')
-    ..writeln(') {')
-    ..writeln('  final resourceType = resource.resourceTypeString;')
-    ..writeln('  final id = resource.id.toString();')
-    ..writeln('  final lastUpdated =\n'
-        '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;')
-    ..writeln('  var i = 0;')
-    ..writeln('  final searchParameterLists = SearchParameterLists();')
-    ..writeln(_metaParameterBlock(searchParamsRoot))
-    ..writeln('  switch (resource) {');
+  final sb =
+      StringBuffer()
+        ..writeln('// ignore_for_file: dead_null_aware_expression')
+        ..writeln(
+          '// Generated from FHIR ${config.version.toUpperCase()} SearchParameter definitions',
+        )
+        ..writeln('// Do not edit by hand.\n')
+        ..writeln("import 'package:fhir_db/fhir_db.dart';")
+        ..writeln("import 'package:$packageName/$packageName.dart' as fhir;")
+        ..writeln()
+        ..writeln('extension MakeIterable on fhir.FhirBase {')
+        ..writeln('  /// Returns an iterable of the given type.')
+        ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
+        ..writeln('    return <T>[this as T];')
+        ..writeln('  }')
+        ..writeln('}\n')
+        ..writeln('extension MakeIterableList on Iterable<fhir.FhirBase?> {')
+        ..writeln('  /// Returns an iterable of the given type.')
+        ..writeln('  Iterable<T> makeIterable<T extends fhir.FhirBase>() {')
+        ..writeln('    return whereType<T>();')
+        ..writeln('  }')
+        ..writeln('}\n')
+        ..writeln(
+          '/// The index rows of [resource], one list per index table: every',
+        )
+        ..writeln(
+          '/// element a search parameter of this FHIR version reads, handed',
+        )
+        ..writeln('/// to the row builder of its type on [indexer].')
+        ..writeln('SearchParameterLists updateSearchParameters(')
+        ..writeln('  SearchIndexer indexer,')
+        ..writeln('  fhir.Resource resource,')
+        ..writeln(') {')
+        ..writeln('  final resourceType = resource.resourceTypeString;')
+        ..writeln('  final id = resource.id.toString();')
+        ..writeln(
+          '  final lastUpdated =\n'
+          '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;',
+        )
+        ..writeln('  var i = 0;')
+        ..writeln('  final searchParameterLists = SearchParameterLists();')
+        ..writeln(_metaParameterBlock(searchParamsRoot))
+        ..writeln('  switch (resource) {');
 
   // For each resource type
   for (final t in allResourceTypes) {
@@ -148,9 +157,11 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       String accessor;
       try {
         accessor = _buildDartAccessor(exp);
-      } catch (e) {
-        print('Warning: Skipping unsupported search expression: '
-            '$rawExpression — $e');
+      } on Exception catch (e) {
+        print(
+          'Warning: Skipping unsupported search expression: '
+          '$rawExpression — $e',
+        );
         continue;
       }
       final searchPath = rawExpression;
@@ -161,13 +172,14 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
       sb.writeln('      i = 0;');
       sb.writeln(
-          '      for (final entry in ${_resourceTypeToResource(accessor)} ?? <$iterableType>[]) {');
+        '      for (final entry in ${_resourceTypeToResource(accessor)} ?? <$iterableType>[]) {',
+      );
       sb.writeln('        searchParameterLists.$listName.addAll(');
       sb.writeln('          indexer.$extensionFn(');
       sb.writeln('            entry,');
       final safePath =
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
-      sb.writeln("            resourceType, id, lastUpdated, $safePath, i,");
+      sb.writeln('            resourceType, id, lastUpdated, $safePath, i,');
       sb.writeln("            searchName: '$paramName',");
       if (listName == 'compositeParams') {
         // A component expression may start with `%resource` (the two
@@ -194,9 +206,11 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   // (e.g., "MedicationKnowledge.monitoringProgram.name").
   sb.writeln();
   sb.writeln(
-      '/// Maps (resourceType, searchParamName) to the indexed search paths.');
+    '/// Maps (resourceType, searchParamName) to the indexed search paths.',
+  );
   sb.writeln(
-      '/// Used to translate HTTP query parameter names to database search paths.');
+    '/// Used to translate HTTP query parameter names to database search paths.',
+  );
   sb.writeln('const Map<String, Map<String, List<String>>> searchParamMap = {');
   for (final t in allResourceTypes) {
     final dartResourceType = _makeDartClass(t);
@@ -213,8 +227,10 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       if (name == null || expression == null || bases == null) continue;
       if (!bases.contains(t)) continue;
 
-      for (final fragment
-          in expressionFragments(expression, bases.cast<String>())) {
+      for (final fragment in expressionFragments(
+        expression,
+        bases.cast<String>(),
+      )) {
         if (fragment.startsWith('$t.')) {
           paramPaths.putIfAbsent(name, () => {}).add(fragment);
         }
@@ -224,11 +240,13 @@ void generateDbSearchParameters(FhirVersionConfig config) {
     if (paramPaths.isEmpty) continue;
 
     sb.writeln("  '$t': {");
-    for (final entry in paramPaths.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key))) {
+    for (final entry
+        in paramPaths.entries.toList()
+          ..sort((a, b) => a.key.compareTo(b.key))) {
       final paths = entry.value.toList()..sort();
-      final pathsStr =
-          paths.map((p) => p.contains("'") ? '"$p"' : "'$p'").join(', ');
+      final pathsStr = paths
+          .map((p) => p.contains("'") ? '"$p"' : "'$p'")
+          .join(', ');
       sb.writeln("    '${entry.key}': [$pathsStr],");
     }
     sb.writeln('  },');
@@ -239,7 +257,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   var finalDartCode = sb.toString();
   finalDartCode = finalDartCode.replaceAllMapped(
     RegExp(
-      r"resource\.deceasedX\?\.exists\(\) and \w+\?\.deceased != false \?\? <fhir\.FhirBase>\[\]",
+      r'resource\.deceasedX\?\.exists\(\) and \w+\?\.deceased != false \?\? <fhir\.FhirBase>\[\]',
     ),
     (_) =>
         '[fhir.FhirBoolean(resource.deceasedX != null && resource.deceasedBoolean?.valueBoolean != false)]',
@@ -282,31 +300,37 @@ String _metaParameterBlock(dynamic searchParamsRoot) {
     'Resource.meta.source':
         '[if (resource.meta?.source != null) resource.meta!.source!]',
   };
-  final sb = StringBuffer()
-    ..writeln('  // The Resource.meta parameters, base Resource, so every type')
-    ..writeln('  // carries them. Each goes to the table its own definition')
-    ..writeln('  // declares for this version.')
-    // `_text` has no expression in the definitions; R4B 3.1.1.4.20 says it
-    // searches the narrative. The narrative's text, tags stripped, is one
-    // string row so a word search over it needs no resource reads.
-    ..writeln('  // Resource.text.div (string): the narrative, for _text.')
-    ..writeln('  if (resource is fhir.DomainResource &&')
-    ..writeln('      resource.text?.div?.valueString != null) {')
-    ..writeln('    searchParameterLists.stringParams.addAll(')
-    ..writeln('      indexer.stringRows(')
-    ..writeln('        fhir.FhirString(')
-    ..writeln(
-        "          resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),")
-    ..writeln('        ),')
-    ..writeln('        resourceType,')
-    ..writeln('        id,')
-    ..writeln('        lastUpdated,')
-    ..writeln("        'Resource.text.div',")
-    ..writeln('        0,')
-    ..writeln("        searchName: '_text',")
-    ..writeln('      ),')
-    ..writeln('    );')
-    ..writeln('  }');
+  final sb =
+      StringBuffer()
+        ..writeln(
+          '  // The Resource.meta parameters, base Resource, so every type',
+        )
+        ..writeln(
+          '  // carries them. Each goes to the table its own definition',
+        )
+        ..writeln('  // declares for this version.')
+        // `_text` has no expression in the definitions; R4B 3.1.1.4.20 says it
+        // searches the narrative. The narrative's text, tags stripped, is one
+        // string row so a word search over it needs no resource reads.
+        ..writeln('  // Resource.text.div (string): the narrative, for _text.')
+        ..writeln('  if (resource is fhir.DomainResource &&')
+        ..writeln('      resource.text?.div?.valueString != null) {')
+        ..writeln('    searchParameterLists.stringParams.addAll(')
+        ..writeln('      indexer.stringRows(')
+        ..writeln('        fhir.FhirString(')
+        ..writeln(
+          "          resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),",
+        )
+        ..writeln('        ),')
+        ..writeln('        resourceType,')
+        ..writeln('        id,')
+        ..writeln('        lastUpdated,')
+        ..writeln("        'Resource.text.div',")
+        ..writeln('        0,')
+        ..writeln("        searchName: '_text',")
+        ..writeln('      ),')
+        ..writeln('    );')
+        ..writeln('  }');
   for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
     final resource = entry['resource'];
     final bases = resource['base'] as List<dynamic>?;
@@ -372,11 +396,13 @@ List<String> expressionFragments(String expression, List<String> bases) {
   final out = <String>[];
   for (final exp in splitUnion(expression)) {
     var normalised = _normaliseExpression(exp);
-    final firstMembers =
-        RegExp(r'^\((.+)\)\.first\(\)$').firstMatch(normalised);
-    final members = firstMembers != null
-        ? splitUnion(firstMembers.group(1)!)
-        : [normalised];
+    final firstMembers = RegExp(
+      r'^\((.+)\)\.first\(\)$',
+    ).firstMatch(normalised);
+    final members =
+        firstMembers != null
+            ? splitUnion(firstMembers.group(1)!)
+            : [normalised];
     for (final member in members) {
       normalised = _normaliseExpression(member);
       final head = normalised.split('.').first.split('(').first;
@@ -469,8 +495,9 @@ String _resourceTypeToResource(String s) {
 }
 
 String _extractIterableType(String accessorCode) {
-  final match =
-      RegExp(r'\.makeIterable<fhir\.([\w?]+)>').firstMatch(accessorCode);
+  final match = RegExp(
+    r'\.makeIterable<fhir\.([\w?]+)>',
+  ).firstMatch(accessorCode);
   if (match != null) {
     final rawType = match.group(1) ?? 'FhirBase';
     return 'fhir.${rawType.replaceAll('?', '')}';
@@ -482,71 +509,72 @@ String _firstLetterToUpperCase(String s) {
   return s[0].toUpperCase() + s.substring(1);
 }
 
-String _fhirFieldToDartName(String field) => const <String>[
-      'abstract',
-      'else',
-      'import',
-      'show',
-      'as',
-      'enum',
-      'in',
-      'static',
-      'assert',
-      'export',
-      'interface',
-      'super',
-      'async',
-      'extends',
-      'is',
-      'switch',
-      'await',
-      'extension',
-      'late',
-      'sync',
-      'break',
-      'external',
-      'library',
-      'this',
-      'case',
-      'factory',
-      'mixin',
-      'throw',
-      'catch',
-      'false',
-      'new',
-      'true',
-      'class',
-      'final',
-      'null',
-      'try',
-      'const',
-      'finally',
-      'on',
-      'typedef',
-      'continue',
-      'for',
-      'operator',
-      'var',
-      'covariant',
-      'function',
-      'part',
-      'void',
-      'default',
-      'get',
-      'required',
-      'while',
-      'deferred',
-      'hide',
-      'rethrow',
-      'with',
-      'do',
-      'if',
-      'return',
-      'yield',
-      'dynamic',
-      'implements',
-      'set',
-    ].contains(field)
+String _fhirFieldToDartName(String field) =>
+    const <String>[
+          'abstract',
+          'else',
+          'import',
+          'show',
+          'as',
+          'enum',
+          'in',
+          'static',
+          'assert',
+          'export',
+          'interface',
+          'super',
+          'async',
+          'extends',
+          'is',
+          'switch',
+          'await',
+          'extension',
+          'late',
+          'sync',
+          'break',
+          'external',
+          'library',
+          'this',
+          'case',
+          'factory',
+          'mixin',
+          'throw',
+          'catch',
+          'false',
+          'new',
+          'true',
+          'class',
+          'final',
+          'null',
+          'try',
+          'const',
+          'finally',
+          'on',
+          'typedef',
+          'continue',
+          'for',
+          'operator',
+          'var',
+          'covariant',
+          'function',
+          'part',
+          'void',
+          'default',
+          'get',
+          'required',
+          'while',
+          'deferred',
+          'hide',
+          'rethrow',
+          'with',
+          'do',
+          'if',
+          'return',
+          'yield',
+          'dynamic',
+          'implements',
+          'set',
+        ].contains(field)
         ? '${field}_'
         : field;
 
@@ -573,10 +601,10 @@ String _whereEquals(String field, String type, {String? ownerType}) {
 
 String _inCasePolymorphic(String type, String segment, List<String> segments) {
   if (type == 'X') {
-    String containingType = '';
-    String currentType = segments[0];
+    var containingType = '';
+    var currentType = segments[0];
 
-    for (int i = 1; i < segments.length; i++) {
+    for (var i = 1; i < segments.length; i++) {
       if (segments[i] == segment) {
         containingType = currentType;
         break;
@@ -633,8 +661,9 @@ String _buildDartAccessor((String, String, String) searchParameter) {
     // whatever the extension carries, so the iterable is over FhirBase and
     // the row builder reads the type off the node. Terminal: nothing after
     // `.value` is supported.
-    final extensionCall =
-        RegExp(r"^extension\('([^']+)'\)$").firstMatch(segment);
+    final extensionCall = RegExp(
+      r"^extension\('([^']+)'\)$",
+    ).firstMatch(segment);
     if (extensionCall != null) {
       final url = extensionCall.group(1)!;
       final next = i + 1 < segments.length ? segments[i + 1] : null;
@@ -648,7 +677,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
         sb.write("?.extension_?.where((e) => e.url.valueString == '$url')");
       } else {
         sb.write(
-          "?.expand((e) => e?.extension_ ?? <fhir.FhirExtension>[])"
+          '?.expand((e) => e?.extension_ ?? <fhir.FhirExtension>[])'
           "?.where((e) => e.url.valueString == '$url')",
         );
       }
@@ -660,9 +689,9 @@ String _buildDartAccessor((String, String, String) searchParameter) {
     }
     // `where(extension('url').exists())` (R5/R6 QuestionnaireResponse
     // item-subject): keep the elements that carry the extension.
-    final whereExtension =
-        RegExp(r"^where\(extension\('([^']+)'\)\.exists\(\)\)$")
-            .firstMatch(segment);
+    final whereExtension = RegExp(
+      r"^where\(extension\('([^']+)'\)\.exists\(\)\)$",
+    ).firstMatch(segment);
     if (whereExtension != null) {
       final url = whereExtension.group(1)!;
       final filtered = resolveSimplePath(segments.sublist(0, i).join('.'));
@@ -683,13 +712,15 @@ String _buildDartAccessor((String, String, String) searchParameter) {
     // resource, so the emitted loop keeps its usual shape.
     if (segment == 'exists()' && i == segments.length - 1) {
       final built = sb.toString();
-      final member = built.startsWith(dartClassName)
-          ? built.substring(dartClassName.length)
-          : built;
+      final member =
+          built.startsWith(dartClassName)
+              ? built.substring(dartClassName.length)
+              : built;
       final tested = resolveSimplePath(segments.sublist(0, i).join('.'));
-      final test = (tested?.isList ?? isList)
-          ? '((e$member)?.isNotEmpty ?? false)'
-          : '(e$member != null)';
+      final test =
+          (tested?.isList ?? isList)
+              ? '((e$member)?.isNotEmpty ?? false)'
+              : '(e$member != null)';
       sb
         ..clear()
         ..write(
@@ -762,10 +793,12 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           final dartName = _fhirFieldToDartName(safeSeg);
           if (member.isList) {
             sb.write(
-                '?.expand((e) => e?.$dartName ?? <fhir.$memberType>[])?.makeIterable<fhir.$memberType>()');
+              '?.expand((e) => e?.$dartName ?? <fhir.$memberType>[])?.makeIterable<fhir.$memberType>()',
+            );
           } else {
             sb.write(
-                '?.map((e) => e?.$dartName)?.makeIterable<fhir.$memberType>()');
+              '?.map((e) => e?.$dartName)?.makeIterable<fhir.$memberType>()',
+            );
           }
         } else if (segment.contains('[')) {
           final firstSegment = segment.split('[').first;
@@ -778,8 +811,11 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             sb.write('?.makeIterable<fhir.Resource>()');
           }
           if (thisField != null) {
-            final thisType =
-                _inCasePolymorphic(thisField.type, segment, segments);
+            final thisType = _inCasePolymorphic(
+              thisField.type,
+              segment,
+              segments,
+            );
             if (thisType.isFhirPrimitive || i == segments.length - 1) {
               sb.write('?.makeIterable<fhir.$thisType>()');
             }
@@ -796,10 +832,12 @@ String _buildDartAccessor((String, String, String) searchParameter) {
       final type = whereSegments[whereSegments.length - 1].split(')')[0];
       if (i != 0 && isList) {
         sb.write(
-            '${_whereIsType(type)}?.makeIterable<fhir.${fhirField.type}>()');
+          '${_whereIsType(type)}?.makeIterable<fhir.${fhirField.type}>()',
+        );
       } else {
         sb.write(
-            '?.makeIterable<fhir.${fhirField.type}>()${_whereIsType(type)}');
+          '?.makeIterable<fhir.${fhirField.type}>()${_whereIsType(type)}',
+        );
       }
       isList = true;
     } else {
@@ -892,7 +930,7 @@ String _buildDartAccessor((String, String, String) searchParameter) {
               final priorSeg = segments[i - 1];
               newSb = newSb.replaceAll(
                 '?.${priorSeg}X',
-                '?.${priorSeg}$ofTypeName',
+                '?.$priorSeg$ofTypeName',
               );
             }
             sb
@@ -906,8 +944,11 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             if (thisField == null) {
               throw Exception('Field not found in $segment');
             }
-            final thisType =
-                _inCasePolymorphic(thisField.type, segment, segments);
+            final thisType = _inCasePolymorphic(
+              thisField.type,
+              segment,
+              segments,
+            );
             final safeSeg = thisField.type == 'X' ? '${segment}X' : segment;
             if (thisField.isList) {
               sb.write(
@@ -974,8 +1015,11 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final safeSeg = thisField?.type == 'X' ? '${segment}X' : segment;
             sb.write('?.${_fhirFieldToDartName(safeSeg)}');
             if (thisField != null && i == segments.length - 1) {
-              final thisType =
-                  _inCasePolymorphic(thisField.type, segment, segments);
+              final thisType = _inCasePolymorphic(
+                thisField.type,
+                segment,
+                segments,
+              );
               sb.write('?.makeIterable<fhir.$thisType>()');
             }
           }

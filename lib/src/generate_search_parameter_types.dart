@@ -27,21 +27,21 @@ import 'package:fhir_generator/src/generate_db_search_parameters.dart';
 /// definitions, so allowed modifiers are not data and cannot be generated
 /// here. They come from the parameter's type, per the tables in search.html.
 void generateSearchParameterTypes(FhirVersionConfig config) {
-  final root = jsonDecode(
-    File(config.dbSearchParametersJsonPath).readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final root =
+      jsonDecode(
+            File(config.dbSearchParametersJsonPath).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
 
   // resourceType -> code -> (type, comparators, components, mime, targets)
-  final byResource = <String,
-      Map<
+  final byResource =
+      <
+        String,
+        Map<
           String,
-          (
-            String,
-            List<String>,
-            List<(String, String)>,
-            bool,
-            List<String>
-          )>>{};
+          (String, List<String>, List<(String, String)>, bool, List<String>)
+        >
+      >{};
 
   final mimeElements = mimeBoundElements(config);
 
@@ -71,17 +71,19 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     final bases = resource['base'] as List<dynamic>?;
     if (code == null || type == null || bases == null) continue;
 
-    final comparators = ((resource['comparator'] as List<dynamic>?) ?? const [])
-        .cast<String>()
-        .toList();
+    final comparators =
+        ((resource['comparator'] as List<dynamic>?) ?? const [])
+            .cast<String>()
+            .toList();
     // SearchParameter.target: "Types of resource (if a resource is
     // referenced)". What `_include=[type]:[parameter]:[target]` may name, and
     // what a CapabilityStatement's searchRevInclude is derived from. Read
     // from search-parameters.json; 16 R4B reference parameters declare none.
-    final targets = ((resource['target'] as List<dynamic>?) ?? const [])
-        .cast<String>()
-        .toList()
-      ..sort();
+    final targets =
+        ((resource['target'] as List<dynamic>?) ?? const [])
+            .cast<String>()
+            .toList()
+          ..sort();
 
     // R4B 3.1.1.4.17: a composite's components are other parameters, named
     // by canonical URL, each with an expression RELATIVE to the composite's
@@ -116,31 +118,42 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     // `base` is a list: one definition serves several resource types, so
     // `individual-birthdate` lands on Patient, Person and RelatedPerson alike.
     for (final base in bases.cast<String>()) {
-      final mime = type == 'token' &&
+      final mime =
+          type == 'token' &&
           isMimeParameter(
             resource['expression'] as String? ?? '',
             [base],
             mimeElements,
           );
-      (byResource[base] ??= {})[code] =
-          (type, comparators, components, mime, targets);
+      (byResource[base] ??= {})[code] = (
+        type,
+        comparators,
+        components,
+        mime,
+        targets,
+      );
     }
   }
 
-  final buffer = StringBuffer()
-    ..writeln(
-        '// ignore_for_file: require_trailing_commas, unnecessary_raw_strings, lines_longer_than_80_chars')
-    ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
-    ..writeln('// Generated from search-parameters.json by')
-    ..writeln('// fhir_generator/lib/src/generate_search_parameter_types.dart')
-    ..writeln()
-    // The definition classes live in fhir_db; this file is the data.
-    ..writeln(
-        "import 'package:fhir_db/fhir_db.dart' show SearchComponent, SearchParameterDefinition;")
-    ..writeln()
-    ..writeln('/// Every search parameter, by resource type then by code.')
-    ..writeln('const Map<String, Map<String, SearchParameterDefinition>>')
-    ..writeln('    searchParameterTypes = {');
+  final buffer =
+      StringBuffer()
+        ..writeln(
+          '// ignore_for_file: require_trailing_commas, unnecessary_raw_strings, lines_longer_than_80_chars',
+        )
+        ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
+        ..writeln('// Generated from search-parameters.json by')
+        ..writeln(
+          '// fhir_generator/lib/src/generate_search_parameter_types.dart',
+        )
+        ..writeln()
+        // The definition classes live in fhir_db; this file is the data.
+        ..writeln(
+          "import 'package:fhir_db/fhir_db.dart' show SearchComponent, SearchParameterDefinition;",
+        )
+        ..writeln()
+        ..writeln('/// Every search parameter, by resource type then by code.')
+        ..writeln('const Map<String, Map<String, SearchParameterDefinition>>')
+        ..writeln('    searchParameterTypes = {');
 
   final resourceTypes = byResource.keys.toList()..sort();
   for (final resourceType in resourceTypes) {
@@ -149,9 +162,10 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     for (final code in codes) {
       final (type, comparators, components, mime, targets) =
           byResource[resourceType]![code]!;
-      final list = comparators.isEmpty
-          ? '[]'
-          : '[${comparators.map((c) => "'$c'").join(', ')}]';
+      final list =
+          comparators.isEmpty
+              ? '[]'
+              : '[${comparators.map((c) => "'$c'").join(', ')}]';
       if (targets.isNotEmpty) {
         final targetList = targets.map((t) => "'$t'").join(', ');
         buffer.writeln(
@@ -180,8 +194,9 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
   }
   buffer.writeln('};');
 
-  final outputFile =
-      File('${config.dbSearchDirectory}/search_parameter_types.dart');
+  final outputFile = File(
+    '${config.dbSearchDirectory}/search_parameter_types.dart',
+  );
   outputFile.writeAsStringSync(buffer.toString());
   // Emit formatted output. search_parameters.dart is committed formatted and
   // its generator does not do this, so every regeneration produces a 14,000
@@ -206,9 +221,10 @@ Set<String> mimeBoundElements(FhirVersionConfig config) {
       config.definitionsPath,
       '${config.definitionsPath}/definitions.json',
     );
-    final file = File(path).existsSync()
-        ? File(path)
-        : File(nested).existsSync()
+    final file =
+        File(path).existsSync()
+            ? File(path)
+            : File(nested).existsSync()
             ? File(nested)
             : throw StateError('no profiles at $path or $nested');
     final bundle = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -253,8 +269,9 @@ bool isMimeParameter(
     if (mimeElements.contains(plain)) continue;
     final segments = plain.split('.');
     if (segments.length < 2) return false;
-    final parent =
-        resolveSimplePath(segments.sublist(0, segments.length - 1).join('.'));
+    final parent = resolveSimplePath(
+      segments.sublist(0, segments.length - 1).join('.'),
+    );
     if (parent == null ||
         !mimeElements.contains('${parent.type}.${segments.last}')) {
       return false;

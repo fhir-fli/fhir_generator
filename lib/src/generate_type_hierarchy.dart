@@ -3,7 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'fhir_version_config.dart';
+import 'package:fhir_generator/src/fhir_version_config.dart';
 
 /// Generates `lib/src/utils/fhir_type_hierarchy.dart` in the core package:
 /// a compile-time table of every core type's StructureDefinition hierarchy
@@ -41,8 +41,9 @@ void generateTypeHierarchy(FhirVersionConfig config) {
     }
   }
 
-  final outFile =
-      File('${config.fhirDirectory}/utils/fhir_type_hierarchy.dart');
+  final outFile = File(
+    '${config.fhirDirectory}/utils/fhir_type_hierarchy.dart',
+  );
   final sink = outFile.openSync(mode: FileMode.write);
   void write(String s) {
     sink.writeStringSync(s);
@@ -101,12 +102,13 @@ const Map<String, FhirTypeInfo> fhirTypeHierarchy = <String, FhirTypeInfo>{
   for (final name in names) {
     final sd = byName[name]!;
     final base = sd['baseDefinition'] as String?;
-    final buffer = StringBuffer()
-      ..write("  '$name': FhirTypeInfo(\n")
-      ..write("    name: '$name',\n")
-      ..write("    type: '${sd['type']}',\n")
-      ..write("    kind: '${sd['kind']}',\n")
-      ..write("    url: '${sd['url']}',\n");
+    final buffer =
+        StringBuffer()
+          ..write("  '$name': FhirTypeInfo(\n")
+          ..write("    name: '$name',\n")
+          ..write("    type: '${sd['type']}',\n")
+          ..write("    kind: '${sd['kind']}',\n")
+          ..write("    url: '${sd['url']}',\n");
     if (base != null) {
       buffer.write("    base: '${base.substring(canonicalPrefix.length)}',\n");
     }
@@ -137,15 +139,18 @@ List<Map<String, dynamic>> _readStructureDefinitions(
   ];
   final file = candidates.firstWhere(
     (f) => f.existsSync(),
-    orElse: () => throw StateError(
-      '$fileName not found under ${config.definitionsPath}',
-    ),
+    orElse:
+        () =>
+            throw StateError(
+              '$fileName not found under ${config.definitionsPath}',
+            ),
   );
   final bundle = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
   final entries = bundle['entry'] as List<dynamic>;
   return entries
-      .map((e) =>
-          (e as Map<String, dynamic>)['resource'] as Map<String, dynamic>)
+      .map(
+        (e) => (e as Map<String, dynamic>)['resource'] as Map<String, dynamic>,
+      )
       .where((r) => r['resourceType'] == 'StructureDefinition')
       .toList();
 }

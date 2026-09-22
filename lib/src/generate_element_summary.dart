@@ -26,9 +26,11 @@ import 'package:fhir_generator/src/fhir_version_config.dart';
 /// resource types and answered `_summary=true` on every other type as if it
 /// were `_summary=text`.
 void generateElementSummary(FhirVersionConfig config) {
-  final root = jsonDecode(
-    File(config.resourceProfilesPath).readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final root =
+      jsonDecode(
+            File(config.resourceProfilesPath).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
 
   // resource type -> (summary, mandatory, modifier)
   final byResource = <String, (Set<String>, Set<String>, Set<String>)>{};
@@ -62,43 +64,44 @@ void generateElementSummary(FhirVersionConfig config) {
     );
   }
 
-  final buffer = StringBuffer()
-    ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
-    ..writeln('// Generated from profiles-resources.json by')
-    ..writeln('// fhir_generator/lib/src/generate_element_summary.dart')
-    ..writeln()
-    ..writeln("/// Which of a resource's top-level elements are summary,")
-    ..writeln('/// mandatory and modifier elements, by JSON name.')
-    ..writeln('///')
-    ..writeln('/// From `ElementDefinition.isSummary`, `.min` and')
-    ..writeln("/// `.isModifier` on the resource's StructureDefinition. A")
-    ..writeln('/// choice element is expanded to its JSON names, one per')
-    ..writeln('/// type (`valueQuantity`, `valueString`, ...). Search')
-    ..writeln('/// 3.1.1.5.8 (`_summary`) and 3.1.1.5.9 (`_elements`) are')
-    ..writeln('/// answered from this.')
-    ..writeln('class ResourceElementSummary {')
-    ..writeln('  /// Creates the three sets for one resource type.')
-    ..writeln('  const ResourceElementSummary({')
-    ..writeln('    required this.summary,')
-    ..writeln('    required this.mandatory,')
-    ..writeln('    required this.modifier,')
-    ..writeln('  });')
-    ..writeln()
-    ..writeln('  /// Elements marked `isSummary`.')
-    ..writeln('  final Set<String> summary;')
-    ..writeln()
-    ..writeln('  /// Elements with `min` of 1 or more.')
-    ..writeln('  final Set<String> mandatory;')
-    ..writeln()
-    ..writeln('  /// Elements marked `isModifier`.')
-    ..writeln('  final Set<String> modifier;')
-    ..writeln('}')
-    ..writeln()
-    ..writeln('/// The summary, mandatory and modifier elements of every')
-    ..writeln('/// resource type, by resource type name.')
-    ..writeln(
-      'const Map<String, ResourceElementSummary> resourceElementSummary = {',
-    );
+  final buffer =
+      StringBuffer()
+        ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
+        ..writeln('// Generated from profiles-resources.json by')
+        ..writeln('// fhir_generator/lib/src/generate_element_summary.dart')
+        ..writeln()
+        ..writeln("/// Which of a resource's top-level elements are summary,")
+        ..writeln('/// mandatory and modifier elements, by JSON name.')
+        ..writeln('///')
+        ..writeln('/// From `ElementDefinition.isSummary`, `.min` and')
+        ..writeln("/// `.isModifier` on the resource's StructureDefinition. A")
+        ..writeln('/// choice element is expanded to its JSON names, one per')
+        ..writeln('/// type (`valueQuantity`, `valueString`, ...). Search')
+        ..writeln('/// 3.1.1.5.8 (`_summary`) and 3.1.1.5.9 (`_elements`) are')
+        ..writeln('/// answered from this.')
+        ..writeln('class ResourceElementSummary {')
+        ..writeln('  /// Creates the three sets for one resource type.')
+        ..writeln('  const ResourceElementSummary({')
+        ..writeln('    required this.summary,')
+        ..writeln('    required this.mandatory,')
+        ..writeln('    required this.modifier,')
+        ..writeln('  });')
+        ..writeln()
+        ..writeln('  /// Elements marked `isSummary`.')
+        ..writeln('  final Set<String> summary;')
+        ..writeln()
+        ..writeln('  /// Elements with `min` of 1 or more.')
+        ..writeln('  final Set<String> mandatory;')
+        ..writeln()
+        ..writeln('  /// Elements marked `isModifier`.')
+        ..writeln('  final Set<String> modifier;')
+        ..writeln('}')
+        ..writeln()
+        ..writeln('/// The summary, mandatory and modifier elements of every')
+        ..writeln('/// resource type, by resource type name.')
+        ..writeln(
+          'const Map<String, ResourceElementSummary> resourceElementSummary = {',
+        );
   final types = byResource.keys.toList()..sort();
   for (final type in types) {
     final (summary, mandatory, modifier) = byResource[type]!;

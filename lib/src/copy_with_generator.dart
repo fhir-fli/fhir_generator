@@ -1,19 +1,22 @@
 // copy_with_generator.dart
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: public_member_api_docs, sort_constructors_first
 
 import 'package:fhir_generator/fhir_generator.dart';
 
 /// This function generates a copyWith helper file for all FHIR classes.
 /// It returns a [String] that you can write to a .g.dart file.
-StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
-    String fileName, FhirVersionConfig config) {
+StringBuffer generateCopyWithFile(
+  Map<String, WritableClass> classes,
+  String fileName,
+  FhirVersionConfig config,
+) {
   final buffer = StringBuffer();
 
   // Header comments and imports
   buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
   buffer.writeln(
-      '// ignore_for_file: public_member_api_docs, sort_constructors_first');
+    '// ignore_for_file: public_member_api_docs, sort_constructors_first',
+  );
   buffer.writeln('// ignore_for_file: one_member_abstracts');
   buffer.writeln();
   buffer.writeln("part of '$fileName.dart';");
@@ -55,9 +58,10 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
     buffer.write('  T call({');
     for (final field in writableClass.fields) {
       // For polymorphic fields, use the base name plus "X"
-      final paramName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final paramName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
       final rawType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
       String actualType;
@@ -94,8 +98,9 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       buffer.write('List<CodeableConcept>? jurisdiction, ');
     }
     // Add FhirBase-specific field if not declared in this class.
-    final hasDisallow =
-        writableClass.fields.any((f) => f.dartName == 'disallowExtensions');
+    final hasDisallow = writableClass.fields.any(
+      (f) => f.dartName == 'disallowExtensions',
+    );
     if (!hasDisallow) {
       buffer.write('bool? disallowExtensions, ');
     }
@@ -105,7 +110,8 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
 
     // Generate the concrete implementation using the sentinel fhirSentinel.
     buffer.writeln(
-        'class _\$${className}CopyWithImpl<T> implements \$${className}CopyWith<T> {');
+      'class _\$${className}CopyWithImpl<T> implements \$${className}CopyWith<T> {',
+    );
     buffer.writeln('  final $className _value;');
     buffer.writeln('  final T Function($className) _then;');
     buffer.writeln();
@@ -114,9 +120,10 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
     buffer.writeln('  @override');
     buffer.writeln('  T call({');
     for (final field in writableClass.fields) {
-      final paramName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final paramName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
       // Internal parameters are declared as Object? with default fhirSentinel.
       buffer.writeln('    Object? $paramName = fhirSentinel,');
     }
@@ -144,9 +151,10 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
     buffer.writeln('    return _then(');
     buffer.writeln('      $className(');
     for (final field in writableClass.fields) {
-      final paramName = field.isPolymorphic
-          ? '${field.dartName.split('X').first}X'
-          : field.dartName;
+      final paramName =
+          field.isPolymorphic
+              ? '${field.dartName.split('X').first}X'
+              : field.dartName;
       final rawType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
       String actualType;
@@ -165,19 +173,22 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
       // The assignment uses identical() with fhirSentinel to determine if the parameter was omitted.
       if (field.isRequired) {
         buffer.writeln(
-            '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : ($paramName as $actualType?) ?? _value.$paramName,');
+          '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : ($paramName as $actualType?) ?? _value.$paramName,',
+        );
       } else {
         if (paramName == 'usage' && className == 'NamingSystem') {
           actualType = 'FhirMarkdown';
         }
         buffer.writeln(
-            '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : $paramName as $actualType?,');
+          '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : $paramName as $actualType?,',
+        );
       }
     }
 
     if (!hasDisallow && !writableClass.isResource) {
       buffer.writeln(
-          '        disallowExtensions: identical(disallowExtensions, fhirSentinel) ? _value.disallowExtensions : disallowExtensions as bool?,');
+        '        disallowExtensions: identical(disallowExtensions, fhirSentinel) ? _value.disallowExtensions : disallowExtensions as bool?,',
+      );
     }
     buffer.writeln('      ),');
     buffer.writeln('    );');
@@ -188,7 +199,8 @@ StringBuffer generateCopyWithFile(Map<String, WritableClass> classes,
     // Generate an extension on the class to expose the public copyWith getter.
     buffer.writeln('extension ${className}CopyWithExtension on $className {');
     buffer.writeln(
-        '  \$${className}CopyWith<$className> get copyWith => _\$${className}CopyWithImpl<$className>(this, (value) => value,);');
+      '  \$${className}CopyWith<$className> get copyWith => _\$${className}CopyWithImpl<$className>(this, (value) => value,);',
+    );
     buffer.writeln('}');
     buffer.writeln();
   }

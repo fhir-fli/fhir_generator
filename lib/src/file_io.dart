@@ -5,6 +5,7 @@ import 'dart:io';
 
 // import 'package:archive/archive_io.dart';
 import 'package:fhir_generator/fhir_generator.dart';
+
 // import 'package:path/path.dart' as path;
 
 // Future<void> extractFhirResources(FhirVersionConfig config) async {
@@ -167,15 +168,18 @@ void exampleFiles(FhirVersionConfig config) {
 
     // Look for JSON files in the main fhir directory instead
     final rootDir = Directory(config.fhirPath);
-    final jsonFiles = rootDir
-        .listSync()
-        .where((file) =>
-            file is File &&
-            file.path.endsWith('.json') &&
-            !file.path.contains('json-edge') &&
-            !file.path.contains('__MACOSX') &&
-            !file.path.endsWith('.zip'))
-        .toList();
+    final jsonFiles =
+        rootDir
+            .listSync()
+            .where(
+              (file) =>
+                  file is File &&
+                  file.path.endsWith('.json') &&
+                  !file.path.contains('json-edge') &&
+                  !file.path.contains('__MACOSX') &&
+                  !file.path.endsWith('.zip'),
+            )
+            .toList();
 
     print('Found ${jsonFiles.length} JSON files in root directory');
 
@@ -184,8 +188,9 @@ void exampleFiles(FhirVersionConfig config) {
       final fileName = file.path.split('/').last;
       try {
         file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
-      } catch (e) {
-        print('Failed to move $fileName: $e');
+      } on FileSystemException catch (e) {
+        stderr.writeln('Failed to move $fileName: $e');
+        rethrow;
       }
     }
     return;
@@ -234,9 +239,7 @@ void fixBrokenFiles(FhirVersionConfig config) {
       .whereType<File>()
       .where((file) => file.path.endsWith('.json'));
 
-  for (final file in jsonFiles) {
-    _processFile(file);
-  }
+  jsonFiles.forEach(_processFile);
 }
 
 void _processFile(File file) {
@@ -248,8 +251,11 @@ void _processFile(File file) {
     if (handler != null) {
       handler(file, data);
     }
-  } catch (e) {
-    print('Failed to process file: ${file.path}, error: $e');
+  } on FormatException catch (e) {
+    // Malformed JSON in an example file: name it and stop, as generate.sh
+    // reads the exit code from nothing else.
+    stderr.writeln('Failed to process file: ${file.path}, error: $e');
+    rethrow;
   }
 }
 
@@ -261,9 +267,10 @@ final Map<String, void Function(File, Map<String, dynamic>)> _handlers = {
 
 void _handleSearchParameter(File file, Map<String, dynamic> data) {
   if (!data.containsKey('base')) {
-    data['base'] = (data['id'] as String).contains('codesystem')
-        ? ['CodeSystem']
-        : (data['id'] as String).contains('valueset')
+    data['base'] =
+        (data['id'] as String).contains('codesystem')
+            ? ['CodeSystem']
+            : (data['id'] as String).contains('valueset')
             ? ['ValueSet']
             : ['Resource'];
     _writeUpdatedFile(file, data);
@@ -303,13 +310,17 @@ void exportFiles(FhirVersionConfig config) {
       }
     }
     exportFile.sort();
-    File('${config.fhirDirectory}/$dir/$dir.dart')
-        .writeAsStringSync(exportFile.join('\n'));
+    File(
+      '${config.fhirDirectory}/$dir/$dir.dart',
+    ).writeAsStringSync(exportFile.join('\n'));
   }
 }
 
 void writeEnumToFile(
-    String enumName, String enumString, FhirVersionConfig config) {
+  String enumName,
+  String enumString,
+  FhirVersionConfig config,
+) {
   final enumFileName = '${enumName.snakeCase}.dart';
   final filePath =
       '${config.fhirDirectory}/primitive_types/enums/$enumFileName';
@@ -323,7 +334,10 @@ void writeEnumToFile(
 }
 
 void writeBuilderEnumToFile(
-    String enumName, String enumString, FhirVersionConfig config) {
+  String enumName,
+  String enumString,
+  FhirVersionConfig config,
+) {
   final enumFileName = '${enumName.snakeCase}.dart';
   final filePath =
       '${config.builderDirectory}/primitive_types/enums/$enumFileName';
@@ -344,7 +358,7 @@ void writePrimitiveTypes(String enumString, FhirVersionConfig config) {
   if (!enumFile.existsSync()) {
     enumFile.createSync(recursive: true);
   }
-  var primitiveFile = """
+  final primitiveFile = """
 // imports
 import 'dart:convert';
 import 'dart:typed_data';
@@ -397,7 +411,7 @@ void writeBuilderPrimitiveTypes(String enumString, FhirVersionConfig config) {
   if (!enumFile.existsSync()) {
     enumFile.createSync(recursive: true);
   }
-  var primitiveFile = """
+  final primitiveFile = """
 // imports
 import 'dart:convert';
 import 'dart:typed_data';
@@ -479,8 +493,11 @@ void deleteDirectories(FhirVersionConfig config) {
     if (directory.existsSync()) {
       try {
         directory.deleteSync(recursive: true);
-      } catch (e) {
-        // print('Error deleting $dir: $e');
+      } on FileSystemException catch (e) {
+        // Generating into a directory that could not be cleared would leave
+        // stale files beside fresh ones.
+        stderr.writeln('Error deleting $dir: $e');
+        rethrow;
       }
     } else {
       // print('Directory $dir does not exist.');

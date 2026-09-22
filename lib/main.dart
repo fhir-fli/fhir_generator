@@ -5,7 +5,7 @@ import 'package:fhir_generator/fhir_generator.dart';
 import 'package:fhir_generator/src/write_builder_enums.dart';
 
 Future<void> main(List<String> arguments) async {
-  ArgResults argResults = ArgParser().parse(arguments);
+  final argResults = ArgParser().parse(arguments);
   if (argResults.arguments.isEmpty) {
     print('No arguments provided');
     return;
@@ -14,8 +14,9 @@ Future<void> main(List<String> arguments) async {
     print('Invalid argument provided');
     return;
   }
-  final config =
-      FhirVersionConfig(version: argResults.arguments.first.toLowerCase());
+  final config = FhirVersionConfig(
+    version: argResults.arguments.first.toLowerCase(),
+  );
 
   // Remove this line - bash script handles extraction now
   // await extractFhirResources(config);
@@ -30,12 +31,16 @@ Future<void> main(List<String> arguments) async {
 }
 
 void generateClasses(FhirVersionConfig config) {
-  final generator = Generator()
-    ..addCodesAndVs(
-      codesAndValueSets(
-          config.valueSetPath, config.examplesPath, config.ndJsonExamplesPath),
-    )
-    ..addNames(populateNameMap(config.fhirSchemaPath));
+  final generator =
+      Generator()
+        ..addCodesAndVs(
+          codesAndValueSets(
+            config.valueSetPath,
+            config.examplesPath,
+            config.ndJsonExamplesPath,
+          ),
+        )
+        ..addNames(populateNameMap(config.fhirSchemaPath));
   print('Classes and ValueSets added');
   classesFromStructureDefinitions(generator, config);
   writeEnums(generator, config);

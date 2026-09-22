@@ -10,7 +10,9 @@ bool citationOne = false;
 bool implementationGuideOne = false;
 
 void classesFromStructureDefinitions(
-    Generator generator, FhirVersionConfig config) {
+  Generator generator,
+  FhirVersionConfig config,
+) {
   // Clear the runtime field map in case of multiple runs in the same process
   fhirFieldMap.clear();
 
@@ -25,15 +27,27 @@ void classesFromStructureDefinitions(
   _writeFhirFieldMap(fieldMapBuffer, config);
 
   writeFromPath(
-      classes, config.packageName, config.resourceType, config.fhirDirectory);
+    classes,
+    config.packageName,
+    config.resourceType,
+    config.fhirDirectory,
+  );
 
   // Generate polymorphic types after processing all bundles
-  _generatePolymorphicPartsFromClasses(classes, generator, config.fhirDirectory,
-      config.builderDirectory, config);
+  _generatePolymorphicPartsFromClasses(
+    classes,
+    generator,
+    config.fhirDirectory,
+    config.builderDirectory,
+    config,
+  );
 }
 
 String resolveFilePath(
-    String className, Generator generator, String fhirDirectory) {
+  String className,
+  Generator generator,
+  String fhirDirectory,
+) {
   final writeFileName = className.fileNameFromClassName(generator.nameMap);
 
   // Early exit if no valid file name is found
@@ -88,10 +102,20 @@ void _generatePolymorphicPartsFromClasses(
   }
 
   writeBuilderPolymorphicFile(
-      polymorphicBuffer, typesMap, generator, builderDirectory, config);
+    polymorphicBuffer,
+    typesMap,
+    generator,
+    builderDirectory,
+    config,
+  );
 
   writePolymorphicFile(
-      polymorphicBuffer, typesMap, generator, fhirDirectory, config);
+    polymorphicBuffer,
+    typesMap,
+    generator,
+    fhirDirectory,
+    config,
+  );
 }
 
 List<String> _getStructureDefinitionBundles(FhirVersionConfig config) {
@@ -171,10 +195,13 @@ Map<String, WritableClass> _processBundle(
 }
 
 void _writeFhirFieldMap(
-    StringBuffer fhirFieldMapBuffer, FhirVersionConfig config) {
+  StringBuffer fhirFieldMapBuffer,
+  FhirVersionConfig config,
+) {
   // Add the opening lines for fhirFieldMap
-  final finalBuffer = StringBuffer()
-    ..writeln('''
+  final finalBuffer =
+      StringBuffer()
+        ..writeln('''
 // ignore_for_file: require_trailing_commas
 
 /// FHIR Field
@@ -232,16 +259,15 @@ FhirField? resolveSimplePath(String path) {
 /// Field map for FHIR structures
 final Map<String, Map<String, FhirField>> fhirFieldMap =
     <String, Map<String, FhirField>>{''')
-
-    // Add the content from the buffer passed during processing
-    ..writeln(fhirFieldMapBuffer.toString())
-
-    // Close the map
-    ..writeln('};');
+        // Add the content from the buffer passed during processing
+        ..writeln(fhirFieldMapBuffer.toString())
+        // Close the map
+        ..writeln('};');
 
   // Write the result to a file (e.g., fhir_field_map.dart)
-  File('${config.fhirDirectory}/utils/fhir_field_map.dart')
-      .writeAsStringSync(finalBuffer.toString());
+  File(
+    '${config.fhirDirectory}/utils/fhir_field_map.dart',
+  ).writeAsStringSync(finalBuffer.toString());
 }
 
 Map<String, WritableClass> _generateFromSd(
@@ -260,34 +286,56 @@ Map<String, WritableClass> _generateFromSd(
     return {};
   }
 
-  final classes =
-      _buildWritableClasses(sd, sd['name'] as String, generator, config);
+  final classes = _buildWritableClasses(
+    sd,
+    sd['name'] as String,
+    generator,
+    config,
+  );
 
-  final classFileName = (sd['name'] as String);
+  final classFileName = sd['name'] as String;
 
-  final writeFileName = (sd['name'] as String)
-      .fileNameFromClassName(generator.nameMap)
-      ?.properFileName;
+  final writeFileName =
+      (sd['name'] as String)
+          .fileNameFromClassName(generator.nameMap)
+          ?.properFileName;
   if (writeFileName == null) {
     throw Exception(
-        'Unable to generate file name from class name $classFileName.');
+      'Unable to generate file name from class name $classFileName.',
+    );
   }
 
-  final (buffer, polymorphicFields) =
-      generateClassBuffer(classes, writeFileName, fhirFieldMapBuffer, config);
+  final (buffer, polymorphicFields) = generateClassBuffer(
+    classes,
+    writeFileName,
+    fhirFieldMapBuffer,
+    config,
+  );
 
   writeToFile(buffer, sd['name'] as String, generator, config.fhirDirectory);
 
   final copyWith = generateCopyWithFile(classes, writeFileName, config);
 
   writeToFile(
-      copyWith, sd['name'] as String, generator, config.fhirDirectory, true);
+    copyWith,
+    sd['name'] as String,
+    generator,
+    config.fhirDirectory,
+    true,
+  );
 
-  final (builderBuffer, builderPolymorphicFields) =
-      generateBuilderClassBuffer(classes, fhirFieldMapBuffer, config);
+  final (builderBuffer, builderPolymorphicFields) = generateBuilderClassBuffer(
+    classes,
+    fhirFieldMapBuffer,
+    config,
+  );
 
   writeToFile(
-      builderBuffer, sd['name'] as String, generator, config.builderDirectory);
+    builderBuffer,
+    sd['name'] as String,
+    generator,
+    config.builderDirectory,
+  );
 
   return classes;
 }
@@ -303,9 +351,12 @@ Map<String, WritableClass> _buildWritableClasses(
   final elements =
       (sd['snapshot'] as Map<String, dynamic>)['element'] as List<dynamic>;
 
-  final rootElement = elements.firstWhereOrNull(
-    (dynamic element) => (element as Map<String, dynamic>)['path'] == className,
-  ) as Map<String, dynamic>?;
+  final rootElement =
+      elements.firstWhereOrNull(
+            (dynamic element) =>
+                (element as Map<String, dynamic>)['path'] == className,
+          )
+          as Map<String, dynamic>?;
 
   classes[className] = WritableClass(
     classPath: className,
@@ -370,20 +421,21 @@ Map<String, WritableClass> _buildWritableClasses(
     final fieldName = path.split('.').last;
     final isRequired =
         (int.tryParse(elementDefinition['min']?.toString() ?? '') ?? 0) >= 1 ||
-            elementDefinition['min'] == '+';
+        elementDefinition['min'] == '+';
     final isList = elementDefinition['max'] == '*';
 
     if (types == null) {
       if (elementDefinition['path'] != className) {
         String? referenceFieldType;
-        final contentReference =
-            (elementDefinition['contentReference'] as String?)
-                ?.replaceFirst('#', '');
+        final contentReference = (elementDefinition['contentReference']
+                as String?)
+            ?.replaceFirst('#', '');
         for (final key in classes.keys) {
           referenceFieldType =
-              classes[key]!.fields.firstWhereOrNull((Field field) {
-            return field.path.toLowerCase() == contentReference?.toLowerCase();
-          })?.fhirType;
+              classes[key]!.fields.firstWhereOrNull((field) {
+                return field.path.toLowerCase() ==
+                    contentReference?.toLowerCase();
+              })?.fhirType;
           if (referenceFieldType != null) {
             break;
           }
@@ -396,9 +448,10 @@ Map<String, WritableClass> _buildWritableClasses(
           );
           continue; // Skip adding this field if type not found.
         }
-        var newTypeString = referenceFieldType.isPrimitiveType
-            ? enumName ?? referenceFieldType
-            : referenceFieldType;
+        var newTypeString =
+            referenceFieldType.isPrimitiveType
+                ? enumName ?? referenceFieldType
+                : referenceFieldType;
         if (newTypeString == 'CodeSystemProperty' &&
             classPath == 'CodeSystem.concept') {
           newTypeString = 'CodeSystemProperty1';
@@ -429,16 +482,17 @@ Map<String, WritableClass> _buildWritableClasses(
         }
 
         final oldField = classes[classPath]!.fields.firstWhereOrNull(
-              (Field field) => field.path == path,
-            );
+          (field) => field.path == path,
+        );
         if (oldField != null) {
           oldField.polymorphicTypes.add(newTypeString);
         } else {
           final splitNames = classPath.split('.');
 
-          var localClassName = splitNames.length == 1
-              ? splitNames.first.capitalize
-              : splitNames.first.capitalize + splitNames.last.capitalize;
+          var localClassName =
+              splitNames.length == 1
+                  ? splitNames.first.capitalize
+                  : splitNames.first.capitalize + splitNames.last.capitalize;
           if (localClassName == 'CitationRelatesTo') {
             if (citationOne) {
               localClassName = 'CitationRelatesTo1';
@@ -455,16 +509,17 @@ Map<String, WritableClass> _buildWritableClasses(
             }
           }
           final newField = Field(
-              fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
-              fhirType: newTypeString,
-              comment: element['definition'] as String? ?? '',
-              needsElement: actualType.isPrimitiveType,
-              isEnum: newTypeString == enumName,
-              path: path,
-              isRequired: isRequired,
-              isList: isList,
-              isPolymorphic: true,
-              config: config);
+            fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
+            fhirType: newTypeString,
+            comment: element['definition'] as String? ?? '',
+            needsElement: actualType.isPrimitiveType,
+            isEnum: newTypeString == enumName,
+            path: path,
+            isRequired: isRequired,
+            isList: isList,
+            isPolymorphic: true,
+            config: config,
+          );
           newField.polymorphicTypes.add(newTypeString);
           classes[classPath]!.addField(newField);
         }
@@ -509,7 +564,8 @@ String getEnumNameFromValueSet(
   Map<String, dynamic> valueSet,
   Map<String, String> nameMap,
 ) {
-  final valueSetName = valueSet['name'] as String? ??
+  final valueSetName =
+      valueSet['name'] as String? ??
       valueSet['title'] as String? ??
       valueSetUrl.split('/').last.split('|').first;
 
@@ -531,8 +587,9 @@ String getEnumNameFromValueSet(
 /// schema (`MedicationRequestStatus`).
 String _restoreTypeNameCasing(String enumName, Map<String, String> nameMap) {
   final lower = enumName.toLowerCase();
-  final candidates = nameMap.keys.where(lower.startsWith).toList()
-    ..sort((String a, String b) => b.length.compareTo(a.length));
+  final candidates =
+      nameMap.keys.where(lower.startsWith).toList()
+        ..sort((a, b) => b.length.compareTo(a.length));
   for (final key in candidates) {
     final canonical = nameMap[key]!;
     // Only same-letters re-casings of multi-word type names qualify (this
@@ -567,7 +624,7 @@ void _generateBackboneOrElementTypeClass(
   var classCount = 1;
 
   // Keep checking for existing class names, including those with numbers
-  while (classes.values.any((WritableClass c) => c.className == newClassName)) {
+  while (classes.values.any((c) => c.className == newClassName)) {
     // Increment class name with a number to avoid duplication
     newClassName = baseClassName + classCount.toString();
     classCount++;
@@ -575,9 +632,10 @@ void _generateBackboneOrElementTypeClass(
 
   // Create the new class for BackboneElement or Element
   classes[path] = WritableClass(
-    className: newClassName == 'EvidenceVariable'
-        ? 'EvidenceModelCharacteristicVariable'
-        : newClassName,
+    className:
+        newClassName == 'EvidenceVariable'
+            ? 'EvidenceModelCharacteristicVariable'
+            : newClassName,
     classPath: path,
     comment: element['definition'] as String? ?? '',
   );
@@ -607,16 +665,17 @@ Map<String, Map<String, dynamic>> codesAndValueSets(
     }
   }
 
-  final files = Directory(examplesPath)
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where(
-        (File file) =>
-            file.path.endsWith('.json') &&
-            (file.path.toLowerCase().contains('valueset') ||
-                file.path.toLowerCase().contains('codesystem')),
-      )
-      .toList();
+  final files =
+      Directory(examplesPath)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where(
+            (file) =>
+                file.path.endsWith('.json') &&
+                (file.path.toLowerCase().contains('valueset') ||
+                    file.path.toLowerCase().contains('codesystem')),
+          )
+          .toList();
   for (final file in files) {
     final examplesString = file.readAsStringSync();
     final entry = jsonDecode(examplesString) as Map<String, dynamic>;
@@ -627,16 +686,17 @@ Map<String, Map<String, dynamic>> codesAndValueSets(
     }
   }
 
-  final ndfiles = Directory(ndJsonExamplesPath)
-      .listSync(recursive: true)
-      .whereType<File>()
-      .where(
-        (File file) =>
-            file.path.endsWith('.ndjson') &&
-            (file.path.toLowerCase().contains('valueset') ||
-                file.path.toLowerCase().contains('codesystem')),
-      )
-      .toList();
+  final ndfiles =
+      Directory(ndJsonExamplesPath)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where(
+            (file) =>
+                file.path.endsWith('.ndjson') &&
+                (file.path.toLowerCase().contains('valueset') ||
+                    file.path.toLowerCase().contains('codesystem')),
+          )
+          .toList();
   for (final file in ndfiles) {
     final examplesString = file.readAsStringSync();
     final entries = examplesString.split('\n');

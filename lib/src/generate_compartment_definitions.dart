@@ -25,9 +25,11 @@ import 'package:fhir_generator/src/fhir_version_config.dart';
 /// no compartment instance and is left out. The map is keyed by the
 /// compartment's `code`, which is the focal resource type.
 void generateCompartmentDefinitions(FhirVersionConfig config) {
-  final root = jsonDecode(
-    File(config.resourceProfilesPath).readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final root =
+      jsonDecode(
+            File(config.resourceProfilesPath).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
 
   // compartment code -> resource type -> search parameter codes
   final compartments = <String, Map<String, List<String>>>{};
@@ -44,11 +46,12 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
       // CompartmentDefinition text). It is not a search parameter and the
       // focal resource's membership in its own compartment is the search's
       // business, so it is dropped here.
-      final params = ((map['param'] as List<dynamic>?) ?? const <dynamic>[])
-          .cast<String>()
-          .where((p) => p != '{def}')
-          .toList()
-        ..sort();
+      final params =
+          ((map['param'] as List<dynamic>?) ?? const <dynamic>[])
+              .cast<String>()
+              .where((p) => p != '{def}')
+              .toList()
+            ..sort();
       if (params.isEmpty) continue;
       members[map['code'] as String] = params;
     }
@@ -60,24 +63,36 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
     );
   }
 
-  final buffer = StringBuffer()
-    ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
-    ..writeln('// Generated from profiles-resources.json by')
-    ..writeln('// fhir_generator/lib/src/generate_compartment_definitions.dart')
-    ..writeln()
-    ..writeln('/// The published compartments: for each compartment (keyed by')
-    ..writeln('/// its focal resource type), the resource types that can be in')
-    ..writeln('/// it and the search parameters through which they are.')
-    ..writeln('///')
-    ..writeln('/// compartmentdefinition.html: a resource is in the')
-    ..writeln('/// compartment of the instance one of these parameters points')
-    ..writeln('/// at. The focal resource is in its own compartment; that is')
-    ..writeln(
-        "/// the search's business, not this table's. A type listed in the")
-    ..writeln('/// published definition with no parameter is not here.')
-    ..writeln(
-      'const Map<String, Map<String, List<String>>> compartmentDefinitions = {',
-    );
+  final buffer =
+      StringBuffer()
+        ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
+        ..writeln('// Generated from profiles-resources.json by')
+        ..writeln(
+          '// fhir_generator/lib/src/generate_compartment_definitions.dart',
+        )
+        ..writeln()
+        ..writeln(
+          '/// The published compartments: for each compartment (keyed by',
+        )
+        ..writeln(
+          '/// its focal resource type), the resource types that can be in',
+        )
+        ..writeln('/// it and the search parameters through which they are.')
+        ..writeln('///')
+        ..writeln('/// compartmentdefinition.html: a resource is in the')
+        ..writeln(
+          '/// compartment of the instance one of these parameters points',
+        )
+        ..writeln(
+          '/// at. The focal resource is in its own compartment; that is',
+        )
+        ..writeln(
+          "/// the search's business, not this table's. A type listed in the",
+        )
+        ..writeln('/// published definition with no parameter is not here.')
+        ..writeln(
+          'const Map<String, Map<String, List<String>>> compartmentDefinitions = {',
+        );
   final codes = compartments.keys.toList()..sort();
   for (final code in codes) {
     buffer.writeln("  '$code': {");

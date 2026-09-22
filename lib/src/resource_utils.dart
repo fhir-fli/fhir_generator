@@ -1,5 +1,3 @@
-// ignore_for_file: avoid_print
-
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,9 +8,8 @@ void generateResourceUtils(FhirVersionConfig config) {
   final resourceTypes = extractResourceTypes(config);
   ignoredClasses.forEach(resourceTypes.remove);
   resourceTypes
-    ..removeWhere(
-        (String element) => config.classNamesAdjusted.contains(element))
-    ..addAll(config.classNamesAdjusted.map((String e) => 'Fhir$e'))
+    ..removeWhere((element) => config.classNamesAdjusted.contains(element))
+    ..addAll(config.classNamesAdjusted.map((e) => 'Fhir$e'))
     ..sort();
 
   // Generate the various files
@@ -23,7 +20,11 @@ void generateResourceUtils(FhirVersionConfig config) {
     config,
   );
   _generateFile(
-      resourceTypes, _buildResourceNewId, 'resource_new_id.dart', config);
+    resourceTypes,
+    _buildResourceNewId,
+    'resource_new_id.dart',
+    config,
+  );
   _generateFile(
     resourceTypes,
     _buildResourceNewVersion,
@@ -65,7 +66,7 @@ List<String> extractResourceTypes(FhirVersionConfig config) {
   // Extract resource types by checking if 'resourceType' exists in the
   //structure definitions
   final resourceTypes = <String>[];
-  definitions.forEach((String key, dynamic value) {
+  definitions.forEach((key, dynamic value) {
     if (value is Map<String, dynamic> &&
         value['properties'] != null &&
         (value['properties'] as Map<String, dynamic>)['resourceType'] != null) {
@@ -83,8 +84,12 @@ void _generateFile(
   String fileName,
   FhirVersionConfig config,
 ) {
-  final content =
-      builder(resourceTypes, config.packageName, config.resourceType, config);
+  final content = builder(
+    resourceTypes,
+    config.packageName,
+    config.resourceType,
+    config,
+  );
   File('${config.fhirDirectory}/utils/$fileName').writeAsStringSync(content);
 }
 
@@ -94,23 +99,28 @@ String _buildFromType(
   String fhirResourceType,
   FhirVersionConfig config,
 ) {
-  final buffer = StringBuffer()
-    ..writeln(
-        "import 'package:fhir_${config.version}/fhir_${config.version}.dart';\n")
-    ..writeln(
-      '/// This function accepts a dynamic value, and a String type and attmpts',
-    )
-    ..writeln(
-      '/// to create that FhirType',
-    )
-    ..writeln('FhirBase? fromType(dynamic value, String type) {')
-    ..writeln('  if(value == null) return null;')
-    ..writeln('  final fhirType = type.toLowerCase();')
-    ..writeln('  switch (fhirType) {');
+  final buffer =
+      StringBuffer()
+        ..writeln(
+          "import 'package:fhir_${config.version}/fhir_${config.version}.dart';\n",
+        )
+        ..writeln(
+          '/// This function accepts a dynamic value, and a String type and attmpts',
+        )
+        ..writeln(
+          '/// to create that FhirType',
+        )
+        ..writeln('FhirBase? fromType(dynamic value, String type) {')
+        ..writeln('  if(value == null) return null;')
+        ..writeln('  final fhirType = type.toLowerCase();')
+        ..writeln('  switch (fhirType) {');
   final dartTypes = <String>[];
   for (final type in types) {
-    if (!['resourcelist', 'base', 'primitivetype']
-        .contains(type.toLowerCase())) {
+    if (![
+      'resourcelist',
+      'base',
+      'primitivetype',
+    ].contains(type.toLowerCase())) {
       final fhirType = type.toLowerCase();
       final simpleFhirType = fhirType.replaceAll('_', '');
       var dartType = type.replaceAll('_', '').fhirToDartTypes;
@@ -189,13 +199,16 @@ String _buildResourceFromJson(
   String fhirResourceType,
   FhirVersionConfig config,
 ) {
-  final buffer = StringBuffer()
-    ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    ..writeln('/// Acts like a constructor, returns a [Resource], accepts a')
-    ..writeln('/// [Map<String, Dynamic>] as an argument')
-    ..writeln('Resource resourceFromJson(Map<String, dynamic> json) {')
-    ..writeln("  final dynamic resourceType = json['resourceType'];")
-    ..writeln('  switch (resourceType) {');
+  final buffer =
+      StringBuffer()
+        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+        ..writeln(
+          '/// Acts like a constructor, returns a [Resource], accepts a',
+        )
+        ..writeln('/// [Map<String, Dynamic>] as an argument')
+        ..writeln('Resource resourceFromJson(Map<String, dynamic> json) {')
+        ..writeln("  final dynamic resourceType = json['resourceType'];")
+        ..writeln('  switch (resourceType) {');
 
   for (final resourceType in resourceTypes) {
     if (resourceType.toLowerCase() != 'subscription_filterby' &&
@@ -209,8 +222,9 @@ String _buildResourceFromJson(
     ..writeln('    default:')
     ..writeln('      throw UnsupportedError(')
     ..writeln(
-        "      'You have passed Resource.fromJson a type which does not exist "
-        "or is '\n 'null. In this case, the resourceType is \$resourceType.');")
+      "      'You have passed Resource.fromJson a type which does not exist "
+      "or is '\n 'null. In this case, the resourceType is \$resourceType.');",
+    )
     ..writeln('  }')
     ..writeln('}');
 
@@ -224,12 +238,13 @@ String _buildResourceNewId(
   String fhirResourceType,
   FhirVersionConfig config,
 ) {
-  final buffer = StringBuffer()
-    ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-    ..writeln("/// Creates a new [id] for the Resources that's passed")
-    ..writeln('Resource resourceWithNewId(Resource resource) {')
-    ..writeln('  final newId = generateNewUuidFhirString();')
-    ..writeln('  switch (resource.resourceType) {');
+  final buffer =
+      StringBuffer()
+        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+        ..writeln("/// Creates a new [id] for the Resources that's passed")
+        ..writeln('Resource resourceWithNewId(Resource resource) {')
+        ..writeln('  final newId = generateNewUuidFhirString();')
+        ..writeln('  switch (resource.resourceType) {');
 
   for (final resourceType in resourceTypes) {
     if (resourceType.toLowerCase() != 'subscription_filterby' &&
@@ -283,14 +298,17 @@ String _buildResourceTypesEnum(
   String fhirResourceType,
   FhirVersionConfig config,
 ) {
-  final buffer = StringBuffer()
-    ..writeln('// ignore_for_file: constant_identifier_names\n')
-    ..writeln('/// An enum representing the different FHIR resource types.')
-    ..writeln('enum $fhirResourceType {');
+  final buffer =
+      StringBuffer()
+        ..writeln('// ignore_for_file: constant_identifier_names\n')
+        ..writeln('/// An enum representing the different FHIR resource types.')
+        ..writeln('enum $fhirResourceType {');
 
-  resourceTypes.removeWhere((e) =>
-      e.toLowerCase() == 'subscription_filterby' ||
-      e.toLowerCase() == 'consent_provision');
+  resourceTypes.removeWhere(
+    (e) =>
+        e.toLowerCase() == 'subscription_filterby' ||
+        e.toLowerCase() == 'consent_provision',
+  );
 
   // Write the enum values
   for (final resourceType in resourceTypes) {
@@ -315,10 +333,12 @@ String _buildResourceTypesEnum(
     ..writeln('    }')
     ..writeln('  }')
     ..writeln(
-        ' /// Returns the [${config.version.toUpperCase()}ResourceType] as a [String].')
+      ' /// Returns the [${config.version.toUpperCase()}ResourceType] as a [String].',
+    )
     ..writeln('  String toJson() => toString();\n')
     ..writeln(
-        ' /// Returns the [${config.version.toUpperCase()}ResourceType] from a [String].')
+      ' /// Returns the [${config.version.toUpperCase()}ResourceType] from a [String].',
+    )
     ..writeln('  static $fhirResourceType? fromString(String string) {')
     ..writeln('    switch (string) {');
 
@@ -343,7 +363,8 @@ String _buildResourceTypesEnum(
     ..writeln('    return null;')
     ..writeln('  }')
     ..writeln(
-        ' /// Returns a list of [${config.version.toUpperCase()}ResourceType] as [String]s.')
+      ' /// Returns a list of [${config.version.toUpperCase()}ResourceType] as [String]s.',
+    )
     ..writeln('  static List<String> get typesAsStrings => <String>[');
 
   for (final resourceType in resourceTypes) {
@@ -415,15 +436,16 @@ void writeFromPath(
   String fhirResourceType,
   String codeDirectory,
 ) {
-  final sb = StringBuffer()
-    ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
-    ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';\n")
-    ..writeln('/// This function accepts a String path and a dynamic value')
-    ..writeln('/// and attempts to create a FhirType from that value')
-    ..writeln('FhirBase? fromPath(String? path, dynamic value) {')
-    ..writeln('  if(path == null || value == null) return null;')
-    ..writeln('  final lowercasePath = path.toLowerCase();')
-    ..writeln('  switch (lowercasePath) {');
+  final sb =
+      StringBuffer()
+        ..writeln('// ignore_for_file: lines_longer_than_80_chars\n')
+        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';\n")
+        ..writeln('/// This function accepts a String path and a dynamic value')
+        ..writeln('/// and attempts to create a FhirType from that value')
+        ..writeln('FhirBase? fromPath(String? path, dynamic value) {')
+        ..writeln('  if(path == null || value == null) return null;')
+        ..writeln('  final lowercasePath = path.toLowerCase();')
+        ..writeln('  switch (lowercasePath) {');
 
   for (final value in classes.values) {
     sb.writeln("    case '${value.classPath.toLowerCase()}':");

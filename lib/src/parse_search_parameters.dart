@@ -1,13 +1,12 @@
-// ignore_for_file: missing_whitespace_between_adjacent_strings
-
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
 void parseSearchParameters(FhirVersionConfig config) {
-  final file =
-      File(config.searchParametersPath); // Use the constant from consts.dart
+  final file = File(
+    config.searchParametersPath,
+  ); // Use the constant from consts.dart
   final jsonString = file.readAsStringSync();
   final data = jsonDecode(jsonString) as Map<String, dynamic>;
 
@@ -93,21 +92,28 @@ void _generateSearchFiles(
       final className = 'Search$resourceType';
       final parameters = entry.value;
 
-      final buffer = StringBuffer()
-        ..writeln('// This file is auto-generated. Do not edit directly.\n\n')
-        ..writeln('// ignore_for_file: avoid_returning_this\n')
-        ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-        ..writeln(
-            "import 'package:${fhirVersion}_at_rest/${fhirVersion}_at_rest.dart';");
+      final buffer =
+          StringBuffer()
+            ..writeln(
+              '// This file is auto-generated. Do not edit directly.\n\n',
+            )
+            ..writeln('// ignore_for_file: avoid_returning_this\n')
+            ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
+            ..writeln(
+              "import 'package:${fhirVersion}_at_rest/${fhirVersion}_at_rest.dart';",
+            );
 
-      final extendClause = resourceType == 'Resource'
-          ? 'extends RestfulParameters '
-          : 'extends SearchResource ';
+      final extendClause =
+          resourceType == 'Resource'
+              ? 'extends RestfulParameters '
+              : 'extends SearchResource ';
 
       buffer
-        ..writeln('/// A class to build query parameters for RESTful '
-            'requests for \n/// the [${className.replaceFirst('Search', '')}] '
-            'resource.')
+        ..writeln(
+          '/// A class to build query parameters for RESTful '
+          'requests for \n/// the [${className.replaceFirst('Search', '')}] '
+          'resource.',
+        )
         ..writeln('class $className $extendClause{');
 
       // Write methods for each parameter
@@ -138,8 +144,9 @@ void _writeSearchParameterMethod(
   final paramCode = wireCode.replaceAll('-', '_');
   final paramType = param['type']!;
   final methodName = _toPascalCase(paramCode);
-  final functionName =
-      _methodName(methodName).resourceTypeIfResource(resourceType);
+  final functionName = _methodName(
+    methodName,
+  ).resourceTypeIfResource(resourceType);
   final methodSignature = '  Search$resourceType $functionName';
 
   switch (paramType) {
@@ -148,10 +155,14 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a date search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirDateTime value, '
-            '{SearchModifier? modifier,}) {')
-        ..writeln("    final paramValue = "
-            r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());")
+        ..writeln(
+          '$methodSignature(FhirDateTime value, '
+          '{SearchModifier? modifier,}) {',
+        )
+        ..writeln(
+          '    final paramValue = '
+          r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());",
+        )
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -160,11 +171,15 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a token search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirString value, '
-            '{FhirUri? system,}) {')
-        ..writeln("    final paramValue = system != null "
-            r"? '${system.toString()}|${value.toString()}' "
-            ': value.toString();')
+        ..writeln(
+          '$methodSignature(FhirString value, '
+          '{FhirUri? system,}) {',
+        )
+        ..writeln(
+          '    final paramValue = system != null '
+          r"? '${system.toString()}|${value.toString()}' "
+          ': value.toString();',
+        )
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -193,11 +208,14 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a numerical search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirDecimal value, '
-            '{SearchModifier? modifier,}) {')
+        ..writeln(
+          '$methodSignature(FhirDecimal value, '
+          '{SearchModifier? modifier,}) {',
+        )
         ..writeln('    final paramValue =')
         ..writeln(
-            r"        modifier != null ? '${modifier}${value}' : value.toString();")
+          r"        modifier != null ? '${modifier}${value}' : value.toString();",
+        )
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
         ..writeln('  }\n');
@@ -207,11 +225,14 @@ void _writeSearchParameterMethod(
         ..writeln(
           '/// a quantity search for [$functionName] in the resource \n/// [$resourceType]',
         )
-        ..writeln('$methodSignature(FhirDecimal value, '
-            '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {')
+        ..writeln(
+          '$methodSignature(FhirDecimal value, '
+          '{FhirString? unit, FhirUri? system, SearchModifier? modifier,}) {',
+        )
         ..writeln('    final numberPart =')
         ..writeln(
-            r"        modifier != null ? '${modifier}${value}' : value.toString();")
+          r"        modifier != null ? '${modifier}${value}' : value.toString();",
+        )
         ..writeln('    final paramValue = (system == null && unit == null)')
         ..writeln('        ? numberPart')
         ..writeln(r"        : '$numberPart|${system?.toString() ?? ''}|'")
@@ -236,23 +257,25 @@ void _writeSearchParameterMethod(
 // which is what the package barrel actually exports).
 void _updateSearchExports(FhirVersionConfig config) {
   final searchDir = Directory(config.searchesDirectory);
-  final files = searchDir
-      .listSync()
-      .whereType<File>()
-      .where((File file) => file.path.endsWith('.dart'))
-      .map((File file) => file.path.split('/').last)
-      .where((String file) => file != 'searches.dart')
-      .toList()
-    ..sort();
+  final files =
+      searchDir
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart'))
+          .map((file) => file.path.split('/').last)
+          .where((file) => file != 'searches.dart')
+          .toList()
+        ..sort();
 
   File('${config.searchesDirectory}/searches.dart').writeAsStringSync(
-    '${files.map((String file) => "export '$file';").join('\n')}\n',
+    '${files.map((file) => "export '$file';").join('\n')}\n',
   );
 
-  final parentBarrel =
-      File('${Directory(config.searchesDirectory).parent.path}/searches.dart');
+  final parentBarrel = File(
+    '${Directory(config.searchesDirectory).parent.path}/searches.dart',
+  );
   parentBarrel.writeAsStringSync(
-    '${files.map((String file) => "export 'searches/$file';").join('\n')}\n',
+    '${files.map((file) => "export 'searches/$file';").join('\n')}\n',
   );
 }
 
@@ -303,8 +326,7 @@ String _toPascalCase(String text) {
   return text
       .split('_')
       .map(
-        (String word) =>
-            word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1),
+        (word) => word.isEmpty ? '' : word[0].toUpperCase() + word.substring(1),
       )
       .join();
 }

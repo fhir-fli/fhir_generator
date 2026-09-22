@@ -2,7 +2,7 @@ class FhirVersionConfig {
   /// Creates a new configuration using only the version.
   /// Other values are computed automatically.
   FhirVersionConfig({this.version = 'r4'})
-      : resourceType = '${version.toUpperCase()}ResourceType';
+    : resourceType = '${version.toUpperCase()}ResourceType';
 
   final List<String> classNamesAdjusted = ['List', 'Endpoint', 'Group'];
 
@@ -77,7 +77,7 @@ class FhirVersionConfig {
   String get testDirectory => '$writeDirectory/test';
 
   /// Directory for generated test model files.
-  String get testFhirDirectory => '$testDirectory';
+  String get testFhirDirectory => testDirectory;
 
   /// Directory for test asset files (e.g., JSON examples).
   String get testFhirAssetsDirectory => '$testDirectory/assets';

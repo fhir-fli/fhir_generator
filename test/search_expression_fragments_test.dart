@@ -1,3 +1,6 @@
+// ignore_for_file: missing_whitespace_between_adjacent_strings
+// the adjacent strings are pieces of generated Dart code; no space belongs between them.
+
 import 'package:fhir_generator/fhir_generator.dart';
 import 'package:test/test.dart';
 
@@ -24,8 +27,7 @@ void main() {
     expect(splitUnion('A.b'), ['A.b']);
   });
 
-  test(
-      'a fragment with no resource prefix is prefixed with each base that '
+  test('a fragment with no resource prefix is prefixed with each base that '
       'has the element', () {
     // R5/R6 Appointment requested-period.
     expect(
@@ -44,8 +46,7 @@ void main() {
     );
   });
 
-  test(
-      'a first() over a union indexes every member, on the bases that '
+  test('a first() over a union indexes every member, on the bases that '
       'have it', () {
     // The common clinical `date` parameter carries this member beside the
     // per-type ones. CareTeam has neither element and gets nothing from
@@ -63,19 +64,21 @@ void main() {
     );
   });
 
-  test('a prefixed fragment is left alone, and the infix cast is rewritten',
-      () {
-    expect(
-      expressionFragments(
-        '(Observation.value as Quantity) | Observation.value.ofType(string)',
-        ['Observation'],
-      ),
-      [
-        'Observation.value.ofType(Quantity)',
-        'Observation.value.ofType(string)'
-      ],
-    );
-  });
+  test(
+    'a prefixed fragment is left alone, and the infix cast is rewritten',
+    () {
+      expect(
+        expressionFragments(
+          '(Observation.value as Quantity) | Observation.value.ofType(string)',
+          ['Observation'],
+        ),
+        [
+          'Observation.value.ofType(Quantity)',
+          'Observation.value.ofType(string)',
+        ],
+      );
+    },
+  );
 
   group('accessor shapes fixed 2026-09-13', accessorTests);
 }
@@ -92,8 +95,10 @@ void accessorTests() {
       ['CareTeam', "extension('http://hl7.org/fhir/x')", 'value'],
     );
     expect(
-      splitPath("QuestionnaireResponse.item.where(extension('http://a.b/c')"
-          '.exists()).answer'),
+      splitPath(
+        "QuestionnaireResponse.item.where(extension('http://a.b/c')"
+        '.exists()).answer',
+      ),
       [
         'QuestionnaireResponse',
         'item',
@@ -117,7 +122,7 @@ void accessorTests() {
         "CareTeam.extension('http://hl7.org/fhir/StructureDefinition/"
         "careteam-alias').value",
       ),
-      "CareTeam?.extension_?.where((e) => e.url.valueString == "
+      'CareTeam?.extension_?.where((e) => e.url.valueString == '
       "'http://hl7.org/fhir/StructureDefinition/careteam-alias')"
       '?.map<fhir.FhirBase?>((e) => e.valueX as fhir.FhirBase?)'
       '?.makeIterable<fhir.FhirBase>()',
@@ -132,7 +137,7 @@ void accessorTests() {
     expect(
       accessor,
       contains(
-        "?.where((e) => e?.extension_?.any((x) => x.url.valueString == "
+        '?.where((e) => e?.extension_?.any((x) => x.url.valueString == '
         "'http://x/isSubject') ?? false)",
       ),
     );

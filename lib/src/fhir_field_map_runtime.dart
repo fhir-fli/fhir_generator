@@ -3,6 +3,7 @@
 /// This mirrors the [FhirField] class and [fhirFieldMap] that get generated
 /// into the output packages (e.g., `fhir_r4/lib/src/utils/fhir_field_map.dart`),
 /// but this version lives in the generator itself for use during code generation.
+library;
 
 /// A single FHIR field descriptor.
 class FhirField {
@@ -57,10 +58,10 @@ FhirField? resolveSimplePath(String path) {
   // the leading segment has to be mapped or nothing under those three
   // resolves — which silently produced uncompilable accessors for them.
   String? currentType =
-      _renamedTypes.contains(segments[0]) ? 'Fhir' + segments[0] : segments[0];
+      _renamedTypes.contains(segments[0]) ? 'Fhir${segments[0]}' : segments[0];
   FhirField? lastField;
 
-  for (int i = 1; i < segments.length; i++) {
+  for (var i = 1; i < segments.length; i++) {
     // A where() filter keeps the element's type and cardinality; only its
     // membership changes. Seen through, so a member after a filter
     // (`item.where(extension('u').exists()).answer.value.ofType(Reference)`,

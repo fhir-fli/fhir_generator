@@ -25,10 +25,10 @@ void main() {
   };
 
   String nameFor(String rawName) => getEnumNameFromValueSet(
-        'http://hl7.org/fhir/ValueSet/example',
-        <String, dynamic>{'name': rawName},
-        nameMap,
-      );
+    'http://hl7.org/fhir/ValueSet/example',
+    <String, dynamic>{'name': rawName},
+    nameMap,
+  );
 
   group('restores canonical casing of miscased type-name prefixes', () {
     test('medicationrequest Status (the R4 spec name of issue #34)', () {
@@ -39,8 +39,7 @@ void main() {
       expect(nameFor('MedicationrequestStatus'), 'MedicationRequestStatus');
     });
 
-    test(
-        'messageheader-response-request falls through the underscored '
+    test('messageheader-response-request falls through the underscored '
         'backbone key MessageHeader_Response to MessageHeader', () {
       expect(
         nameFor('messageheader-response-request'),

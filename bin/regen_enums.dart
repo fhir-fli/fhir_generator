@@ -12,15 +12,16 @@ void main(List<String> args) {
     return;
   }
   final config = FhirVersionConfig(version: version);
-  final generator = Generator()
-    ..addCodesAndVs(
-      codesAndValueSets(
-        config.valueSetPath,
-        config.examplesPath,
-        config.ndJsonExamplesPath,
-      ),
-    )
-    ..addNames(populateNameMap(config.fhirSchemaPath));
+  final generator =
+      Generator()
+        ..addCodesAndVs(
+          codesAndValueSets(
+            config.valueSetPath,
+            config.examplesPath,
+            config.ndJsonExamplesPath,
+          ),
+        )
+        ..addNames(populateNameMap(config.fhirSchemaPath));
   registerBoundValueSets(generator, config);
   print('${generator.valueSets.length} bound value sets');
   writeEnums(generator, config);

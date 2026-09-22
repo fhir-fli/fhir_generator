@@ -36,7 +36,7 @@ void main() {
       expect(
         w.literal({
           'b': 1,
-          'a': <String, dynamic>{'c': null}
+          'a': <String, dynamic>{'c': null},
         }),
         "{\n  'b': 1,\n  'a': {\n    'c': null,\n  },\n}",
       );
@@ -67,7 +67,8 @@ void main() {
 
     test('a long URL is cut at a non-word character, never inside a word', () {
       final w = DartLiteralWriter();
-      const url = 'https://www.cdc.gov/covid/hcp/vaccine-considerations/'
+      const url =
+          'https://www.cdc.gov/covid/hcp/vaccine-considerations/'
           'special-situations-and-populations.html#cdc_clinical_guidance';
       final out = w.literal(url);
       expect(out.replaceAll("' '", '').replaceAll("'", ''), url);
@@ -100,8 +101,11 @@ void main() {
       final out = w.literal(token);
       expect(w.hardCut, isFalse);
       for (final piece in out.split("' '")) {
-        expect(piece.replaceAll("'", ''), endsWith('-'),
-            reason: 'every piece but the last ends at a hyphen');
+        expect(
+          piece.replaceAll("'", ''),
+          endsWith('-'),
+          reason: 'every piece but the last ends at a hyphen',
+        );
         break;
       }
       expect(out.replaceAll("' '", '').replaceAll("'", ''), token);
@@ -110,13 +114,16 @@ void main() {
     test('a hard cut never splits an escape sequence', () {
       // Reassemble the emitted pieces the way the compiler would; a cut
       // inside an escape would leave a stray backslash and break this.
-      String rejoin(String out) => out
-          .split(RegExp(r"' r?'"))
-          .map((p) => p
-              .replaceFirst(RegExp(r"^r?'"), '')
-              .replaceFirst(RegExp(r"'$"), ''))
-          .map((p) => p.replaceAll(r'\\', r'\'))
-          .join();
+      String rejoin(String out) =>
+          out
+              .split(RegExp("' r?'"))
+              .map(
+                (p) => p
+                    .replaceFirst(RegExp("^r?'"), '')
+                    .replaceFirst(RegExp(r"'$"), ''),
+              )
+              .map((p) => p.replaceAll(r'\\', r'\'))
+              .join();
       final w = DartLiteralWriter();
       for (final n in [67, 68, 69, 70]) {
         final s = '${'y' * n}\\z${'w' * 5}';
@@ -133,8 +140,10 @@ void main() {
     });
 
     test('anything else is a defect', () {
-      expect(() => DartLiteralWriter().literal(DateTime(2026)),
-          throwsArgumentError);
+      expect(
+        () => DartLiteralWriter().literal(DateTime(2026)),
+        throwsArgumentError,
+      );
     });
   });
 
