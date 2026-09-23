@@ -47,8 +47,10 @@ void main() {
       final long = List.filled(20, 'word').join(' '); // 99 chars
       final out = w.literal(long);
       expect(out, contains("' '"));
-      // every piece fits the continuation position at indent 0
-      for (final piece in out.split("' '")) {
+      // the first piece may use the whole line; continuations sit 4 deeper
+      final pieces = out.split("' '");
+      expect(pieces.first.length, lessThanOrEqualTo(80 - 2 - 2 - 1 + 2));
+      for (final piece in pieces.skip(1)) {
         expect(piece.length, lessThanOrEqualTo(80 - 2 - 4 - 2 - 2 + 2));
       }
       // joining the pieces gives the original back
@@ -139,6 +141,23 @@ void main() {
       expect(w.literal(r"it's \ here"), '"it\'s \\\\ here"');
     });
 
+    test("a value's first piece is sized for the key sharing its line", () {
+      final w = DartLiteralWriter();
+      final long = List.filled(30, 'word').join(' ');
+      final out = w.literal({'definition': long}, indent: 3);
+      // dart format lays the pieces out: the first on the key's line
+      // (8 spaces + 'definition': + piece + comma), the rest 4 deeper.
+      final entry = out.split('\n')[1].trim();
+      final pieces = entry.substring("'definition': ".length).split("' '");
+      expect(
+        8 + "'definition': ".length + pieces.first.length + 1,
+        lessThanOrEqualTo(80),
+      );
+      for (final piece in pieces.skip(1)) {
+        expect(12 + piece.length + 1, lessThanOrEqualTo(80));
+      }
+    });
+
     test('anything else is a defect', () {
       expect(
         () => DartLiteralWriter().literal(DateTime(2026)),
@@ -159,10 +178,10 @@ import 'package:fhir_r4/fhir_r4.dart' show ValueSet;
 
 /// One line.
 final ValueSet x = ValueSet.fromJson(
-{
-  'resourceType': 'ValueSet',
-  'id': 'x',
-},
+  {
+    'resourceType': 'ValueSet',
+    'id': 'x',
+  },
 );
 ''');
   });

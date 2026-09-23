@@ -54,13 +54,18 @@ class DartLiteralWriter {
   }
 
   /// [value] as a Dart expression, indented [indent] levels of two spaces.
-  String literal(Object? value, {int indent = 0, bool inList = false}) {
+  String literal(
+    Object? value, {
+    int indent = 0,
+    bool inList = false,
+    int firstLineUsed = 0,
+  }) {
     final pad = '  ' * indent;
     final inner = '  ' * (indent + 1);
     if (value == null) return 'null';
     if (value is bool || value is num) return '$value';
     if (value is String) {
-      final out = _string(value, indent);
+      final out = _string(value, indent, firstLineUsed: firstLineUsed);
       if (inList && (out.contains("' '") || out.contains('" "'))) {
         _splitInList = true;
       }
@@ -70,10 +75,14 @@ class DartLiteralWriter {
       if (value.isEmpty) return '<String, dynamic>{}';
       final sb = StringBuffer('{\n');
       for (final entry in value.entries) {
-        sb.writeln(
-          '$inner${_string(entry.key as String, indent + 1)}: '
-          '${literal(entry.value, indent: indent + 1)},',
+        final key = _string(entry.key as String, indent + 1);
+        // A string value's first piece shares the key's line.
+        final value_ = literal(
+          entry.value,
+          indent: indent + 1,
+          firstLineUsed: key.length + 2,
         );
+        sb.writeln('$inner$key: $value_,');
       }
       sb.write('$pad}');
       return sb.toString();
@@ -95,7 +104,7 @@ class DartLiteralWriter {
   /// A string literal, split into adjacent literals when it would not fit.
   /// `dart format` puts each continuation on its own line, indented four
   /// more than the first piece, and the compiler joins them.
-  String _string(String s, int indent) {
+  String _string(String s, int indent, {int firstLineUsed = 0}) {
     final escaped = s
         .replaceAll(r'\', r'\\')
         .replaceAll(r'$', r'\$')
@@ -105,7 +114,9 @@ class DartLiteralWriter {
     // Size every piece for the continuation position: width minus indent,
     // the extra 4, the quotes, and ", " or "," after it.
     final room = lineWidth - 2 * (indent + 1) - 4 - 2 - 2;
-    if (escaped.length <= room) return _quote(escaped);
+    // The first piece may sit after a key on the same line.
+    final firstRoom = lineWidth - 2 * (indent + 1) - firstLineUsed - 2 - 1;
+    if (escaped.length <= firstRoom) return _quote(escaped);
     final sep =
         escaped.contains(' ')
             ? ' '
@@ -114,21 +125,22 @@ class DartLiteralWriter {
             : ',';
     final pieces = <String>[];
     var rest = escaped;
-    while (rest.length > room) {
-      var cut = rest.lastIndexOf(sep, room - 1);
+    while (rest.length > (pieces.isEmpty ? firstRoom : room)) {
+      final limit = pieces.isEmpty ? firstRoom : room;
+      var cut = rest.lastIndexOf(sep, limit - 1);
       // No separator in reach (a long HTML attribute, a long token): cut
       // after the last non-word character instead, which the whitespace
       // lint accepts; only a cut inside one word (letters on both sides)
       // trips it, and that is reported. Never cut between a backslash and
       // the character it escapes.
       if (cut <= 0) {
-        cut = room - 1;
+        cut = limit - 1;
         while (cut > 0 && _isWord(rest[cut])) {
           cut--;
         }
         if (cut <= 0) {
           _hardCut = true;
-          cut = room - 1;
+          cut = limit - 1;
         }
         var slashes = 0;
         while (cut - slashes >= 0 && rest[cut - slashes] == r'\') {
@@ -179,10 +191,12 @@ String dartFileForJson({
   List<String> comment = const [],
 }) {
   final writer = DartLiteralWriter();
-  final body = writer.literal(json);
+  // The literal is the argument of `fromJson(`, so dart format indents it one
+  // level: size the pieces for that.
+  final body = writer.literal(json, indent: 1);
   final doc = comment.map((line) => '/// $line\n').join();
   return '${writer.header}'
       "import '$import' show $type;\n\n"
       '$doc'
-      'final $type $name = $type.fromJson(\n$body,\n);\n';
+      'final $type $name = $type.fromJson(\n  $body,\n);\n';
 }
