@@ -97,6 +97,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.0.0"
+  dart_literal:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: HEAD
+      resolved-ref: "1682bf00a05bc9dd2df3114925da794332e858e9"
+      url: "https://github.com/fhir-fli/dart_literal.git"
+    source: git
+    version: "0.1.0"
   ffi:
     dependency: transitive
     description:

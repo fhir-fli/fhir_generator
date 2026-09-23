@@ -2,7 +2,7 @@ export 'src/builder_class_buffer.dart';
 export 'src/class_buffer.dart';
 export 'src/consts.dart';
 export 'src/copy_with_generator.dart';
-export 'src/dart_literal.dart';
+export 'package:dart_literal/dart_literal.dart';
 export 'src/fhir_field_map_runtime.dart';
 export 'src/fhir_generate_extension.dart';
 export 'src/fhir_version_config.dart';
