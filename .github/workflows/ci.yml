@@ -16,6 +16,17 @@ jobs:
         with:
           sdk: stable
 
+      # search_expression_fragments_test loads the R5 field map from the
+      # sibling checkout (lib/src/load_field_map.dart reads
+      # ../fhir_r5/packages/fhir_r5/lib/src/utils/fhir_field_map.dart), so
+      # the runner gets that one file from a sparse clone of fhir_r5 dev.
+      - name: Sibling fhir_r5 checkout (field map only)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse -b dev \
+            https://github.com/fhir-fli/fhir_r5.git ../fhir_r5
+          git -C ../fhir_r5 sparse-checkout set packages/fhir_r5/lib/src/utils
+          ls ../fhir_r5/packages/fhir_r5/lib/src/utils/fhir_field_map.dart
+
       - name: Format, analyze & test each package
         run: |
           failed=""
