@@ -55,7 +55,7 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
   // Load and parse the JSON file
   final rawJson = File(searchParamsJsonPath).readAsStringSync();
-  final searchParamsRoot = jsonDecode(rawJson);
+  final searchParamsRoot = jsonDecode(rawJson) as Map<String, dynamic>;
 
   // Get all resource type strings from the fhirFieldMap
   final allResourceTypes = fhirFieldMap.keys.where(_isResourceType).toList();
@@ -69,16 +69,13 @@ void generateDbSearchParameters(FhirVersionConfig config) {
   }
 
   // Extract (expression, type, name) from each entry in the JSON
-  for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
-    final resource = entry['resource'];
-    final expression = resource['expression'] as String?;
-    final type = resource['type'] as String?;
-    final name = resource['name'] as String?;
+  for (final definition in searchParameterDefinitions(searchParamsRoot)) {
+    final expression = definition.expression;
+    final type = definition.type;
+    final name = definition.name;
     if (expression == null || type == null || name == null) continue;
 
-    final bases =
-        (resource['base'] as List<dynamic>?)?.cast<String>() ??
-        const <String>[];
+    final bases = definition.bases ?? const <String>[];
     for (final normalised in expressionFragments(expression, bases)) {
       final segments = normalised.split('.');
       if (segments.isEmpty) continue;
@@ -219,18 +216,14 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
     // Build a map of paramName -> [paths] for this resource type
     final paramPaths = <String, Set<String>>{};
-    for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
-      final resource = entry['resource'];
-      final name = resource['name'] as String?;
-      final expression = resource['expression'] as String?;
-      final bases = resource['base'] as List<dynamic>?;
+    for (final definition in searchParameterDefinitions(searchParamsRoot)) {
+      final name = definition.name;
+      final expression = definition.expression;
+      final bases = definition.bases;
       if (name == null || expression == null || bases == null) continue;
       if (!bases.contains(t)) continue;
 
-      for (final fragment in expressionFragments(
-        expression,
-        bases.cast<String>(),
-      )) {
+      for (final fragment in expressionFragments(expression, bases)) {
         if (fragment.startsWith('$t.')) {
           paramPaths.putIfAbsent(name, () => {}).add(fragment);
         }
@@ -292,7 +285,7 @@ bool _isResourceType(String typeName) {
 /// `reference` (to StructureDefinition, a canonical) in R5 and R6. `_id`
 /// and `_lastUpdated` are columns of the resources table and are not
 /// indexed here.
-String _metaParameterBlock(dynamic searchParamsRoot) {
+String _metaParameterBlock(Map<String, dynamic> searchParamsRoot) {
   const accessors = {
     'Resource.meta.tag': 'resource.meta?.tag ?? <fhir.Coding>[]',
     'Resource.meta.security': 'resource.meta?.security ?? <fhir.Coding>[]',
@@ -331,12 +324,11 @@ String _metaParameterBlock(dynamic searchParamsRoot) {
         ..writeln('      ),')
         ..writeln('    );')
         ..writeln('  }');
-  for (final entry in searchParamsRoot['entry'] as List<dynamic>) {
-    final resource = entry['resource'];
-    final bases = resource['base'] as List<dynamic>?;
-    final expression = resource['expression'] as String?;
-    final code = resource['code'] as String?;
-    final type = resource['type'] as String?;
+  for (final definition in searchParameterDefinitions(searchParamsRoot)) {
+    final bases = definition.bases;
+    final expression = definition.expression;
+    final code = definition.code;
+    final type = definition.type;
     if (bases == null || !bases.contains('Resource')) continue;
     if (expression == null || code == null || type == null) continue;
     final accessor = accessors[expression];

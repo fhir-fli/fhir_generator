@@ -19,6 +19,7 @@ export 'src/languages.dart';
 export 'src/load_field_map.dart';
 export 'src/parse_search_parameters.dart';
 export 'src/resource_utils.dart';
+export 'src/search_parameter_definitions.dart';
 export 'src/utility.dart';
 export 'src/writable_class.dart';
 export 'src/write_enums.dart';

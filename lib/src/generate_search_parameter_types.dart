@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fhir_generator/src/fhir_field_map_runtime.dart';
 import 'package:fhir_generator/src/fhir_version_config.dart';
 import 'package:fhir_generator/src/generate_db_search_parameters.dart';
+import 'package:fhir_generator/src/search_parameter_definitions.dart';
 
 /// Generates `search_parameter_types.dart`: what each search parameter IS.
 ///
@@ -48,27 +49,22 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
   // Every definition by canonical URL, so a composite's components can be
   // resolved to their types.
   final byUrl = <String, Map<String, dynamic>>{};
-  for (final entry in root['entry'] as List<dynamic>) {
-    final resource = (entry as Map<String, dynamic>)['resource'];
-    if (resource is Map<String, dynamic> && resource['url'] is String) {
-      byUrl[resource['url'] as String] = resource;
-    }
+  for (final definition in searchParameterDefinitions(root)) {
+    final url = definition.url;
+    if (url != null) byUrl[url] = definition.json;
   }
 
   var compositesSkipped = 0;
-  for (final entry in root['entry'] as List<dynamic>) {
-    final resource = (entry as Map<String, dynamic>)['resource'];
-    if (resource is! Map<String, dynamic>) continue;
-    if (resource['resourceType'] != 'SearchParameter') continue;
-
-    final code = resource['code'] as String?;
+  for (final definition in searchParameterDefinitions(root)) {
+    final resource = definition.json;
+    final code = definition.code;
     // R6's `resource` parameters (Bundle composition, message) are indexed
     // and searched as references: build.fhir.org/search.html 3.2.1.5.12,
     // read whole 2026-09-13, the reference type "is also be used to search
     // resource elements of type Resource".
-    final declaredType = resource['type'] as String?;
+    final declaredType = definition.type;
     final type = declaredType == 'resource' ? 'reference' : declaredType;
-    final bases = resource['base'] as List<dynamic>?;
+    final bases = definition.bases;
     if (code == null || type == null || bases == null) continue;
 
     final comparators =
@@ -94,11 +90,9 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
     // warning rather than guessed.
     final components = <(String, String)>[];
     var untyped = false;
-    for (final component
-        in (resource['component'] as List<dynamic>?) ?? const <dynamic>[]) {
-      final map = component as Map<String, dynamic>;
-      final definition = byUrl[map['definition'] as String?];
-      final componentType = definition?['type'] as String?;
+    for (final map in definition.components) {
+      final componentDefinition = byUrl[map['definition'] as String?];
+      final componentType = componentDefinition?['type'] as String?;
       final expression = map['expression'] as String?;
       if (componentType == null || expression == null) {
         untyped = true;
@@ -117,11 +111,11 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
 
     // `base` is a list: one definition serves several resource types, so
     // `individual-birthdate` lands on Patient, Person and RelatedPerson alike.
-    for (final base in bases.cast<String>()) {
+    for (final base in bases) {
       final mime =
           type == 'token' &&
           isMimeParameter(
-            resource['expression'] as String? ?? '',
+            definition.expression ?? '',
             [base],
             mimeElements,
           );

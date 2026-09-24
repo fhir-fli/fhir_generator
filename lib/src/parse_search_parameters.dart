@@ -31,17 +31,17 @@ Map<String, List<Map<String, String>>> _extractSearchParameters(
 ) {
   final resourceParameters = <String, List<Map<String, String>>>{};
 
-  for (final dynamic entry in data['entry'] as List<dynamic>) {
-    final resource =
-        (entry as Map<String, dynamic>)['resource'] as Map<String, dynamic>;
-    final baseList = resource['base'] as List<dynamic>;
-    final code = resource['code'] as String;
-    final type = resource['type'] as String;
-    final components = resource['component'] as List<dynamic>?;
-    final expression = resource['expression'] as String?;
+  for (final definition in searchParameterDefinitions(data)) {
+    // Every published definition carries base, code and type; one without
+    // them is a broken input and the null check says so.
+    final baseList = definition.bases!;
+    final code = definition.code!;
+    final type = definition.type!;
+    final components = definition.components;
+    final expression = definition.expression;
 
     for (final base in baseList) {
-      var resourceType = base as String;
+      var resourceType = base;
 
       // R6 ballot data bug: the SearchParameters of several new resources
       // (ClinicalAssessment, DeviceAlert, InsuranceProduct,
@@ -68,7 +68,7 @@ Map<String, List<Map<String, String>>> _extractSearchParameters(
       // form is [comp1]$[comp2] with each component typed by ANOTHER
       // SearchParameter (referenced by definition URL) — needs a dedicated
       // emission design. Use add() for them meanwhile.
-      if (components == null || components.isEmpty) {
+      if (components.isEmpty) {
         resourceParameters[resourceType]!.add(
           <String, String>{'code': code, 'type': type},
         );
