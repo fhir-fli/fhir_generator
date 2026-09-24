@@ -20,12 +20,12 @@ void writeBuilderEnums(Generator generator, FhirVersionConfig config) {
       continue;
     }
 
-    final enumValuesWithComments = _extractEnumValuesWithComments(
+    final enumValuesWithComments = extractEnumValuesWithComments(
       valueSet,
       generator.codesAndVS,
     );
 
-    final needsElementOnly = _needsElementOnly(enumValuesWithComments);
+    final elementOnly = needsElementOnly(enumValuesWithComments);
 
     if (enumValuesWithComments.isEmpty) {
       continue;
@@ -35,7 +35,7 @@ void writeBuilderEnums(Generator generator, FhirVersionConfig config) {
       enumName,
       enumValuesWithComments,
       valueSet,
-      needsElementOnly,
+      elementOnly,
     );
 
     writeBuilderEnumToFile(enumName, enumString, config);
@@ -62,123 +62,6 @@ void _generateBuilderEnumExports(FhirVersionConfig config) {
   writeBuilderPrimitiveTypes(exportEnums.join(), config);
 }
 
-bool _needsElementOnly(List<Map<String, String>> enumValues) {
-  return true; // Logic for determining if `elementOnly` is needed.
-}
-
-List<Map<String, String>> _extractEnumValuesWithComments(
-  Map<String, dynamic> resource,
-  Map<String, Map<String, dynamic>> codesAndVS,
-) {
-  final enumValuesWithComments = <Map<String, String>>[];
-
-  final compose = resource['compose'] as Map<String, dynamic>?;
-  final includes =
-      (compose?['include'] as List<dynamic>?)
-          ?.whereType<Map<String, dynamic>>()
-          .toList() ??
-      <Map<String, dynamic>>[];
-
-  for (final inclusion in includes) {
-    final systemUrl = inclusion['system'] as String?;
-    if (systemUrl != null) {
-      final newCodings = codesAndVS[systemUrl];
-
-      if (newCodings != null) {
-        enumValuesWithComments.addAll(
-          _extractEnumValuesFromCodeSystemWithComments(
-            newCodings,
-            system: systemUrl,
-          ),
-        );
-      } else {
-        // print('System URL $systemUrl not found in local data.');
-      }
-    }
-
-    final concepts =
-        (inclusion['concept'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .toList();
-
-    if (concepts != null) {
-      final version =
-          (codesAndVS[systemUrl]?['version'] ?? inclusion['version'])
-              as String?;
-      for (final concept in concepts) {
-        enumValuesWithComments.add({
-          'code': concept['code'] as String,
-          'display': _sanitizeComment(concept['display'] as String? ?? ''),
-          'definition': _sanitizeComment(
-            concept['definition'] as String? ?? '',
-          ),
-          if (systemUrl != null) 'system': systemUrl,
-          if (version != null) 'version': version,
-        });
-      }
-    }
-  }
-
-  if (resource['resourceType'] == 'CodeSystem') {
-    enumValuesWithComments.addAll(
-      _extractEnumValuesFromCodeSystemWithComments(
-        resource,
-        system: resource['url'] as String?,
-      ),
-    );
-  }
-
-  return enumValuesWithComments;
-}
-
-List<Map<String, String>> _extractEnumValuesFromCodeSystemWithComments(
-  Map<String, dynamic> codeSystem, {
-  String? system,
-}) {
-  final enumValuesWithComments = <Map<String, String>>[];
-  final version = codeSystem['version'] as String?;
-
-  void processConcepts(List<Map<String, dynamic>> concepts) {
-    for (final concept in concepts) {
-      enumValuesWithComments.add({
-        'code': concept['code'] as String,
-        'display': _sanitizeComment(concept['display'] as String? ?? ''),
-        'definition': _sanitizeComment(concept['definition'] as String? ?? ''),
-        if (system != null) 'system': system,
-        if (version != null) 'version': version,
-      });
-
-      final nestedConcepts =
-          (concept['concept'] as List<dynamic>?)
-              ?.whereType<Map<String, dynamic>>()
-              .toList();
-      if (nestedConcepts != null) {
-        processConcepts(nestedConcepts);
-      }
-    }
-  }
-
-  final topLevelConcepts =
-      (codeSystem['concept'] as List<dynamic>?)
-          ?.whereType<Map<String, dynamic>>()
-          .toList();
-
-  if (topLevelConcepts != null) {
-    processConcepts(topLevelConcepts);
-  }
-
-  return enumValuesWithComments;
-}
-
-String _fixValueDotValue(String value) =>
-    ['value', 'equals', 'validate', 'id', 'copy'].contains(value)
-        ? '${value}_'
-        : value == 'extension_'
-        ? 'extensionValue'
-        : value.endsWith('_')
-        ? '${value.substring(0, value.length - 1).snakeCaseToCamelCase}_'
-        : value.snakeCaseToCamelCase;
-
 String _buildBuilderEnumStringWithComments(
   String enumName,
   List<Map<String, String>> enumValuesWithComments,
@@ -191,7 +74,7 @@ String _buildBuilderEnumStringWithComments(
     final code = value['code']!;
     final display = value['display']!;
     final definition = value['definition']!;
-    final validEnumValue = _toValidEnumValue(code);
+    final validEnumValue = toValidEnumValue(code);
     final index = addedEnumValues.indexWhere((e) => e.value == validEnumValue);
     if (index == -1) {
       addedEnumValues.add(
@@ -217,12 +100,16 @@ String _buildBuilderEnumStringWithComments(
         )
         ..writeln("part of '../primitive_types.dart';\n");
 
-  final enumString = _writeRealEnum(enumName, addedEnumValues);
+  final enumString = writeRealEnum(
+    enumName,
+    addedEnumValues,
+    suffix: 'BuilderEnum',
+  );
   buffer.writeln(enumString);
 
   // If the ValueSet has a 'description', we add it as a doc comment
   if (valueSet.containsKey('description')) {
-    final description = _sanitizeComment(valueSet['description'].toString());
+    final description = sanitizeComment(valueSet['description'].toString());
     buffer.writeln('/// $description');
   }
 
@@ -342,11 +229,11 @@ String _buildBuilderEnumStringWithComments(
     buffer
       ..writeln('  /// ${value.value}')
       ..writeln(
-        '  static $builderEnumName ${_fixValueDotValue(value.value)} = $builderEnumName._(', // Removed 'final'
+        '  static $builderEnumName ${fixValueDotValue(value.value)} = $builderEnumName._(', // Removed 'final'
       )
       ..writeln("    valueString: '${value.code}',")
       ..writeln(
-        '  valueEnum: ${builderEnumName}Enum.${_fixValueDotValue(value.value)},',
+        '  valueEnum: ${builderEnumName}Enum.${fixValueDotValue(value.value)},',
       );
     // The CodeSystem the code is defined in, and its version: what a
     // `system|code` search matches on. This used to write the ValueSet's
@@ -363,7 +250,7 @@ String _buildBuilderEnumStringWithComments(
     }
     buffer
       ..writeln(
-        '    display: FhirStringBuilder._(valueString: ${_sanitizeDisplay(value.display)},),',
+        '    display: FhirStringBuilder._(valueString: ${sanitizeDisplay(value.display)},),',
       )
       ..writeln('  );');
   }
@@ -378,7 +265,7 @@ String _buildBuilderEnumStringWithComments(
     ..writeln('  static List<$builderEnumName> values = ['); // Removed 'final'
 
   for (final value in addedEnumValues) {
-    buffer.writeln('    ${_fixValueDotValue(value.value)},');
+    buffer.writeln('    ${fixValueDotValue(value.value)},');
   }
   buffer
     ..writeln('  ];\n')
@@ -409,159 +296,6 @@ String _buildBuilderEnumStringWithComments(
   return buffer.toString();
 }
 
-String _toValidEnumValue(String value) {
-  // Handle specific symbols by replacing them with the corresponding
-  // abbreviations
-  switch (value) {
-    case '=':
-      return 'eq';
-    case '!=':
-      return 'ne';
-    case '>':
-      return 'gt';
-    case '<':
-      return 'lt';
-    case '>=':
-      return 'ge';
-    case '<=':
-      return 'le';
-    default:
-      break;
-  }
-
-  // Process general cases: replace special characters with underscores
-  var modifiedValue = value
-      .replaceAll(' ', '_')
-      .replaceAll('/', '_')
-      .replaceAll('.', '_')
-      .replaceAll(':', '_');
-
-  if (modifiedValue == '-') {
-    modifiedValue = 'minus';
-  } else if (modifiedValue == '+') {
-    modifiedValue = 'plus';
-  } else {
-    modifiedValue = modifiedValue.replaceAll('-', '_').replaceAll('+', '_');
-  }
-
-  final requiresUnderscore = <String>[
-    'element',
-    'Element',
-    'List',
-    'int',
-    'empty',
-    'display',
-    'contains',
-    'system',
-    'index',
-  ];
-
-  // Append an underscore to avoid reserved words like `element`
-  if (requiresUnderscore.contains(modifiedValue)) {
-    modifiedValue = '${modifiedValue}_';
-  }
-
-  // Ensure that enum values that start with numbers are prefixed with 'value'
-  if (RegExp('^[0-9]').hasMatch(modifiedValue)) {
-    modifiedValue = 'value$modifiedValue';
-  }
-
-  return modifiedValue.fhirFieldToDartName;
-}
-
-String _writeRealEnum(String enumName, List<EnumValue> addedEnumValues) {
-  final thisEnum = '${enumName}BuilderEnum';
-  final buffer =
-      StringBuffer()
-        ..writeln('/// Actual enum for $enumName')
-        ..writeln('enum $thisEnum {');
-
-  for (final value in addedEnumValues) {
-    buffer
-      ..writeln('  /// ${value.code}')
-      ..writeln('  ${_fixValueDotValue(value.value)},');
-  }
-  buffer
-    ..writeln(';')
-    ..writeln('/// Converts the enum value to a string.')
-    ..writeln('String toJson() => toString();\n')
-    ..writeln('/// Returns the enum value as a string.')
-    ..writeln('@override')
-    ..writeln('String toString() {')
-    ..writeln('  switch (this) {');
-
-  for (final value in addedEnumValues) {
-    buffer
-      ..writeln('    case $thisEnum.${_fixValueDotValue(value.value)}:')
-      ..writeln("      return '${value.code}';");
-  }
-  buffer
-    ..writeln('}\n}')
-    ..writeln(
-      '/// Converts a string/JSON value to the corresponding enum value.',
-    )
-    ..writeln('static $thisEnum? fromJson(dynamic json,) {')
-    ..writeln('  if (json == null || json is! String) {')
-    ..writeln('    return null;')
-    ..writeln('  }')
-    ..writeln(' return $thisEnum.fromString(json);')
-    ..writeln('}\n');
-
-  buffer
-    ..writeln('/// Converts a string to the corresponding enum value.')
-    ..writeln('static $thisEnum? fromString(String? value,) {')
-    ..writeln('  if(value == null) {')
-    ..writeln('    return null;')
-    ..writeln('  }')
-    ..writeln('  switch (value) {');
-
-  for (final value in addedEnumValues) {
-    buffer
-      ..writeln(
-        "    case '${value.code}':",
-      )
-      ..writeln(
-        '      return $thisEnum.${_fixValueDotValue(value.value)};',
-      );
-  }
-  buffer
-    ..writeln('  }')
-    ..writeln('  return null;')
-    ..writeln('}\n}');
-  return buffer.toString();
-}
-
-String _sanitizeComment(String comment) {
-  // Replace multiple newlines or carriage returns with a single space
-  return formatComment(
-    comment
-        .replaceAll(RegExp(r'[\r\n]+'), ' ')
-        .replaceAll(RegExp('[ ]{2,}'), ' ')
-        .trim(),
-  ).replaceFirst('/// ', '');
-}
-
-String _sanitizeDisplay(String comment) {
-  final newComment =
-      comment
-          .replaceAll(RegExp(r'[\r\n]+'), ' ')
-          .replaceAll(RegExp('[ ]{2,}'), ' ')
-          .replaceAll('///', '')
-          .replaceAll('  ', ' ')
-          .trim();
-  // A Dart string literal: the quote that wraps it is the one the text uses
-  // least, and only that quote, the backslash and `$` are escaped. R5's
-  // LinkRelationTypes has a display with both kinds of quote; wrapping it
-  // in double quotes unescaped did not compile, and escaping `"` inside
-  // single quotes drew the analyzer's unnecessary_string_escapes.
-  final escaped = newComment.replaceAll(r'\', r'\\').replaceAll(r'$', r'\$');
-  if (escaped.contains("'") && !escaped.contains('"')) {
-    return '"$escaped"';
-  }
-  return "'${escaped.replaceAll("'", r"\'")}'";
-}
-
-// You'll also need to update your _writeAllLanguages function to use the builder generator:
 void _writeAllLanguagesBuilder(FhirVersionConfig config) {
   if (['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(config.version)) {
     final generator = LanguageBuilderEnumGenerator();
