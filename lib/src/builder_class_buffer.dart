@@ -1121,7 +1121,6 @@ void _writeBuilderSetChildByName(
             ..writeln('          // Try to convert list of primitive types')
             ..writeln('          final convertedList = <$innerType>[];')
             ..writeln('          for (final element in child) {')
-            ..writeln('            try {')
             ..writeln('              final stringValue = element.toString();');
 
           if (isNumberType) {
@@ -1151,8 +1150,10 @@ void _writeBuilderSetChildByName(
                 '                final converted = $innerType(stringValue);',
               )
               ..writeln('                convertedList.add(converted);')
-              ..writeln('              } catch (e) {')
-              ..writeln('                // Continue if enum creation fails')
+              ..writeln('              } on FormatException {')
+              ..writeln(
+                '                // Not a FHIR code (_validateCode); try the next shape',
+              )
               ..writeln('              }');
           } else {
             buffer
@@ -1165,9 +1166,6 @@ void _writeBuilderSetChildByName(
           }
 
           buffer
-            ..writeln('            } catch (e) {')
-            ..writeln('              // Continue if conversion fails')
-            ..writeln('            }')
             ..writeln('          }')
             ..writeln('          if (convertedList.isNotEmpty) {')
             ..writeln('            $fieldName = convertedList;')
@@ -1175,7 +1173,6 @@ void _writeBuilderSetChildByName(
             ..writeln('          }')
             ..writeln('        } else if (child is PrimitiveTypeBuilder) {')
             ..writeln('          // Try to convert a single primitive')
-            ..writeln('          try {')
             ..writeln('            final stringValue = child.toString();');
 
           if (isNumberType) {
@@ -1211,8 +1208,10 @@ void _writeBuilderSetChildByName(
                 '              $fieldName = [...($fieldName ?? []), converted,];',
               )
               ..writeln('              return;')
-              ..writeln('            } catch (e) {')
-              ..writeln('              // Continue if enum creation fails')
+              ..writeln('            } on FormatException {')
+              ..writeln(
+                '              // Not a FHIR code (_validateCode); try the next shape',
+              )
               ..writeln('            }');
           } else {
             buffer
@@ -1226,11 +1225,6 @@ void _writeBuilderSetChildByName(
               ..writeln('              return;')
               ..writeln('            }');
           }
-
-          buffer
-            ..writeln('          } catch (e) {')
-            ..writeln('            // Continue if conversion fails')
-            ..writeln('          }');
         }
 
         buffer
@@ -1252,7 +1246,6 @@ void _writeBuilderSetChildByName(
             ..writeln(
               '          // Try to convert from one primitive type to another',
             )
-            ..writeln('          try {')
             ..writeln('            final stringValue = child.toString();');
 
           if (isNumberType) {
@@ -1284,8 +1277,10 @@ void _writeBuilderSetChildByName(
               )
               ..writeln('              $fieldName = converted;')
               ..writeln('              return;')
-              ..writeln('            } catch (e) {')
-              ..writeln('              // Continue if enum creation fails')
+              ..writeln('            } on FormatException {')
+              ..writeln(
+                '              // Not a FHIR code (_validateCode); try the next shape',
+              )
               ..writeln('            }');
           } else {
             buffer
@@ -1297,11 +1292,6 @@ void _writeBuilderSetChildByName(
               ..writeln('              return;')
               ..writeln('            }');
           }
-
-          buffer
-            ..writeln('          } catch (e) {')
-            ..writeln('            // Continue if conversion fails')
-            ..writeln('          }');
         }
 
         buffer
