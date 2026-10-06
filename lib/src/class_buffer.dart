@@ -15,9 +15,8 @@ import 'package:fhir_generator/fhir_generator.dart';
       StringBuffer()
         ..writeln("import 'dart:convert';")
         ..writeln("import 'package:$fhirVersion/$fhirVersion.dart';")
-        ..writeln("import 'package:yaml/yaml.dart';\n");
-
-  buffer.writeln("part '$fileName.g.dart';");
+        ..writeln("import 'package:yaml/yaml.dart';\n")
+        ..writeln("part '$fileName.g.dart';");
 
   final polymorphicFields = <Field>[];
   for (final writableClass in classes.values) {

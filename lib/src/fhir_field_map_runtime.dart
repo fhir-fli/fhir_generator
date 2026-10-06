@@ -2,7 +2,8 @@
 ///
 /// This mirrors the [FhirField] class and [fhirFieldMap] that get generated
 /// into the output packages (e.g., `fhir_r4/lib/src/utils/fhir_field_map.dart`),
-/// but this version lives in the generator itself for use during code generation.
+/// but this version lives in the generator itself for use during code
+/// generation.
 library;
 
 /// A single FHIR field descriptor.

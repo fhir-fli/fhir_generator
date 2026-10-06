@@ -190,21 +190,23 @@ void generateSearchParameterTypes(FhirVersionConfig config) {
 
   final outputFile = File(
     '${config.dbSearchDirectory}/search_parameter_types.dart',
-  );
-  outputFile.writeAsStringSync(buffer.toString());
+  )..writeAsStringSync(buffer.toString());
   // Emit formatted output. search_parameters.dart is committed formatted and
   // its generator does not do this, so every regeneration produces a 14,000
   // line whitespace diff that hides whatever really changed.
   Process.runSync('dart', ['format', outputFile.path]);
+  final skipped =
+      compositesSkipped == 0 ? '' : ', $compositesSkipped composites skipped';
   stdout.writeln(
     'search_parameter_types.dart: ${resourceTypes.length} resource types, '
     '${byResource.values.fold<int>(0, (n, m) => n + m.length)} parameters'
-    '${compositesSkipped == 0 ? '' : ', $compositesSkipped composites skipped'}',
+    '$skipped',
   );
 }
 
 /// Every element path bound to the mimetypes value set, read from the
-/// StructureDefinitions: `Attachment.contentType`, `CapabilityStatement.format`,
+/// StructureDefinitions: `Attachment.contentType`,
+/// `CapabilityStatement.format`,
 /// `Subscription.channel.payload` (R4B), `Subscription.contentType` (R5), and
 /// so on. Which parameters are mime types is data, not a list to type in.
 Set<String> mimeBoundElements(FhirVersionConfig config) {

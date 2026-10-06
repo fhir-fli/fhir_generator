@@ -161,7 +161,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln(
           '    final paramValue = '
-          r"(modifier != null ? '${modifier.toString()}${value.toString()}' : value.toString());",
+          r"(modifier != null ? '${modifier.toString()}${value.toString()}' : "
+          'value.toString());',
         )
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
@@ -214,7 +215,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln('    final paramValue =')
         ..writeln(
-          r"        modifier != null ? '${modifier}${value}' : value.toString();",
+          r"        modifier != null ? '${modifier}${value}' : "
+          'value.toString();',
         )
         ..writeln("    addParameterValue('$wireCode', paramValue);")
         ..writeln('    return this;')
@@ -231,7 +233,8 @@ void _writeSearchParameterMethod(
         )
         ..writeln('    final numberPart =')
         ..writeln(
-          r"        modifier != null ? '${modifier}${value}' : value.toString();",
+          r"        modifier != null ? '${modifier}${value}' : "
+          'value.toString();',
         )
         ..writeln('    final paramValue = (system == null && unit == null)')
         ..writeln('        ? numberPart')
@@ -271,10 +274,9 @@ void _updateSearchExports(FhirVersionConfig config) {
     '${files.map((file) => "export '$file';").join('\n')}\n',
   );
 
-  final parentBarrel = File(
+  File(
     '${Directory(config.searchesDirectory).parent.path}/searches.dart',
-  );
-  parentBarrel.writeAsStringSync(
+  ).writeAsStringSync(
     '${files.map((file) => "export 'searches/$file';").join('\n')}\n',
   );
 }

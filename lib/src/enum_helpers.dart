@@ -235,9 +235,7 @@ String writeRealEnum(
     ..writeln('    return null;')
     ..writeln('  }')
     ..writeln(' return $thisEnum.fromString(json);')
-    ..writeln('}\n');
-
-  buffer
+    ..writeln('}\n')
     ..writeln('/// Converts a string to the corresponding enum value.')
     ..writeln('static $thisEnum? fromString(String? value) {')
     ..writeln('  if(value == null) {')

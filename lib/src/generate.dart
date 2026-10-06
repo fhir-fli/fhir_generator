@@ -94,7 +94,8 @@ void _generatePolymorphicPartsFromClasses(
         polymorphicBuffer
           ..writeln(formatComment(field.comment))
           ..writeln(
-            'abstract class $fieldName extends DataType implements PolymorphicType {}',
+            'abstract class $fieldName extends DataType implements '
+            'PolymorphicType {}',
           );
       }
       allTypes.add(fieldName);

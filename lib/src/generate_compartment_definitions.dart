@@ -91,7 +91,8 @@ void generateCompartmentDefinitions(FhirVersionConfig config) {
         )
         ..writeln('/// published definition with no parameter is not here.')
         ..writeln(
-          'const Map<String, Map<String, List<String>>> compartmentDefinitions = {',
+          'const Map<String, Map<String, List<String>>> compartmentDefinitions '
+          '= {',
         );
   final codes = compartments.keys.toList()..sort();
   for (final code in codes) {

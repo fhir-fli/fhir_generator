@@ -269,12 +269,10 @@ String _buildEnumStringWithComments(
     ..writeln('  };\n')
     ..writeln('  /// String representation')
     ..writeln('  @override')
-    ..writeln("  String toString() => valueString ?? '';\n");
-
-  buffer.writeln(_copyWithFunction(enumName));
-  buffer.writeln('}\n');
-
-  buffer.writeln(copyWithClass(enumName));
+    ..writeln("  String toString() => valueString ?? '';\n")
+    ..writeln(_copyWithFunction(enumName))
+    ..writeln('}\n')
+    ..writeln(copyWithClass(enumName));
 
   return buffer.toString();
 }
@@ -354,7 +352,10 @@ void _writeAllLanguages(FhirVersionConfig config) {
 
 class LanguageEnumGenerator {
   String generateFromValueSet(Map<String, dynamic> valueSet) {
-    final concepts = valueSet['compose']['include'][0]['concept'] as List;
+    final compose = valueSet['compose'] as Map<String, dynamic>;
+    final include = (compose['include'] as List).cast<Map<String, dynamic>>();
+    final concepts =
+        (include[0]['concept'] as List).cast<Map<String, dynamic>>();
 
     // Collect all language combinations
     final combinations = <LanguageCombination>[];
@@ -363,7 +364,8 @@ class LanguageEnumGenerator {
       final code = concept['code'] as String;
 
       // Add designations if they exist
-      final designations = concept['designation'] as List?;
+      final designations =
+          (concept['designation'] as List?)?.cast<Map<String, dynamic>>();
       if (designations != null) {
         for (final designation in designations) {
           final language = designation['language'] as String;
@@ -384,66 +386,67 @@ class LanguageEnumGenerator {
   }
 
   String _generateDartClass(List<LanguageCombination> combinations) {
-    final buffer = StringBuffer();
-
-    // File header
-    buffer.writeln(
-      '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
-    );
-    buffer.writeln('// ignore_for_file: constant_identifier_names');
-    buffer.writeln("part of '../primitive_types.dart';");
-    buffer.writeln();
-
-    // Generate enum
-    buffer.writeln('/// Actual enum for AllLanguages');
-    buffer.writeln('enum AllLanguagesEnum {');
+    final buffer =
+        StringBuffer()
+          // File header
+          ..writeln(
+            '// ignore_for_file: unused_element_parameter, non_constant_identifier_names',
+          )
+          ..writeln('// ignore_for_file: constant_identifier_names')
+          ..writeln("part of '../primitive_types.dart';")
+          ..writeln()
+          // Generate enum
+          ..writeln('/// Actual enum for AllLanguages')
+          ..writeln('enum AllLanguagesEnum {');
 
     final enumValues =
         combinations.map((c) => c.enumName).toSet().toList()..sort();
     for (var i = 0; i < enumValues.length; i++) {
       final isLast = i == enumValues.length - 1;
-      buffer.writeln('  /// ${_getEnumComment(enumValues[i], combinations)}');
-      buffer.writeln("  ${enumValues[i]}${isLast ? ';' : ','}");
-      buffer.writeln();
+      buffer
+        ..writeln('  /// ${_getEnumComment(enumValues[i], combinations)}')
+        ..writeln("  ${enumValues[i]}${isLast ? ';' : ','}")
+        ..writeln();
     }
 
     // Enum methods
-    buffer.writeln('  /// Converts the enum value to a string.');
-    buffer.writeln('  String toJson() => toString();');
-    buffer.writeln();
-    buffer.writeln('  /// Returns the enum value as a string.');
-    buffer.writeln('  @override');
-    buffer.writeln('  String toString() {');
-    buffer.writeln('    switch (this) {');
+    buffer
+      ..writeln('  /// Converts the enum value to a string.')
+      ..writeln('  String toJson() => toString();')
+      ..writeln()
+      ..writeln('  /// Returns the enum value as a string.')
+      ..writeln('  @override')
+      ..writeln('  String toString() {')
+      ..writeln('    switch (this) {');
 
     for (final enumValue in enumValues) {
       final combo = combinations.firstWhere((c) => c.enumName == enumValue);
-      buffer.writeln('      case AllLanguagesEnum.$enumValue:');
-      buffer.writeln("        return '${combo.languageCode}';");
+      buffer
+        ..writeln('      case AllLanguagesEnum.$enumValue:')
+        ..writeln("        return '${combo.languageCode}';");
     }
 
-    buffer.writeln('    }');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // fromJson and fromString methods
-    buffer.writeln(
-      '  /// Converts a string/JSON value to the corresponding enum value.',
-    );
-    buffer.writeln('  static AllLanguagesEnum? fromJson(dynamic json) {');
-    buffer.writeln('    if (json == null || json is! String) {');
-    buffer.writeln('      return null;');
-    buffer.writeln('    }');
-    buffer.writeln('    return AllLanguagesEnum.fromString(json);');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    buffer.writeln('  /// Converts a string to the corresponding enum value.');
-    buffer.writeln('  static AllLanguagesEnum? fromString(String? value) {');
-    buffer.writeln('    if (value == null) {');
-    buffer.writeln('      return null;');
-    buffer.writeln('    }');
-    buffer.writeln('    switch (value) {');
+    buffer
+      ..writeln('    }')
+      ..writeln('  }')
+      ..writeln()
+      // fromJson and fromString methods
+      ..writeln(
+        '  /// Converts a string/JSON value to the corresponding enum value.',
+      )
+      ..writeln('  static AllLanguagesEnum? fromJson(dynamic json) {')
+      ..writeln('    if (json == null || json is! String) {')
+      ..writeln('      return null;')
+      ..writeln('    }')
+      ..writeln('    return AllLanguagesEnum.fromString(json);')
+      ..writeln('  }')
+      ..writeln()
+      ..writeln('  /// Converts a string to the corresponding enum value.')
+      ..writeln('  static AllLanguagesEnum? fromString(String? value) {')
+      ..writeln('    if (value == null) {')
+      ..writeln('      return null;')
+      ..writeln('    }')
+      ..writeln('    switch (value) {');
 
     final groupedByCode = <String, List<String>>{};
     for (final combo in combinations) {
@@ -453,227 +456,222 @@ class LanguageEnumGenerator {
     }
 
     for (final entry in groupedByCode.entries) {
-      buffer.writeln("      case '${entry.key}':");
-      buffer.writeln(
-        '        return AllLanguagesEnum.${entry.value.first}; // Default to first available',
-      );
+      buffer
+        ..writeln("      case '${entry.key}':")
+        ..writeln(
+          '        return AllLanguagesEnum.${entry.value.first}; // Default to first available',
+        );
     }
 
-    buffer.writeln('    }');
-    buffer.writeln('    return null;');
-    buffer.writeln('  }');
-    buffer.writeln('}');
-    buffer.writeln();
-
-    // Generate main class
-    buffer.writeln(
-      '/// Common language codes from BCP-47 with multilingual display names',
-    );
-    buffer.writeln('class AllLanguages extends FhirCodeEnum {');
-    buffer.writeln('  // Private underscore constructor for internal use.');
-    buffer.writeln('  const AllLanguages._({');
-    buffer.writeln('    required super.valueString,');
-    buffer.writeln('    this.valueEnum,');
-    buffer.writeln('    super.system,');
-    buffer.writeln('    super.version,');
-    buffer.writeln('    super.display,');
-    buffer.writeln('    super.element,');
-    buffer.writeln('    super.id,');
-    buffer.writeln('    super.extension_,');
-    buffer.writeln('    super.disallowExtensions,');
-    buffer.writeln('  }) : super._();');
-    buffer.writeln();
-
-    // Factory constructor
-    buffer.writeln('  /// Public factory constructor');
-    buffer.writeln('   // ignore: sort_unnamed_constructors_first');
-    buffer.writeln('  factory AllLanguages(');
-    buffer.writeln('    String? rawValue, {');
-    buffer.writeln('    FhirUri? system,');
-    buffer.writeln('    FhirString? version,');
-    buffer.writeln('    FhirString? display,');
-    buffer.writeln('    Element? element,');
-    buffer.writeln('    FhirString? id,');
-    buffer.writeln('    List<FhirExtension>? extension_,');
-    buffer.writeln('    bool? disallowExtensions,');
-    buffer.writeln('  }) {');
-    buffer.writeln(
-      '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
-    );
-    buffer.writeln(
-      '    final valueEnum = AllLanguagesEnum.fromString(valueString);',
-    );
-    buffer.writeln('    return AllLanguages._(');
-    buffer.writeln('      valueString: valueString,');
-    buffer.writeln('      valueEnum: valueEnum,');
-    buffer.writeln('      system: system,');
-    buffer.writeln('      version: version,');
-    buffer.writeln('      display: display,');
-    buffer.writeln('      element: element,');
-    buffer.writeln('      id: id,');
-    buffer.writeln('      extension_: extension_,');
-    buffer.writeln('      disallowExtensions: disallowExtensions,');
-    buffer.writeln('    );');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    // fromJson factory
-    buffer.writeln(
-      '  /// Factory constructor to create [AllLanguages] from JSON.',
-    );
-    buffer.writeln(
-      '  factory AllLanguages.fromJson(Map<String, dynamic> json) {',
-    );
-    buffer.writeln("    final value = json['value'] as String?;");
-    buffer.writeln('    final valueEnum = AllLanguagesEnum.fromString(value);');
-    buffer.writeln(
-      "    final elementJson = json['_value'] as Map<String, dynamic>?;",
-    );
-    buffer.writeln(
-      '    final element = elementJson != null ? Element.fromJson(elementJson) : null;',
-    );
-    buffer.writeln('    if (value == null && element != null) {');
-    buffer.writeln(
-      '      return AllLanguages._(valueString: null, element: element);',
-    );
-    buffer.writeln('    } else if (value == null && element == null) {');
-    buffer.writeln(
-      "      throw ArgumentError('AllLanguages cannot be constructed from JSON.');",
-    );
-    buffer.writeln('    }');
-    buffer.writeln('    return AllLanguages._(');
-    buffer.writeln('      valueString: value,');
-    buffer.writeln('      valueEnum: valueEnum,');
-    buffer.writeln('      element: element,');
-    buffer.writeln('    );');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    buffer.writeln('  /// An actual enum that can be used for AllLanguages');
-    buffer.writeln('  final AllLanguagesEnum? valueEnum;');
-    buffer.writeln();
+    buffer
+      ..writeln('    }')
+      ..writeln('    return null;')
+      ..writeln('  }')
+      ..writeln('}')
+      ..writeln()
+      // Generate main class
+      ..writeln(
+        '/// Common language codes from BCP-47 with multilingual display names',
+      )
+      ..writeln('class AllLanguages extends FhirCodeEnum {')
+      ..writeln('  // Private underscore constructor for internal use.')
+      ..writeln('  const AllLanguages._({')
+      ..writeln('    required super.valueString,')
+      ..writeln('    this.valueEnum,')
+      ..writeln('    super.system,')
+      ..writeln('    super.version,')
+      ..writeln('    super.display,')
+      ..writeln('    super.element,')
+      ..writeln('    super.id,')
+      ..writeln('    super.extension_,')
+      ..writeln('    super.disallowExtensions,')
+      ..writeln('  }) : super._();')
+      ..writeln()
+      // Factory constructor
+      ..writeln('  /// Public factory constructor')
+      ..writeln('   // ignore: sort_unnamed_constructors_first')
+      ..writeln('  factory AllLanguages(')
+      ..writeln('    String? rawValue, {')
+      ..writeln('    FhirUri? system,')
+      ..writeln('    FhirString? version,')
+      ..writeln('    FhirString? display,')
+      ..writeln('    Element? element,')
+      ..writeln('    FhirString? id,')
+      ..writeln('    List<FhirExtension>? extension_,')
+      ..writeln('    bool? disallowExtensions,')
+      ..writeln('  }) {')
+      ..writeln(
+        '    final valueString = rawValue != null ? FhirCode._validateCode(rawValue) : null;',
+      )
+      ..writeln(
+        '    final valueEnum = AllLanguagesEnum.fromString(valueString);',
+      )
+      ..writeln('    return AllLanguages._(')
+      ..writeln('      valueString: valueString,')
+      ..writeln('      valueEnum: valueEnum,')
+      ..writeln('      system: system,')
+      ..writeln('      version: version,')
+      ..writeln('      display: display,')
+      ..writeln('      element: element,')
+      ..writeln('      id: id,')
+      ..writeln('      extension_: extension_,')
+      ..writeln('      disallowExtensions: disallowExtensions,')
+      ..writeln('    );')
+      ..writeln('  }')
+      ..writeln()
+      // fromJson factory
+      ..writeln(
+        '  /// Factory constructor to create [AllLanguages] from JSON.',
+      )
+      ..writeln(
+        '  factory AllLanguages.fromJson(Map<String, dynamic> json) {',
+      )
+      ..writeln("    final value = json['value'] as String?;")
+      ..writeln('    final valueEnum = AllLanguagesEnum.fromString(value);')
+      ..writeln(
+        "    final elementJson = json['_value'] as Map<String, dynamic>?;",
+      )
+      ..writeln(
+        '    final element = elementJson != null ? Element.fromJson(elementJson) : null;',
+      )
+      ..writeln('    if (value == null && element != null) {')
+      ..writeln(
+        '      return AllLanguages._(valueString: null, element: element);',
+      )
+      ..writeln('    } else if (value == null && element == null) {')
+      ..writeln(
+        "      throw ArgumentError('AllLanguages cannot be constructed from JSON.');",
+      )
+      ..writeln('    }')
+      ..writeln('    return AllLanguages._(')
+      ..writeln('      valueString: value,')
+      ..writeln('      valueEnum: valueEnum,')
+      ..writeln('      element: element,')
+      ..writeln('    );')
+      ..writeln('  }')
+      ..writeln()
+      ..writeln('  /// An actual enum that can be used for AllLanguages')
+      ..writeln('  final AllLanguagesEnum? valueEnum;')
+      ..writeln();
 
     // Generate static constants
     for (final combo in combinations) {
-      buffer.writeln(
-        '  /// ${combo.displayText} (${combo.languageCode} in ${combo.displayLanguage})',
-      );
-      buffer.writeln(
-        '  static const AllLanguages ${combo.enumName} = AllLanguages._(',
-      );
-      buffer.writeln("    valueString: '${combo.languageCode}',");
-      buffer.writeln('    valueEnum: AllLanguagesEnum.${combo.enumName},');
-      buffer.writeln("    system: FhirUri._(valueString: 'urn:ietf:bcp:47'),");
-      buffer.writeln(
-        "    display: FhirString._(valueString: '${_escapeString(combo.displayText)}'),",
-      );
-      buffer.writeln('  );');
-      buffer.writeln();
+      buffer
+        ..writeln(
+          '  /// ${combo.displayText} (${combo.languageCode} in ${combo.displayLanguage})',
+        )
+        ..writeln(
+          '  static const AllLanguages ${combo.enumName} = AllLanguages._(',
+        )
+        ..writeln("    valueString: '${combo.languageCode}',")
+        ..writeln('    valueEnum: AllLanguagesEnum.${combo.enumName},')
+        ..writeln("    system: FhirUri._(valueString: 'urn:ietf:bcp:47'),")
+        ..writeln(
+          "    display: FhirString._(valueString: '${_escapeString(combo.displayText)}'),",
+        )
+        ..writeln('  );')
+        ..writeln();
     }
 
     // Values list
-    buffer.writeln('  /// List of all enum-like values');
-    buffer.writeln('  static final List<AllLanguages> values = [');
+    buffer
+      ..writeln('  /// List of all enum-like values')
+      ..writeln('  static final List<AllLanguages> values = [');
     for (final combo in combinations) {
       buffer.writeln('    ${combo.enumName},');
     }
-    buffer.writeln('  ];');
-    buffer.writeln();
-
-    // Standard methods (withElement, toJson, toString, clone, copyWith)
-    buffer.writeln('  /// Returns the enum value with an element attached');
-    buffer.writeln('  AllLanguages withElement(Element? newElement) {');
-    buffer.writeln('    return AllLanguages._(');
-    buffer.writeln('      valueString: valueString,');
-    buffer.writeln('      element: newElement,');
-    buffer.writeln('    );');
-    buffer.writeln('  }');
-    buffer.writeln();
-
-    buffer.writeln(
-      '  /// Serializes the instance to JSON with standardized keys',
-    );
-    buffer.writeln('  @override');
-    buffer.writeln('  Map<String, dynamic> toJson() => {');
-    buffer.writeln(
-      "    'value': (valueString?.isEmpty ?? false) ? null : valueString,",
-    );
-    buffer.writeln("    if (element != null) '_value': element!.toJson(),");
-    buffer.writeln('  };');
-    buffer.writeln();
-
-    buffer.writeln('  /// String representation');
-    buffer.writeln('  @override');
-    buffer.writeln("  String toString() => valueString ?? '';");
-    buffer.writeln();
-
-    buffer.writeln('  @override');
-    buffer.writeln('  AllLanguages clone() => copyWith();');
-    buffer.writeln();
-
-    buffer.writeln(
-      '  /// Creates a new instance with the specified fields replaced.',
-    );
-    buffer.writeln('  @override');
-    buffer.writeln('  AllLanguagesCopyWithImpl<AllLanguages> get copyWith =>');
-    buffer.writeln('      AllLanguagesCopyWithImpl<AllLanguages>(');
-    buffer.writeln('        this,');
-    buffer.writeln('        (v) => v as AllLanguages,');
-    buffer.writeln('      );');
-    buffer.writeln('}');
-    buffer.writeln();
-
-    // CopyWith implementation
-    buffer.writeln(
-      '/// The generated implementation of the copyWith helper for AllLanguages.',
-    );
-    buffer.writeln(
-      r'class AllLanguagesCopyWithImpl<T> extends $FhirCodeCopyWithImpl<T> {',
-    );
-    buffer.writeln('  /// Constructor for the copyWith implementation.');
-    buffer.writeln('  AllLanguagesCopyWithImpl(super._value, super._then);');
-    buffer.writeln();
-    buffer.writeln('  @override');
-    buffer.writeln('  T call({');
-    buffer.writeln('    Object? newValue = fhirSentinel,');
-    buffer.writeln('    Object? element = fhirSentinel,');
-    buffer.writeln('    Object? id = fhirSentinel,');
-    buffer.writeln('    Object? extension_ = fhirSentinel,');
-    buffer.writeln('    Object? disallowExtensions = fhirSentinel,');
-    buffer.writeln('  }) {');
-    buffer.writeln(
-      '    if (!identical(newValue, fhirSentinel) && newValue is! String?) {',
-    );
-    buffer.writeln('      throw ArgumentError(');
-    buffer.writeln(
-      r"        'newValue must be a String or null, but found ${newValue.runtimeType}',",
-    );
-    buffer.writeln("        'newValue',");
-    buffer.writeln('      );');
-    buffer.writeln('    }');
-    buffer.writeln('    return _then(');
-    buffer.writeln('      AllLanguages(');
-    buffer.writeln('        identical(newValue, fhirSentinel)');
-    buffer.writeln('            ? _value.valueString');
-    buffer.writeln('            : newValue as String?,');
-    buffer.writeln('        element: identical(element, fhirSentinel)');
-    buffer.writeln('            ? _value.element');
-    buffer.writeln('            : element as Element?,');
-    buffer.writeln(
-      '        id: identical(id, fhirSentinel) ? _value.id : id as FhirString?,',
-    );
-    buffer.writeln('        extension_: identical(extension_, fhirSentinel)');
-    buffer.writeln('            ? _value.extension_');
-    buffer.writeln('            : extension_ as List<FhirExtension>?,');
-    buffer.writeln(
-      '        disallowExtensions: identical(disallowExtensions, fhirSentinel)',
-    );
-    buffer.writeln('            ? _value.disallowExtensions');
-    buffer.writeln('            : disallowExtensions as bool?,');
-    buffer.writeln('      ),');
-    buffer.writeln('    );');
-    buffer.writeln('  }');
-    buffer.writeln('}');
+    buffer
+      ..writeln('  ];')
+      ..writeln()
+      // Standard methods (withElement, toJson, toString, clone, copyWith)
+      ..writeln('  /// Returns the enum value with an element attached')
+      ..writeln('  AllLanguages withElement(Element? newElement) {')
+      ..writeln('    return AllLanguages._(')
+      ..writeln('      valueString: valueString,')
+      ..writeln('      element: newElement,')
+      ..writeln('    );')
+      ..writeln('  }')
+      ..writeln()
+      ..writeln(
+        '  /// Serializes the instance to JSON with standardized keys',
+      )
+      ..writeln('  @override')
+      ..writeln('  Map<String, dynamic> toJson() => {')
+      ..writeln(
+        "    'value': (valueString?.isEmpty ?? false) ? null : valueString,",
+      )
+      ..writeln("    if (element != null) '_value': element!.toJson(),")
+      ..writeln('  };')
+      ..writeln()
+      ..writeln('  /// String representation')
+      ..writeln('  @override')
+      ..writeln("  String toString() => valueString ?? '';")
+      ..writeln()
+      ..writeln('  @override')
+      ..writeln('  AllLanguages clone() => copyWith();')
+      ..writeln()
+      ..writeln(
+        '  /// Creates a new instance with the specified fields replaced.',
+      )
+      ..writeln('  @override')
+      ..writeln('  AllLanguagesCopyWithImpl<AllLanguages> get copyWith =>')
+      ..writeln('      AllLanguagesCopyWithImpl<AllLanguages>(')
+      ..writeln('        this,')
+      ..writeln('        (v) => v as AllLanguages,')
+      ..writeln('      );')
+      ..writeln('}')
+      ..writeln()
+      // CopyWith implementation
+      ..writeln(
+        '/// The generated implementation of the copyWith helper for AllLanguages.',
+      )
+      ..writeln(
+        r'class AllLanguagesCopyWithImpl<T> extends $FhirCodeCopyWithImpl<T> {',
+      )
+      ..writeln('  /// Constructor for the copyWith implementation.')
+      ..writeln('  AllLanguagesCopyWithImpl(super._value, super._then);')
+      ..writeln()
+      ..writeln('  @override')
+      ..writeln('  T call({')
+      ..writeln('    Object? newValue = fhirSentinel,')
+      ..writeln('    Object? element = fhirSentinel,')
+      ..writeln('    Object? id = fhirSentinel,')
+      ..writeln('    Object? extension_ = fhirSentinel,')
+      ..writeln('    Object? disallowExtensions = fhirSentinel,')
+      ..writeln('  }) {')
+      ..writeln(
+        '    if (!identical(newValue, fhirSentinel) && newValue is! String?) {',
+      )
+      ..writeln('      throw ArgumentError(')
+      ..writeln(
+        r"        'newValue must be a String or null, but found ${newValue.runtimeType}',",
+      )
+      ..writeln("        'newValue',")
+      ..writeln('      );')
+      ..writeln('    }')
+      ..writeln('    return _then(')
+      ..writeln('      AllLanguages(')
+      ..writeln('        identical(newValue, fhirSentinel)')
+      ..writeln('            ? _value.valueString')
+      ..writeln('            : newValue as String?,')
+      ..writeln('        element: identical(element, fhirSentinel)')
+      ..writeln('            ? _value.element')
+      ..writeln('            : element as Element?,')
+      ..writeln(
+        '        id: identical(id, fhirSentinel) ? _value.id : id as FhirString?,',
+      )
+      ..writeln('        extension_: identical(extension_, fhirSentinel)')
+      ..writeln('            ? _value.extension_')
+      ..writeln('            : extension_ as List<FhirExtension>?,')
+      ..writeln(
+        '        disallowExtensions: identical(disallowExtensions, fhirSentinel)',
+      )
+      ..writeln('            ? _value.disallowExtensions')
+      ..writeln('            : disallowExtensions as bool?,')
+      ..writeln('      ),')
+      ..writeln('    );')
+      ..writeln('  }')
+      ..writeln('}');
 
     return buffer.toString();
   }

@@ -279,9 +279,10 @@ void _writeBuilderEmptyConstructor(
   if (requiredBuffer.isEmpty) {
     buffer.writeln('factory $className.empty() => $className();\n');
   } else {
-    buffer.writeln('factory $className.empty() => $className(');
-    buffer.write(requiredBuffer.toString());
-    buffer.writeln(');\n');
+    buffer
+      ..writeln('factory $className.empty() => $className(')
+      ..write(requiredBuffer.toString())
+      ..writeln(');\n');
   }
 }
 
@@ -821,10 +822,9 @@ void _writeBuilderCopyFunction(
     ..writelnIf(
       condition: writableClass.isResource,
       content: 'final newObjectPath = objectPath;',
-    );
-
-  // Create new builder with updated fields
-  buffer.writeln('    final newResult = $builderName(');
+    )
+    // Create new builder with updated fields
+    ..writeln('    final newResult = $builderName(');
 
   // Assign each field in the constructor, handling polymorphic field precedence
   for (final field in writableClass.fields) {

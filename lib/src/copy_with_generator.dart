@@ -10,20 +10,21 @@ StringBuffer generateCopyWithFile(
   String fileName,
   FhirVersionConfig config,
 ) {
-  final buffer = StringBuffer();
-
-  // Header comments and imports
-  buffer.writeln('// GENERATED CODE - DO NOT MODIFY BY HAND');
-  buffer.writeln(
-    '// ignore_for_file: public_member_api_docs, sort_constructors_first',
-  );
-  buffer.writeln('// ignore_for_file: one_member_abstracts');
-  buffer.writeln();
-  buffer.writeln("part of '$fileName.dart';");
-  buffer.writeln();
-  // Assumes that fhirSentinel is defined in FhirBase (and so available to these files)
-  buffer.writeln('/// Using the shared fhirSentinel defined in FhirBase');
-  buffer.writeln();
+  final buffer =
+      StringBuffer()
+        // Header comments and imports
+        ..writeln('// GENERATED CODE - DO NOT MODIFY BY HAND')
+        ..writeln(
+          '// ignore_for_file: public_member_api_docs, sort_constructors_first',
+        )
+        ..writeln('// ignore_for_file: one_member_abstracts')
+        ..writeln()
+        ..writeln("part of '$fileName.dart';")
+        ..writeln()
+        // Assumes that fhirSentinel is defined in FhirBase (and so available
+        // to these files)
+        ..writeln('/// Using the shared fhirSentinel defined in FhirBase')
+        ..writeln();
 
   // Generate copyWith helper classes for each WritableClass
   for (final writableClass in classes.values) {
@@ -53,9 +54,10 @@ StringBuffer generateCopyWithFile(
     } else {
       extendsWhat = 'FhirBase';
     }
-    buffer.writeln('extends \$${extendsWhat}CopyWith<T> {');
-    buffer.writeln('@override');
-    buffer.write('  T call({');
+    buffer
+      ..writeln('extends \$${extendsWhat}CopyWith<T> {')
+      ..writeln('@override')
+      ..write('  T call({');
     for (final field in writableClass.fields) {
       // For polymorphic fields, use the base name plus "X"
       final paramName =
@@ -78,18 +80,20 @@ StringBuffer generateCopyWithFile(
         actualType = field.isList ? 'List<$rawType>' : rawType;
       }
 
-      // Use the field’s declared type (which already includes the proper ? for optionality)
+      // Use the field’s declared type (which already includes the proper ? for
+      // optionality)
       buffer.write('$actualType? $paramName, ');
     }
     if (className == 'CompartmentDefinition') {
       buffer.write('List<CodeableConcept>? jurisdiction, ');
     }
     if (className == 'EvidenceReport') {
-      buffer.write('FhirDateTime? date, ');
-      buffer.write('FhirMarkdown? description, ');
-      buffer.write('FhirBoolean? experimental, ');
-      buffer.write('List<CodeableConcept>? jurisdiction, ');
-      buffer.write('FhirString? version, ');
+      buffer
+        ..write('FhirDateTime? date, ')
+        ..write('FhirMarkdown? description, ')
+        ..write('FhirBoolean? experimental, ')
+        ..write('List<CodeableConcept>? jurisdiction, ')
+        ..write('FhirString? version, ');
     }
     if (className == 'EvidenceVariable') {
       buffer.write('List<CodeableConcept>? jurisdiction, ');
@@ -104,21 +108,22 @@ StringBuffer generateCopyWithFile(
     if (!hasDisallow) {
       buffer.write('bool? disallowExtensions, ');
     }
-    buffer.writeln('});');
-    buffer.writeln('}');
-    buffer.writeln();
-
-    // Generate the concrete implementation using the sentinel fhirSentinel.
-    buffer.writeln(
-      'class _\$${className}CopyWithImpl<T> implements \$${className}CopyWith<T> {',
-    );
-    buffer.writeln('  final $className _value;');
-    buffer.writeln('  final T Function($className) _then;');
-    buffer.writeln();
-    buffer.writeln('  _\$${className}CopyWithImpl(this._value, this._then);');
-    buffer.writeln();
-    buffer.writeln('  @override');
-    buffer.writeln('  T call({');
+    buffer
+      ..writeln('});')
+      ..writeln('}')
+      ..writeln()
+      // Generate the concrete implementation using the sentinel fhirSentinel.
+      ..writeln(
+        'class _\$${className}CopyWithImpl<T> implements '
+        '\$${className}CopyWith<T> {',
+      )
+      ..writeln('  final $className _value;')
+      ..writeln('  final T Function($className) _then;')
+      ..writeln()
+      ..writeln('  _\$${className}CopyWithImpl(this._value, this._then);')
+      ..writeln()
+      ..writeln('  @override')
+      ..writeln('  T call({');
     for (final field in writableClass.fields) {
       final paramName =
           field.isPolymorphic
@@ -131,11 +136,12 @@ StringBuffer generateCopyWithFile(
       buffer.writeln('    Object? jurisdiction = fhirSentinel,');
     }
     if (className == 'EvidenceReport') {
-      buffer.writeln('    Object? date = fhirSentinel,');
-      buffer.writeln('    Object? description = fhirSentinel,');
-      buffer.writeln('    Object? experimental = fhirSentinel,');
-      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
-      buffer.writeln('    Object? version = fhirSentinel,');
+      buffer
+        ..writeln('    Object? date = fhirSentinel,')
+        ..writeln('    Object? description = fhirSentinel,')
+        ..writeln('    Object? experimental = fhirSentinel,')
+        ..writeln('    Object? jurisdiction = fhirSentinel,')
+        ..writeln('    Object? version = fhirSentinel,');
     }
     if (className == 'EvidenceVariable') {
       buffer.writeln('    Object? jurisdiction = fhirSentinel,');
@@ -147,9 +153,10 @@ StringBuffer generateCopyWithFile(
     if (!hasDisallow) {
       buffer.writeln('    Object? disallowExtensions = fhirSentinel,');
     }
-    buffer.writeln('  }) {');
-    buffer.writeln('    return _then(');
-    buffer.writeln('      $className(');
+    buffer
+      ..writeln('  }) {')
+      ..writeln('    return _then(')
+      ..writeln('      $className(');
     for (final field in writableClass.fields) {
       final paramName =
           field.isPolymorphic
@@ -170,39 +177,47 @@ StringBuffer generateCopyWithFile(
       } else {
         actualType = field.isList ? 'List<$rawType>' : rawType;
       }
-      // The assignment uses identical() with fhirSentinel to determine if the parameter was omitted.
+      // The assignment uses identical() with fhirSentinel to determine if the
+      // parameter was omitted.
       if (field.isRequired) {
         buffer.writeln(
-          '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : ($paramName as $actualType?) ?? _value.$paramName,',
+          '        $paramName: identical($paramName, fhirSentinel) ? '
+          '_value.$paramName : ($paramName as $actualType?) ?? '
+          '_value.$paramName,',
         );
       } else {
         if (paramName == 'usage' && className == 'NamingSystem') {
           actualType = 'FhirMarkdown';
         }
         buffer.writeln(
-          '        $paramName: identical($paramName, fhirSentinel) ? _value.$paramName : $paramName as $actualType?,',
+          '        $paramName: identical($paramName, fhirSentinel) ? '
+          '_value.$paramName : $paramName as $actualType?,',
         );
       }
     }
 
     if (!hasDisallow && !writableClass.isResource) {
       buffer.writeln(
-        '        disallowExtensions: identical(disallowExtensions, fhirSentinel) ? _value.disallowExtensions : disallowExtensions as bool?,',
+        '        disallowExtensions: identical(disallowExtensions, '
+        'fhirSentinel) ? _value.disallowExtensions : disallowExtensions as '
+        'bool?,',
       );
     }
-    buffer.writeln('      ),');
-    buffer.writeln('    );');
-    buffer.writeln('  }');
-    buffer.writeln('}');
-    buffer.writeln();
-
-    // Generate an extension on the class to expose the public copyWith getter.
-    buffer.writeln('extension ${className}CopyWithExtension on $className {');
-    buffer.writeln(
-      '  \$${className}CopyWith<$className> get copyWith => _\$${className}CopyWithImpl<$className>(this, (value) => value,);',
-    );
-    buffer.writeln('}');
-    buffer.writeln();
+    buffer
+      ..writeln('      ),')
+      ..writeln('    );')
+      ..writeln('  }')
+      ..writeln('}')
+      ..writeln()
+      // Generate an extension on the class to expose the public copyWith
+      // getter.
+      ..writeln('extension ${className}CopyWithExtension on $className {')
+      ..writeln(
+        '  \$${className}CopyWith<$className> get copyWith => '
+        '_\$${className}CopyWithImpl<$className>(this, (value) => value,);',
+      )
+      ..writeln('}')
+      ..writeln();
   }
 
   return buffer;

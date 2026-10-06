@@ -1,5 +1,6 @@
 // ignore_for_file: missing_whitespace_between_adjacent_strings
-// the adjacent strings are pieces of generated Dart code; no space belongs between them.
+// the adjacent strings are pieces of generated Dart code; no space belongs
+// between them.
 
 import 'package:fhir_generator/fhir_generator.dart';
 import 'package:test/test.dart';

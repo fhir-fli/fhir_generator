@@ -100,7 +100,8 @@ void generateElementSummary(FhirVersionConfig config) {
         ..writeln('/// The summary, mandatory and modifier elements of every')
         ..writeln('/// resource type, by resource type name.')
         ..writeln(
-          'const Map<String, ResourceElementSummary> resourceElementSummary = {',
+          'const Map<String, ResourceElementSummary> '
+          'resourceElementSummary = {',
         );
   final types = byResource.keys.toList()..sort();
   for (final type in types) {

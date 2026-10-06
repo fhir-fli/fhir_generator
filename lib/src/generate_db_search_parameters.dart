@@ -1,5 +1,6 @@
 // ignore_for_file: missing_whitespace_between_adjacent_strings
-// the adjacent strings here are pieces of Dart code the generator emits; no space belongs between them.
+// the adjacent strings here are pieces of Dart code the generator emits; no
+// space belongs between them.
 
 // ignore_for_file: avoid_print
 import 'dart:convert';
@@ -7,7 +8,8 @@ import 'dart:io';
 
 import 'package:fhir_generator/fhir_generator.dart';
 
-/// Local String extension for generator-specific helpers not in fhir_generate_extension.dart.
+/// Local String extension for generator-specific helpers not in
+/// fhir_generate_extension.dart.
 extension _DbSearchStringExt on String {
   /// Whether this type name represents a FHIR primitive type.
   bool get isFhirPrimitive => isPrimitiveType;
@@ -130,7 +132,8 @@ void generateDbSearchParameters(FhirVersionConfig config) {
         ..writeln('  final id = resource.id.toString();')
         ..writeln(
           '  final lastUpdated =\n'
-          '      resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;',
+          '      '
+          'resource.meta!.lastUpdated!.valueDateTime!.millisecondsSinceEpoch;',
         )
         ..writeln('  var i = 0;')
         ..writeln('  final searchParameterLists = SearchParameterLists();')
@@ -167,48 +170,55 @@ void generateDbSearchParameters(FhirVersionConfig config) {
 
       final iterableType = _extractIterableType(accessor);
 
-      sb.writeln('      i = 0;');
-      sb.writeln(
-        '      for (final entry in ${_resourceTypeToResource(accessor)} ?? <$iterableType>[]) {',
-      );
-      sb.writeln('        searchParameterLists.$listName.addAll(');
-      sb.writeln('          indexer.$extensionFn(');
-      sb.writeln('            entry,');
+      sb
+        ..writeln('      i = 0;')
+        ..writeln(
+          '      for (final entry in ${_resourceTypeToResource(accessor)} ?? '
+          '<$iterableType>[]) {',
+        )
+        ..writeln('        searchParameterLists.$listName.addAll(')
+        ..writeln('          indexer.$extensionFn(')
+        ..writeln('            entry,');
       final safePath =
           searchPath.contains("'") ? '"$searchPath"' : "'$searchPath'";
-      sb.writeln('            resourceType, id, lastUpdated, $safePath, i,');
-      sb.writeln("            searchName: '$paramName',");
+      sb
+        ..writeln('            resourceType, id, lastUpdated, $safePath, i,')
+        ..writeln("            searchName: '$paramName',");
       if (listName == 'compositeParams') {
         // A component expression may start with `%resource` (the two
         // MolecularSequence composites do), so the composite extractor gets
         // the root as well as the element.
         sb.writeln('            root: resource,');
       }
-      sb.writeln('          ),');
-      sb.writeln('        );');
-      sb.writeln('        i++;');
-      sb.writeln('      }');
+      sb
+        ..writeln('          ),')
+        ..writeln('        );')
+        ..writeln('        i++;')
+        ..writeln('      }');
     }
 
     sb.writeln('      break;');
   }
 
-  sb.writeln('  }');
-  sb.writeln('  return searchParameterLists;');
-  sb.writeln('}');
-
-  // Generate the searchParamMap: maps (resourceType, paramName) -> searchPath
-  // This is needed because the HTTP query parameter name (e.g., "monitoring-program-name")
-  // often differs from the FHIR expression path stored in the index
-  // (e.g., "MedicationKnowledge.monitoringProgram.name").
-  sb.writeln();
-  sb.writeln(
-    '/// Maps (resourceType, searchParamName) to the indexed search paths.',
-  );
-  sb.writeln(
-    '/// Used to translate HTTP query parameter names to database search paths.',
-  );
-  sb.writeln('const Map<String, Map<String, List<String>>> searchParamMap = {');
+  sb
+    ..writeln('  }')
+    ..writeln('  return searchParameterLists;')
+    ..writeln('}')
+    // Generate the searchParamMap: maps (resourceType, paramName) -> searchPath
+    // This is needed because the HTTP query parameter name (e.g.,
+    // "monitoring-program-name")
+    // often differs from the FHIR expression path stored in the index
+    // (e.g., "MedicationKnowledge.monitoringProgram.name").
+    ..writeln()
+    ..writeln(
+      '/// Maps (resourceType, searchParamName) to the indexed search paths.',
+    )
+    ..writeln(
+      '/// Used to translate HTTP query parameter names to database search paths.',
+    )
+    ..writeln(
+      'const Map<String, Map<String, List<String>>> searchParamMap = {',
+    );
   for (final t in allResourceTypes) {
     final dartResourceType = _makeDartClass(t);
     final expressionList = expressions[dartResourceType];
@@ -253,12 +263,13 @@ void generateDbSearchParameters(FhirVersionConfig config) {
       r'resource\.deceasedX\?\.exists\(\) and \w+\?\.deceased != false \?\? <fhir\.FhirBase>\[\]',
     ),
     (_) =>
-        '[fhir.FhirBoolean(resource.deceasedX != null && resource.deceasedBoolean?.valueBoolean != false)]',
+        '[fhir.FhirBoolean(resource.deceasedX != null && '
+        'resource.deceasedBoolean?.valueBoolean != false)]',
   );
 
   // Write to disk
-  final outputFile = File('$outputDir/search_parameters.dart');
-  outputFile.writeAsStringSync(finalDartCode);
+  final outputFile = File('$outputDir/search_parameters.dart')
+    ..writeAsStringSync(finalDartCode);
   print('Generated db search parameters: ${outputFile.path}');
 }
 
@@ -312,7 +323,8 @@ String _metaParameterBlock(Map<String, dynamic> searchParamsRoot) {
         ..writeln('      indexer.stringRows(')
         ..writeln('        fhir.FhirString(')
         ..writeln(
-          "          resource.text!.div!.valueString!.replaceAll(RegExp('<[^>]+>'), ' '),",
+          '          resource.text!.div!.valueString!'
+          ".replaceAll(RegExp('<[^>]+>'), ' '),",
         )
         ..writeln('        ),')
         ..writeln('        resourceType,')
@@ -622,7 +634,8 @@ String buildDartAccessor(String expression) =>
 String _buildDartAccessor((String, String, String) searchParameter) {
   final segments = splitPath(searchParameter.$1);
   if (segments.isEmpty) return '';
-  // Keep segments[0] as the original FHIR type name for resolveSimplePath lookups.
+  // Keep segments[0] as the original FHIR type name for resolveSimplePath
+  // lookups.
   // Use dartClassName only when writing Dart code to the output buffer.
   final dartClassName = _makeDartClass(segments[0]);
   final sb = StringBuffer();
@@ -689,7 +702,8 @@ String _buildDartAccessor((String, String, String) searchParameter) {
       final filtered = resolveSimplePath(segments.sublist(0, i).join('.'));
       if (!(filtered?.isList ?? isList)) {
         throw Exception(
-          "where(extension('url').exists()) needs a list: ${searchParameter.$1}",
+          "where(extension('url').exists()) needs a list: "
+          '${searchParameter.$1}',
         );
       }
       sb.write(
@@ -785,7 +799,8 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           final dartName = _fhirFieldToDartName(safeSeg);
           if (member.isList) {
             sb.write(
-              '?.expand((e) => e?.$dartName ?? <fhir.$memberType>[])?.makeIterable<fhir.$memberType>()',
+              '?.expand((e) => e?.$dartName ?? '
+              '<fhir.$memberType>[])?.makeIterable<fhir.$memberType>()',
             );
           } else {
             sb.write(
@@ -852,7 +867,8 @@ String _buildDartAccessor((String, String, String) searchParameter) {
           final safeSeg = thisType == 'X' ? '${segment}X' : segment;
           thisType = _inCasePolymorphic(thisType, segment, segments);
           sb.write(
-            '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('type', type, ownerType: fhirField.type)}',
+            '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()'
+            '${_whereEquals('type', type, ownerType: fhirField.type)}',
           );
         }
         isList = true;
@@ -880,7 +896,8 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final safeSeg = thisType == 'X' ? '${segment}X' : segment;
             thisType = _inCasePolymorphic(thisType, segment, segments);
             sb.write(
-              '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()${_whereEquals('system', type, ownerType: fhirField.type)}',
+              '.${_fhirFieldToDartName(safeSeg)}.makeIterable<fhir.$thisType>()'
+              '${_whereEquals('system', type, ownerType: fhirField.type)}',
             );
           }
           isList = true;
@@ -944,14 +961,16 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             final safeSeg = thisField.type == 'X' ? '${segment}X' : segment;
             if (thisField.isList) {
               sb.write(
-                '?.expand((e) => e?.${_fhirFieldToDartName(safeSeg)} ?? <fhir.$thisType>[])',
+                '?.expand((e) => e?.${_fhirFieldToDartName(safeSeg)} ?? '
+                '<fhir.$thisType>[])',
               );
               if (i == segments.length - 1) {
                 sb.write('?.makeIterable<fhir.$thisType>()');
               }
             } else {
               sb.write(
-                '?.map<fhir.$thisType?>((e) => e?.${_fhirFieldToDartName(safeSeg)})',
+                '?.map<fhir.$thisType?>((e) => '
+                'e?.${_fhirFieldToDartName(safeSeg)})',
               );
               if (i == segments.length - 1) {
                 sb.write('?.makeIterable<fhir.$thisType>()');
@@ -982,7 +1001,8 @@ String _buildDartAccessor((String, String, String) searchParameter) {
             // A narrowing to the type the field already has is a no-op —
             // TestScript.scope.conformance is a CodeableConcept and the
             // specification still writes ofType(CodeableConcept) on it. Leave
-            // the accessor alone rather than inventing conformanceCodeableConcept.
+            // the accessor alone rather than inventing
+            // conformanceCodeableConcept.
             final isNoOp = plainField != null && plainField.type == asType;
             if (!isNoOp && fhirFieldMap[ownerType]?[concreteField] == null) {
               throw Exception(

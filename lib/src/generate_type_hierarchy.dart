@@ -46,8 +46,9 @@ void generateTypeHierarchy(FhirVersionConfig config) {
   );
   final sink = outFile.openSync(mode: FileMode.write);
   void write(String s) {
-    sink.writeStringSync(s);
-    sink.flushSync();
+    sink
+      ..writeStringSync(s)
+      ..flushSync();
   }
 
   write('''

@@ -86,7 +86,8 @@ import 'package:fhir_generator/fhir_generator.dart';
 // Future<void> extractZipWithPermissions(
 //     String zipPath, String outputPath) async {
 //   print(
-//       'DEBUG: extractZipWithPermissions - zipPath: $zipPath, outputPath: $outputPath');
+// 'DEBUG: extractZipWithPermissions - zipPath: $zipPath, outputPath:
+// $outputPath');
 //   final input = InputFileStream(zipPath);
 //   final archive = ZipDecoder().decodeStream(input);
 
@@ -142,7 +143,8 @@ import 'package:fhir_generator/fhir_generator.dart';
 //   await archive.clear();
 // }
 
-// Future<void> _setPosixPermissions(String filePath, String permissions) async {
+// Future<void> _setPosixPermissions(String filePath, String permissions) async
+// {
 //   try {
 //     if (Platform.isLinux || Platform.isMacOS) {
 //       final result = await Process.run('chmod', [permissions, filePath]);
@@ -234,12 +236,11 @@ void fixBrokenFiles(FhirVersionConfig config) {
     return;
   }
 
-  final jsonFiles = directory
+  directory
       .listSync(recursive: true)
       .whereType<File>()
-      .where((file) => file.path.endsWith('.json'));
-
-  jsonFiles.forEach(_processFile);
+      .where((file) => file.path.endsWith('.json'))
+      .forEach(_processFile);
 }
 
 void _processFile(File file) {
