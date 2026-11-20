@@ -431,7 +431,6 @@ import 'package:$fhirVersion/$fhirVersion.dart';
 /// updates the [lastUpdated] and increases the [version] by 1
 FhirMeta updateFhirMetaVersion(
   FhirMeta? oldFhirMeta, [
-  // ignore: avoid_positional_boolean_parameters
   bool versionIdAsTime = false,
 ]) {
   final now = DateTime.now().toUtc();
