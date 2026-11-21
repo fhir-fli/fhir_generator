@@ -7,16 +7,12 @@ environment:
   sdk: ^3.7.0
 
 dependencies:
-  archive: ^4.0.4
   args: ^2.7.0
   collection: ^1.19.0
-  csv: ^6.0.0
   # The JSON-to-Dart emitter, public so bw-amr-ig and cicada can depend on
   # it; this repository stays private (SNOMED CT US Edition content).
   dart_literal:
     git: https://github.com/fhir-fli/dart_literal.git
-  path: ^1.9.1
-  posix: ^6.0.1
 
 dev_dependencies:
   test: ^1.25.15
