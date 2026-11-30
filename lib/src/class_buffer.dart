@@ -62,10 +62,21 @@ List<Field> _writeConstructor(
 ) {
   final writableName = writableClass.dartName;
 
+  // A constructor that takes the typed shortcuts of a choice element
+  // (deceasedBoolean, deceasedDateTime, ...) checks that only one was given
+  // and throws otherwise, so it cannot be const: Dart forbids throwing in a
+  // const constructor. formats.html#choice (read 2026-11-29), verbatim: "the
+  // authoring system must create a single element with a data type chosen
+  // from among the list of permitted data types."
+  final takesChoiceShortcuts = writableClass.fields.any(
+    (f) => f.fhirName != writableName && f.isPolymorphic && !f.isRequired,
+  );
   buffer
     ..writeln('/// Primary constructor for ')
     ..writeln('/// [$writableName]')
-    ..writeln('\n  const $writableName({');
+    ..writeln(
+      '\n  ${takesChoiceShortcuts ? '' : 'const '}$writableName({',
+    );
 
   final polymorphicFields = <Field>[];
 
@@ -132,10 +143,14 @@ List<Field> _writeConstructor(
         final baseFieldName = field.dartName.split('X').first;
         final fieldName = '${baseFieldName}X';
 
-        buffer.write('        $fieldName = $fieldName');
+        buffer.write(
+          "        $fieldName = singleChoice<${field.dartName.capitalize}>("
+          "'$writableName.$baseFieldName[x]', [$fieldName",
+        );
         for (final type in field.polymorphicTypes) {
-          buffer.write(' ?? $baseFieldName${type.capitalize}');
+          buffer.write(', $baseFieldName${type.capitalize}');
         }
+        buffer.write('])');
 
         // Add comma if not the last field, or if we need to call super
         if (i < polymorphicFields.length - 1 ||
@@ -382,7 +397,7 @@ void _writeFromJsonStringFactory(
   /// Convenience method to avoid the json Encoding/Decoding normally required
   /// to get data from a [String]
   factory $writableName.fromJsonString(String source,) {
-    final dynamic json = jsonDecode(source);
+    final dynamic json = fhirJsonDecode(source);
     if (json is Map<String, dynamic>) {
       return $writableName.fromJson(json);
     } else {
