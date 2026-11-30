@@ -26,6 +26,8 @@ import 'package:fhir_generator/fhir_generator.dart';
   final show = <String>[];
   if (classes.values.first.isResource) {
     show.addAll(<String>[
+      'fhirJsonDecode',
+      'singleChoice',
       'yamlMapToJson',
       'yamlToJson',
       '${config.version.toUpperCase()}ResourceType',
@@ -33,6 +35,8 @@ import 'package:fhir_generator/fhir_generator.dart';
     ]);
   } else {
     show.addAll(<String>[
+      'fhirJsonDecode',
+      'singleChoice',
       'yamlMapToJson',
       'yamlToJson',
       ...classes.values.map((e) => e.dartName),
@@ -187,10 +191,16 @@ List<Field> _writeBuilderConstructor(
       final baseFieldName = field.dartName.split('X').first;
       final fieldName = '${baseFieldName}X';
 
-      buffer.write('        $fieldName = $fieldName');
+      // formats.html#choice: one value per choice element; singleChoice
+      // throws when more than one of the shortcuts is given.
+      buffer.write(
+        "        $fieldName = singleChoice<${field.dartName.capitalize}Builder>("
+        "'$builderName.$baseFieldName[x]', [$fieldName",
+      );
       for (final type in field.polymorphicTypes) {
-        buffer.write(' ?? $baseFieldName${type.capitalize}');
+        buffer.write(', $baseFieldName${type.capitalize}');
       }
+      buffer.write('])');
 
       // Add comma if not the last field, or if we need to call super
       if (i < polymorphicFields.length - 1 ||
@@ -533,7 +543,7 @@ void _writeBuilderFromJsonStringFactory(
   /// Convenience method to avoid the json Encoding/Decoding normally required
   /// to get data from a [String]
   factory $builderName.fromJsonString(String source,) {
-    final dynamic json = jsonDecode(source);
+    final dynamic json = fhirJsonDecode(source);
     if (json is Map<String, dynamic>) {
       return $builderName.fromJson(json);
     } else {
@@ -836,11 +846,14 @@ void _writeBuilderCopyFunction(
     if (field.isPolymorphic) {
       // Handle polymorphic field with precedence logic
       final baseFieldName = field.dartName.split('X').first;
-      buffer.write('      $fieldName: $fieldName');
+      buffer.write(
+        "      $fieldName: singleChoice<${field.dartName.capitalize}Builder>("
+        "'$builderName.$baseFieldName[x]', [$fieldName",
+      );
       for (final type in field.polymorphicTypes) {
-        buffer.write(' ?? $baseFieldName${type.capitalize}');
+        buffer.write(', $baseFieldName${type.capitalize}');
       }
-      buffer.writeln(' ?? this.$fieldName,');
+      buffer.writeln(']) ?? this.$fieldName,');
     } else {
       // Handle regular fields
       if (!writableClass.isResource &&
