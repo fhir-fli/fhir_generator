@@ -52,8 +52,6 @@ void generateTypeHierarchy(FhirVersionConfig config) {
   }
 
   write('''
-// ignore_for_file: require_trailing_commas
-
 /// Type-hierarchy metadata for one core FHIR type, taken from its
 /// StructureDefinition in the ${config.version.toUpperCase()} specification
 /// (profiles-types.json / profiles-resources.json).

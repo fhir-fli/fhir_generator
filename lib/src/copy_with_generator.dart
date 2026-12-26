@@ -66,40 +66,15 @@ StringBuffer generateCopyWithFile(
               : field.dartName;
       final rawType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-      String actualType;
-      if (writableClass.dartName == 'ImplementationGuideManifest' &&
-          rawType == 'ImplementationGuideResource') {
-        actualType = 'List<ImplementationGuideResource1>';
-      } else if (writableClass.dartName == 'ImplementationGuideManifest' &&
-          rawType == 'ImplementationGuidePage') {
-        actualType = 'List<ImplementationGuidePage1>';
-      } else if (writableClass.dartName == 'ValueSetContains' &&
-          rawType == 'ValueSetProperty') {
-        actualType = 'List<ValueSetProperty1>';
-      } else {
-        actualType = field.isList ? 'List<$rawType>' : rawType;
-      }
+      final actualType = field.isList ? 'List<$rawType>' : rawType;
 
       // Use the field’s declared type (which already includes the proper ? for
       // optionality)
       buffer.write('$actualType? $paramName, ');
     }
-    if (className == 'CompartmentDefinition') {
-      buffer.write('List<CodeableConcept>? jurisdiction, ');
-    }
-    if (className == 'EvidenceReport') {
-      buffer
-        ..write('FhirDateTime? date, ')
-        ..write('FhirMarkdown? description, ')
-        ..write('FhirBoolean? experimental, ')
-        ..write('List<CodeableConcept>? jurisdiction, ')
-        ..write('FhirString? version, ');
-    }
-    if (className == 'EvidenceVariable') {
-      buffer.write('List<CodeableConcept>? jurisdiction, ');
-    }
-    if (className == 'Evidence') {
-      buffer.write('List<CodeableConcept>? jurisdiction, ');
+    final inherited = _inheritedOnlyParams(writableClass, config);
+    for (final name in inherited) {
+      buffer.write('${_baseCopyWithParams[name]}? $name, ');
     }
     // Add FhirBase-specific field if not declared in this class.
     final hasDisallow = writableClass.fields.any(
@@ -132,22 +107,10 @@ StringBuffer generateCopyWithFile(
       // Internal parameters are declared as Object? with default fhirSentinel.
       buffer.writeln('    Object? $paramName = fhirSentinel,');
     }
-    if (className == 'CompartmentDefinition') {
-      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
-    }
-    if (className == 'EvidenceReport') {
-      buffer
-        ..writeln('    Object? date = fhirSentinel,')
-        ..writeln('    Object? description = fhirSentinel,')
-        ..writeln('    Object? experimental = fhirSentinel,')
-        ..writeln('    Object? jurisdiction = fhirSentinel,')
-        ..writeln('    Object? version = fhirSentinel,');
-    }
-    if (className == 'EvidenceVariable') {
-      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
-    }
-    if (className == 'Evidence') {
-      buffer.writeln('    Object? jurisdiction = fhirSentinel,');
+    // Accepted because the base copyWith declares them; this resource has no
+    // such element, so the value is not used.
+    for (final name in inherited) {
+      buffer.writeln('    Object? $name = fhirSentinel,');
     }
 
     if (!hasDisallow) {
@@ -164,19 +127,7 @@ StringBuffer generateCopyWithFile(
               : field.dartName;
       final rawType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-      String actualType;
-      if (writableClass.dartName == 'ImplementationGuideManifest' &&
-          rawType == 'ImplementationGuideResource') {
-        actualType = 'List<ImplementationGuideResource1>';
-      } else if (writableClass.dartName == 'ImplementationGuideManifest' &&
-          rawType == 'ImplementationGuidePage') {
-        actualType = 'List<ImplementationGuidePage1>';
-      } else if (writableClass.dartName == 'ValueSetContains' &&
-          rawType == 'ValueSetProperty') {
-        actualType = 'List<ValueSetProperty1>';
-      } else {
-        actualType = field.isList ? 'List<$rawType>' : rawType;
-      }
+      var actualType = field.isList ? 'List<$rawType>' : rawType;
       // The assignment uses identical() with fhirSentinel to determine if the
       // parameter was omitted.
       if (field.isRequired) {
@@ -221,4 +172,36 @@ StringBuffer generateCopyWithFile(
   }
 
   return buffer;
+}
+
+/// The parameters of the CanonicalResource and MetadataResource copyWith
+/// (abstract_types/canonical_resource.dart, metadata_resource.dart) beyond
+/// DomainResource's, with their types.
+const _baseCopyWithParams = <String, String>{
+  'url': 'FhirUri',
+  'version': 'FhirString',
+  'status': 'PublicationStatus',
+  'experimental': 'FhirBoolean',
+  'date': 'FhirDateTime',
+  'publisher': 'FhirString',
+  'contact': 'List<ContactDetail>',
+  'description': 'FhirMarkdown',
+  'useContext': 'List<UsageContext>',
+  'jurisdiction': 'List<CodeableConcept>',
+};
+
+/// The base copyWith parameters a class extending CanonicalResource or
+/// MetadataResource must accept (a Dart override keeps every named
+/// parameter) but has no element for: R4B ExampleScenario has no
+/// description, R5 EvidenceReport no version, date, and so on.
+List<String> _inheritedOnlyParams(
+  WritableClass writableClass,
+  FhirVersionConfig config,
+) {
+  if (!writableClass.isCanonicalResource &&
+      !writableClass.extendsMetadataResource(config)) {
+    return const [];
+  }
+  final own = writableClass.fields.map((f) => f.dartName).toSet();
+  return _baseCopyWithParams.keys.where((n) => !own.contains(n)).toList();
 }

@@ -36,6 +36,12 @@ class WritableClass {
   bool get isDomainResource => baseClass.isDomainResource && isBaseClass;
   bool get isCanonicalResource => baseClass.isCanonicalResource && isBaseClass;
   bool get isMetadataResource => baseClass.isMetadataResource && isBaseClass;
+
+  /// Whether this class extends the MetadataResource base: only versions
+  /// that have one (R5 on). In R4B a resource on the metadata list extends
+  /// DomainResource or CanonicalResource and keeps its own cardinalities.
+  bool extendsMetadataResource(FhirVersionConfig config) =>
+      isMetadataResource && config.hasMetadataResource;
   bool get isDataType => baseClass.isDataType && isBaseClass;
   bool get isQuantity => baseClass.isQuantity && isBaseClass;
   bool get isBackboneType => baseClass.isBackboneType && isBaseClass;
@@ -61,7 +67,7 @@ class WritableClass {
           ? 'extends BackboneType'
           : isBackboneElement
           ? 'extends BackboneElement'
-          : isMetadataResource && config.hasMetadataResource
+          : extendsMetadataResource(config)
           ? 'extends MetadataResource'
           : isCanonicalResource
           ? 'extends CanonicalResource'

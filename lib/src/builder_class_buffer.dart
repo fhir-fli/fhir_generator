@@ -163,7 +163,7 @@ List<Field> _writeBuilderConstructor(
       condition:
           !writableClass.isDomainResource &&
           !writableClass.isCanonicalResource &&
-          !writableClass.isMetadataResource &&
+          !writableClass.extendsMetadataResource(config) &&
           !writableClass.isResource,
       content: '    super.disallowExtensions,',
     )
@@ -302,10 +302,6 @@ String _placeholderForField(Field field, WritableClass writableClass) {
     // e.g. List<SomeType>.
     // We'll remove any '?' from the type in case generator uses "SomeType?"
     final rawType = field.dartType.replaceAll('?', '');
-    if (writableClass.dartName == 'ImplementationGuideManifest' &&
-        rawType == 'ImplementationGuideResource') {
-      return '<ImplementationGuideResource1Builder>[]';
-    }
     return '<${rawType}Builder>[]';
   }
 
@@ -361,17 +357,9 @@ void _writeBuilderFromJson(StringBuffer buffer, WritableClass writableClass) {
 
   for (final field in writableClass.fields) {
     // Convert field type to Builder type
-    var fieldType = _fieldToBuilderType(field.dartType);
+    final fieldType = _fieldToBuilderType(field.dartType);
 
     // Handle special cases
-    if (fieldType == 'ImplementationGuideResourceBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      fieldType = 'ImplementationGuideResource1Builder';
-    }
-    if (fieldType == 'ImplementationGuidePageBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      fieldType = 'ImplementationGuidePage1Builder';
-    }
 
     // Resolve field and JSON key names
     final fieldName =
@@ -560,7 +548,6 @@ void _writeBuilderFields(
   StringBuffer fhirFieldMapBuffer,
 ) {
   final className = writableClass.className;
-  final builderName = '${writableClass.dartName}Builder';
 
   // fhirType getter
   if (writableClass.isResource) {
@@ -606,19 +593,10 @@ void _writeBuilderFields(
 
     // Handle fields that are not super fields
     if (!field.isSuper) {
-      var thisType =
+      final thisType =
           field.isPolymorphic
               ? _toBuilderType(field.dartName.capitalize)
               : _fieldToBuilderType(field.dartType);
-
-      if (thisType == 'ImplementationGuideResourceBuilder' &&
-          builderName == 'ImplementationGuideManifestBuilder') {
-        thisType = 'ImplementationGuideResource1Builder';
-      }
-      if (thisType == 'ImplementationGuidePageBuilder' &&
-          builderName == 'ImplementationGuideManifestBuilder') {
-        thisType = 'ImplementationGuidePage1Builder';
-      }
 
       // All fields are nullable in builders
       final fieldDeclaration = field.isList ? 'List<$thisType>?' : '$thisType?';
@@ -782,19 +760,10 @@ void _writeBuilderCopyFunction(
         field.isPolymorphic
             ? '${field.dartName.split('X').first}X'
             : field.dartName;
-    var fieldType =
+    final fieldType =
         field.isPolymorphic
             ? _toBuilderType(field.dartName.capitalize)
             : _fieldToBuilderType(field.dartType);
-
-    if (fieldType == 'ImplementationGuideResourceBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      fieldType = 'ImplementationGuideResource1Builder';
-    }
-    if (fieldType == 'ImplementationGuidePageBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      fieldType = 'ImplementationGuidePage1Builder';
-    }
 
     final fieldDeclaration = field.isList ? 'List<$fieldType>?' : '$fieldType?';
     buffer.writeln('    $fieldDeclaration $fieldName,');
@@ -1060,8 +1029,6 @@ void _writeBuilderSetChildByName(
   StringBuffer buffer,
   WritableClass writableClass,
 ) {
-  final builderName = '${writableClass.dartName}Builder';
-
   buffer
     ..writeln('  @override')
     ..writeln('  void setChildByName(String childName, dynamic child) {')
@@ -1085,20 +1052,12 @@ void _writeBuilderSetChildByName(
             ? '${field.dartName.split('X').first}X'
             : field.dartName;
     final fieldFhirName = field.fhirName;
-    var innerType =
+    final innerType =
         field.isPolymorphic
             ? _toBuilderType(field.dartName.capitalize)
             : _fieldToBuilderType(field.dartType);
 
     // Special edge cases
-    if (innerType == 'ImplementationGuideResourceBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      innerType = 'ImplementationGuideResource1Builder';
-    }
-    if (innerType == 'ImplementationGuidePageBuilder' &&
-        builderName == 'ImplementationGuideManifestBuilder') {
-      innerType = 'ImplementationGuidePage1Builder';
-    }
 
     // Check if this is a number type
     final isNumberType =
@@ -1482,16 +1441,7 @@ void _writeBuilderCreateProperty(
       }
     } else {
       buffer.writeln("    case '$fhirFieldName': {");
-      var fieldType = _fieldToBuilderType(field.dartType).replaceAll('?', '');
-
-      if (fieldType == 'ImplementationGuideResourceBuilder' &&
-          builderName == 'ImplementationGuideManifestBuilder') {
-        fieldType = 'ImplementationGuideResource1Builder';
-      }
-      if (fieldType == 'ImplementationGuidePageBuilder' &&
-          builderName == 'ImplementationGuideManifestBuilder') {
-        fieldType = 'ImplementationGuidePage1Builder';
-      }
+      final fieldType = _fieldToBuilderType(field.dartType).replaceAll('?', '');
 
       final placeholder =
           field.isList ? '<$fieldType>[]' : '$fieldType.empty()';

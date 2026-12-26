@@ -6,9 +6,6 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:fhir_generator/fhir_generator.dart';
 
-bool citationOne = false;
-bool implementationGuideOne = false;
-
 void classesFromStructureDefinitions(
   Generator generator,
   FhirVersionConfig config,
@@ -327,6 +324,7 @@ Map<String, WritableClass> _generateFromSd(
     generator,
     config,
   );
+  _checkEveryBackboneIsUsed(classes);
 
   final classFileName = sd['name'] as String;
 
@@ -483,14 +481,10 @@ Map<String, WritableClass> _buildWritableClasses(
           );
           continue; // Skip adding this field if type not found.
         }
-        var newTypeString =
+        final newTypeString =
             referenceFieldType.isPrimitiveType
                 ? enumName ?? referenceFieldType
                 : referenceFieldType;
-        if (newTypeString == 'CodeSystemProperty' &&
-            classPath == 'CodeSystem.concept') {
-          newTypeString = 'CodeSystemProperty1';
-        }
 
         classes[classPath]!.addField(
           Field(
@@ -509,12 +503,8 @@ Map<String, WritableClass> _buildWritableClasses(
     } else if (types.length != 1) {
       for (final dynamic type in types) {
         final actualType = (type as Map<String, dynamic>)['code'] as String;
-        var newTypeString =
+        final newTypeString =
             actualType.isPrimitiveType ? enumName ?? actualType : actualType;
-        if (newTypeString == 'CodeSystemProperty' &&
-            classPath == 'CodeSystem.concept') {
-          newTypeString = 'CodeSystemProperty1';
-        }
 
         final oldField = classes[classPath]!.fields.firstWhereOrNull(
           (field) => field.path == path,
@@ -522,27 +512,24 @@ Map<String, WritableClass> _buildWritableClasses(
         if (oldField != null) {
           oldField.polymorphicTypes.add(newTypeString);
         } else {
+          // Resource name + the holding element's name; when that name is
+          // already taken by another backbone of this resource (R4B
+          // Citation's two relatesTo, R6 MolecularDefinition's three
+          // coordinateInterval), the holding class's own name, which
+          // _generateBackboneOrElementTypeClass made unique:
+          // targetXCitationRelatesTo1.
           final splitNames = classPath.split('.');
-
-          var localClassName =
+          final shortName =
               splitNames.length == 1
                   ? splitNames.first.capitalize
                   : splitNames.first.capitalize + splitNames.last.capitalize;
-          if (localClassName == 'CitationRelatesTo') {
-            if (citationOne) {
-              localClassName = 'CitationRelatesTo1';
-            } else {
-              citationOne = true;
-            }
-          }
-
-          if (localClassName == 'ImplementationGuideResource') {
-            if (implementationGuideOne) {
-              localClassName = 'ImplementationGuideResource1';
-            } else {
-              implementationGuideOne = true;
-            }
-          }
+          final shortFieldName =
+              '${fieldName.replaceAll('[x]', 'X')}$shortName';
+          final taken = classes.values.any(
+            (c) => c.fields.any((f) => f.fhirName == shortFieldName),
+          );
+          final localClassName =
+              taken ? classes[classPath]!.className : shortName;
           final newField = Field(
             fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
             fhirType: newTypeString,
@@ -570,14 +557,14 @@ Map<String, WritableClass> _buildWritableClasses(
                   className.isDataType ||
                   className.isQuantity) &&
               fieldType == 'Element')) {
-        fieldType = path.split('.').first + path.split('.').last.capitalize;
+        // The class made for this element above, under the name it was
+        // given there (a second CodeSystemProperty is CodeSystemProperty1).
+        fieldType =
+            classes[path]?.className ??
+            path.split('.').first + path.split('.').last.capitalize;
       }
-      var newTypeString =
+      final newTypeString =
           fieldType.isPrimitiveType ? enumName ?? fieldType : fieldType;
-      if (newTypeString == 'CodeSystemProperty' &&
-          classPath == 'CodeSystem.concept') {
-        newTypeString = 'CodeSystemProperty1';
-      }
 
       classes[classPath]!.addField(
         Field(
@@ -759,4 +746,24 @@ bool _isValidStructureDefinition(dynamic entry) {
       entry['resource'] is Map<String, dynamic> &&
       (entry['resource'] as Map<String, dynamic>)['resourceType'] ==
           'StructureDefinition';
+}
+
+/// Every class made for a backbone element is the type of the field for
+/// that element. A field typed by a rebuilt name instead pointed at another
+/// backbone of the same short name (R4B ClaimResponse.addItem.detail read
+/// as ClaimResponse.item.detail's class) and left its own class unused, so
+/// an unused backbone class stops the run.
+void _checkEveryBackboneIsUsed(Map<String, WritableClass> classes) {
+  final used = {
+    for (final c in classes.values)
+      for (final f in c.fields) f.fhirType,
+  };
+  final unused = [
+    for (final c in classes.values)
+      if (c.classPath.contains('.') && !used.contains(c.className))
+        '${c.classPath} (${c.className})',
+  ];
+  if (unused.isNotEmpty) {
+    throw StateError('Backbone classes no field uses: ${unused.join(', ')}');
+  }
 }

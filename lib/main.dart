@@ -51,6 +51,10 @@ void generateClasses(FhirVersionConfig config) {
   parseSearchParameters(config);
   print('Search parameters parsed');
   generateDbSearchParameters(config);
+  // The other two files bin/regen_db_search.dart writes, so a full run
+  // refreshes every generated file under fhir_rN_db/lib/src/search.
+  generateSearchParameterTypes(config);
+  generateCompartmentDefinitions(config);
   print('DB search parameters generated');
   generateTypeHierarchy(config);
   print('Type hierarchy generated');
