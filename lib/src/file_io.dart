@@ -204,10 +204,16 @@ void exampleFiles(FhirVersionConfig config) {
         !file.path.contains('json-edge') &&
         !file.path.contains('__MACOSX')) {
       final fileName = file.path.split('/').last;
+      if (_isQuarantined(config, fileName)) continue;
       file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
     }
   }
 }
+
+/// True when resources_test has moved [fileName] to test/quarantine (it
+/// moves every example that fails to load there); such examples stay there.
+bool _isQuarantined(FhirVersionConfig config, String fileName) =>
+    File('${config.testDirectory}/quarantine/$fileName').existsSync();
 
 void ndExampleFiles(FhirVersionConfig config) {
   final ndExamplesDir = Directory(config.ndJsonExamplesPath);
@@ -220,8 +226,10 @@ void ndExampleFiles(FhirVersionConfig config) {
         if (fileStrings[i].isEmpty) {
           continue;
         }
+        final lineName = fileName.replaceAll('.json', '_$i.json');
+        if (_isQuarantined(config, lineName)) continue;
         File(
-          '${config.testFhirAssetsDirectory}/${fileName.replaceAll('.json', '_$i.json')}',
+          '${config.testFhirAssetsDirectory}/$lineName',
         ).writeAsStringSync(fileStrings[i]);
       }
     }
@@ -247,6 +255,7 @@ void _processFile(File file) {
   try {
     final content = file.readAsStringSync();
     final data = json.decode(content) as Map<String, dynamic>;
+    if (dropForbiddenNulls(data)) _writeUpdatedFile(file, data);
 
     final handler = _handlers[data['resourceType']];
     if (handler != null) {
@@ -258,6 +267,41 @@ void _processFile(File file) {
     stderr.writeln('Failed to process file: ${file.path}, error: $e');
     rethrow;
   }
+}
+
+/// Drops null entries from arrays that are neither a `_name` array nor
+/// have a `_name` sibling, and an array left empty.
+///
+/// hl7.org/fhir/R5/json.html (read 2026-12-25) uses null only to align a
+/// repeating primitive with its `_name` array ("JSON null values are used
+/// to fill out both arrays so that the id and/or extension are aligned"),
+/// and says "If an element is present in the resource, it SHALL have
+/// properties as defined for its type, or 1 or more extensions" and "If an
+/// array has only null elements, implementations SHOULD omit it entirely".
+/// The R6 ballot NDJSON has `[null]` for CodeableConcept arrays
+/// (DiagnosticReport conclusionCode, ServiceRequest asNeededFor). Returns
+/// true if it changed anything.
+bool dropForbiddenNulls(Object? node) {
+  var changed = false;
+  if (node is Map<String, dynamic>) {
+    for (final key in node.keys.toList()) {
+      final value = node[key];
+      final aligned = key.startsWith('_') || node.containsKey('_$key');
+      if (value is List && !aligned && value.contains(null)) {
+        value.removeWhere((e) => e == null);
+        if (value.isEmpty) node.remove(key);
+        changed = true;
+      }
+      if (node.containsKey(key) && dropForbiddenNulls(node[key])) {
+        changed = true;
+      }
+    }
+  } else if (node is List) {
+    for (final e in node) {
+      if (dropForbiddenNulls(e)) changed = true;
+    }
+  }
+  return changed;
 }
 
 final Map<String, void Function(File, Map<String, dynamic>)> _handlers = {

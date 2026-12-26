@@ -97,6 +97,72 @@ class Field {
 
   final String fhirName;
   String get dartName => fhirName.fhirFieldToDartName;
+
+  /// The field's name in a mapping builder: [dartName], with a trailing
+  /// underscore when it would clash with a method the builder base classes
+  /// declare (fhir_rN_mapping builders/abstract_types). R6
+  /// MolecularDefinition...genomeAssembly.build clashes with build(); no
+  /// R4B or R5 element does (census of profiles-resources/types.json).
+  String get builderName =>
+      _builderBaseMethods.contains(dartName) ? '${dartName}_' : dartName;
+
+  static const _builderBaseMethods = {
+    'addAnnotation',
+    'addExtension',
+    'addModifierExtension',
+    'build',
+    'clearUserData',
+    'clone',
+    'compareDeep',
+    'compareDeepBases',
+    'compareDeepStrings',
+    'copy',
+    'copyWith',
+    'createProperty',
+    'equalsDeep',
+    'equalsShallow',
+    'fromJsonString',
+    'fromYaml',
+    'getChildByName',
+    'getChildrenByName',
+    'getExtensionFirstRep',
+    'getExtensionsByUrl',
+    'getModifierExtensionFirstRep',
+    'getModifierExtensionsByUrl',
+    'getProperty',
+    'getUserData',
+    'getUserInt',
+    'getUserString',
+    'hasExtension',
+    'hasExtensionByUrl',
+    'hasFormatComment',
+    'hasModifierExtension',
+    'hasType',
+    'hasUserData',
+    'hasValues',
+    'isEmpty',
+    'jsonDecode',
+    'listChildrenNames',
+    'newId',
+    'newIdIfNoId',
+    'prettyPrint',
+    'removeAnnotations',
+    'removeExtension',
+    'removeModifierExtension',
+    'resourceFromJson',
+    'resourceTypeToString',
+    'setChildByName',
+    'setChildrenByName',
+    'setProperty',
+    'setUserData',
+    'toJson',
+    'toJsonString',
+    'toYaml',
+    'typeByElementName',
+    'updateMeta',
+    'updateVersion',
+    'writeNotNull',
+  };
   String fhirType;
   String get dartType => fhirType.fhirToDartTypes;
   final String comment;
