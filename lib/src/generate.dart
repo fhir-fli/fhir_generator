@@ -148,6 +148,41 @@ void registerBoundValueSets(Generator generator, FhirVersionConfig config) {
   }
 }
 
+/// The FHIR type of one `ElementDefinition.type` entry.
+///
+/// An element whose type `code` is a FHIRPath System type
+/// (`http://hl7.org/fhirpath/System.String`) carries its FHIR type in the
+/// `structuredefinition-fhir-type` extension: every resource's own `id` is
+/// `id` and `Extension.url` is `uri` in R4B, R5 and R6 alike
+/// (profiles-resources.json, profiles-types.json). That FHIR type is used.
+///
+/// Element ids (`Element.id` and its copies in every backbone element and
+/// data type) stay `string`, the System code's own FHIR type: HL7 tags them
+/// `string` in 483 (R4B), 613 (R5) and 653 (R6) copies and `id` in 41, 46
+/// and 47 data-type roots, and the one `Element` base class that holds them
+/// can have only one type.
+String fhirTypeOfElementType(
+  Map<String, dynamic> type,
+  String path,
+  String className,
+) {
+  final code = type['code'] as String;
+  if (!code.startsWith('http://hl7.org/fhirpath/')) return code;
+  final segments = path.split('.');
+  final isResourceId =
+      segments.length == 2 && segments.last == 'id' && className.isResource;
+  if (segments.last == 'id' && !isResourceId) return code;
+  for (final dynamic extension
+      in (type['extension'] as List<dynamic>?) ?? const <dynamic>[]) {
+    final map = extension as Map<String, dynamic>;
+    if (map['url'] ==
+        'http://hl7.org/fhir/StructureDefinition/structuredefinition-fhir-type') {
+      return map['valueUrl'] as String? ?? code;
+    }
+  }
+  return code;
+}
+
 /// The binding check of [_buildWritableClasses]: a `code` element bound to
 /// a value set the generator holds registers that value set. Returns the
 /// value set's url when it did.
@@ -525,7 +560,11 @@ Map<String, WritableClass> _buildWritableClasses(
         }
       }
     } else {
-      var fieldType = (types.first as Map<String, dynamic>)['code'] as String;
+      var fieldType = fhirTypeOfElementType(
+        types.first as Map<String, dynamic>,
+        path,
+        className,
+      );
       if ((className.isResource && fieldType == 'BackboneElement') ||
           ((className.isBackboneType ||
                   className.isDataType ||
