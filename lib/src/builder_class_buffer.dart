@@ -64,7 +64,7 @@ import 'package:fhir_generator/fhir_generator.dart';
     _writeBuilderFromJsonStringFactory(buffer, writableClass);
     _writeBuilderFields(buffer, writableClass, fhirFieldMapBuffer);
     _writeBuilderToJson(buffer, writableClass);
-    _writeBuilderClassFooter(buffer, writableClass);
+    _writeBuilderClassFooter(buffer, writableClass, config);
   }
 
   return (buffer, polymorphicFields);
@@ -719,6 +719,7 @@ void _writeBuilderToJson(StringBuffer buffer, WritableClass writableClass) {
 void _writeBuilderClassFooter(
   StringBuffer buffer,
   WritableClass writableClass,
+  FhirVersionConfig config,
 ) {
   final builderName = '${writableClass.dartName}Builder';
 
@@ -734,7 +735,7 @@ void _writeBuilderClassFooter(
     ..writeln('@override')
     ..writeln('$builderName clone() => throw UnimplementedError();');
 
-  _writeBuilderCopyFunction(buffer, writableClass);
+  _writeBuilderCopyFunction(buffer, writableClass, config);
   _writeBuilderEqualsDeep(buffer, writableClass);
 
   buffer.writeln('}\n');
@@ -743,6 +744,7 @@ void _writeBuilderClassFooter(
 void _writeBuilderCopyFunction(
   StringBuffer buffer,
   WritableClass writableClass,
+  FhirVersionConfig config,
 ) {
   final builderName = '${writableClass.dartName}Builder';
 
@@ -777,6 +779,18 @@ void _writeBuilderCopyFunction(
       final dartType = _toBuilderType(type.fhirToDartTypes.capitalize);
       buffer.writeln('    $dartType? $specificFieldName,');
     }
+  }
+
+  // The base copyWith parameters this resource has no element for
+  // (copy_with_generator.dart, inheritedOnlyCopyWithParams); accepted and
+  // not used.
+  for (final name in inheritedOnlyCopyWithParams(writableClass, config)) {
+    final type = baseCopyWithParams[name]!;
+    final builderType =
+        type.startsWith('List<')
+            ? 'List<${type.substring(5, type.length - 1)}Builder>'
+            : '${type}Builder';
+    buffer.writeln('    $builderType? $name,');
   }
 
   // Add FhirBase-specific fields

@@ -439,7 +439,10 @@ import 'package:fhir_${config.version}/fhir_${config.version}.dart'
         FhirUrl,
         FhirUuid,
         FhirXhtml,
-        InvalidTypes;
+        FhirJsonNumber,
+        InvalidTypes,
+        fhirJsonKeepsNumberText,
+        isJsonNumberText;
 import 'package:fhir_${config.version}_mapping/fhir_${config.version}_mapping.dart';
 import 'package:uuid/uuid.dart';
 import 'package:xml/xml.dart';

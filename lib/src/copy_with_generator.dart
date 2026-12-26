@@ -72,9 +72,9 @@ StringBuffer generateCopyWithFile(
       // optionality)
       buffer.write('$actualType? $paramName, ');
     }
-    final inherited = _inheritedOnlyParams(writableClass, config);
+    final inherited = inheritedOnlyCopyWithParams(writableClass, config);
     for (final name in inherited) {
-      buffer.write('${_baseCopyWithParams[name]}? $name, ');
+      buffer.write('${baseCopyWithParams[name]}? $name, ');
     }
     // Add FhirBase-specific field if not declared in this class.
     final hasDisallow = writableClass.fields.any(
@@ -127,7 +127,7 @@ StringBuffer generateCopyWithFile(
               : field.dartName;
       final rawType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-      var actualType = field.isList ? 'List<$rawType>' : rawType;
+      final actualType = field.isList ? 'List<$rawType>' : rawType;
       // The assignment uses identical() with fhirSentinel to determine if the
       // parameter was omitted.
       if (field.isRequired) {
@@ -137,9 +137,6 @@ StringBuffer generateCopyWithFile(
           '_value.$paramName,',
         );
       } else {
-        if (paramName == 'usage' && className == 'NamingSystem') {
-          actualType = 'FhirMarkdown';
-        }
         buffer.writeln(
           '        $paramName: identical($paramName, fhirSentinel) ? '
           '_value.$paramName : $paramName as $actualType?,',
@@ -177,7 +174,7 @@ StringBuffer generateCopyWithFile(
 /// The parameters of the CanonicalResource and MetadataResource copyWith
 /// (abstract_types/canonical_resource.dart, metadata_resource.dart) beyond
 /// DomainResource's, with their types.
-const _baseCopyWithParams = <String, String>{
+const baseCopyWithParams = <String, String>{
   'url': 'FhirUri',
   'version': 'FhirString',
   'status': 'PublicationStatus',
@@ -194,7 +191,7 @@ const _baseCopyWithParams = <String, String>{
 /// MetadataResource must accept (a Dart override keeps every named
 /// parameter) but has no element for: R4B ExampleScenario has no
 /// description, R5 EvidenceReport no version, date, and so on.
-List<String> _inheritedOnlyParams(
+List<String> inheritedOnlyCopyWithParams(
   WritableClass writableClass,
   FhirVersionConfig config,
 ) {
@@ -203,5 +200,5 @@ List<String> _inheritedOnlyParams(
     return const [];
   }
   final own = writableClass.fields.map((f) => f.dartName).toSet();
-  return _baseCopyWithParams.keys.where((n) => !own.contains(n)).toList();
+  return baseCopyWithParams.keys.where((n) => !own.contains(n)).toList();
 }

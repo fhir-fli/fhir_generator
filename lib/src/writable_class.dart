@@ -97,7 +97,7 @@ class Field {
 
   final String fhirName;
   String get dartName => fhirName.fhirFieldToDartName;
-  final String fhirType;
+  String fhirType;
   String get dartType => fhirType.fhirToDartTypes;
   final String comment;
   final String path;
@@ -114,7 +114,20 @@ class Field {
 
   void setSuperField(WritableClass writableClass) {
     isSuper = isSuperField(writableClass, config);
+    // A field the base class declares takes the base's type. R5
+    // MetadataResource.usage is markdown (metadataresource.html) while
+    // R5 NamingSystem.usage is string; NamingSystem extends
+    // MetadataResource here, so its usage is the base's FhirMarkdown.
+    if (isSuper &&
+        writableClass.extendsMetadataResource(config) &&
+        _metadataResourceTypes[fhirName] != null) {
+      fhirType = _metadataResourceTypes[fhirName]!;
+    }
   }
+
+  /// MetadataResource element types (R5 on) that an implementing
+  /// resource may declare with another type.
+  static const _metadataResourceTypes = {'usage': 'markdown'};
 
   bool isSuperField(WritableClass writableClass, FhirVersionConfig config) {
     if (writableClass.isMetadataResource && config.hasMetadataResource) {

@@ -246,7 +246,6 @@ void _writeFromJson(
         jsonFieldName,
         writableClass.isCanonicalResource,
         writableClass.extendsMetadataResource(config),
-        writableClass.dartName,
       );
     } else if (field.isList) {
       _writeListField(buffer, field, fieldType, fieldName, jsonFieldName);
@@ -263,14 +262,12 @@ void _writeFromJson(
 void _writePrimitiveField(
   StringBuffer buffer,
   Field field,
-  String fieldTypeIn,
+  String fieldType,
   String fieldName,
   String jsonFieldName,
   bool isCanonicalResource,
   bool isMetadataResource,
-  String className,
 ) {
-  var fieldType = fieldTypeIn;
   final fieldNames = ['status', 'url', 'description', 'date'];
   final required =
       field.isRequired &&
@@ -278,9 +275,6 @@ void _writePrimitiveField(
                   (isCanonicalResource || isMetadataResource))
           ? '!'
           : '';
-  if (fieldName == 'usage' && className == 'NamingSystem') {
-    fieldType = 'FhirMarkdown';
-  }
   if (field.isList) {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
