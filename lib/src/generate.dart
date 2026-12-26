@@ -249,11 +249,11 @@ class FhirField {
   final String type;
 }
 
-/// Resolves a simple path to a FHIR field, this means it can only have
-/// identifiers and ".", it is not in anyway a full FHIRPath implementation
 /// Types whose Dart class name is prefixed because Dart reserves the word.
 const _renamedTypes = {'Group', 'Endpoint', 'List'};
 
+/// Resolves a simple path to a FHIR field, this means it can only have
+/// identifiers and ".", it is not in anyway a full FHIRPath implementation
 FhirField? resolveSimplePath(String path) {
   final segments = path.split('.');
   if (segments.isEmpty) return null;
