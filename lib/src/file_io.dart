@@ -188,6 +188,7 @@ void exampleFiles(FhirVersionConfig config) {
     // Move the JSON files
     for (final file in jsonFiles) {
       final fileName = file.path.split('/').last;
+      if (_isQuarantined(config, fileName)) continue;
       try {
         file.renameSync('${config.testFhirAssetsDirectory}/$fileName');
       } on FileSystemException catch (e) {

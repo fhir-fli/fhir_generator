@@ -180,9 +180,9 @@ class Field {
 
   void setSuperField(WritableClass writableClass) {
     isSuper = isSuperField(writableClass, config);
-    // A field the base class declares takes the base's type. R5
-    // MetadataResource.usage is markdown (metadataresource.html) while
-    // R5 NamingSystem.usage is string; NamingSystem extends
+    // A field the base class declares takes the base's type. R6
+    // MetadataResource.usage is markdown while R6 NamingSystem.usage is
+    // string (profiles-resources.json); NamingSystem extends
     // MetadataResource here, so its usage is the base's FhirMarkdown.
     if (isSuper &&
         writableClass.extendsMetadataResource(config) &&
@@ -191,8 +191,8 @@ class Field {
     }
   }
 
-  /// MetadataResource element types (R5 on) that an implementing
-  /// resource may declare with another type.
+  /// MetadataResource element types (R6) that an implementing resource
+  /// declares with another type.
   static const _metadataResourceTypes = {'usage': 'markdown'};
 
   bool isSuperField(WritableClass writableClass, FhirVersionConfig config) {
@@ -220,7 +220,7 @@ class Field {
         'description',
         'usecontext',
         'jurisdiction',
-        'usage',
+        if (config.metadataResourceHasUsage) 'usage',
         'approvaldate',
         'lastreviewdate',
         'effectiveperiod',

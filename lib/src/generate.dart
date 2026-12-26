@@ -397,6 +397,20 @@ Map<String, WritableClass> _buildWritableClasses(
     comment: rootElement?['definition'] as String? ?? '',
   );
 
+  // Choice elements whose short interface name (element name + resource +
+  // holding element) is shared by more than one element of this resource:
+  // each of those is named by its full path instead (R4B Citation's two
+  // relatesTo, R6 TestPlan's two scope, R6 MolecularDefinition's three
+  // coordinateInterval start/end).
+  final shortChoiceNameCounts = <String, int>{};
+  for (final dynamic e in elements) {
+    final parts = ((e as Map<String, dynamic>)['path'] as String).split('.');
+    if (parts.length < 2 || !parts.last.endsWith('[x]')) continue;
+    final holder = parts.sublist(0, parts.length - 1);
+    final key = '${parts.last}|${holder.first}|${holder.last}';
+    shortChoiceNameCounts[key] = (shortChoiceNameCounts[key] ?? 0) + 1;
+  }
+
   for (final dynamic elementDefinition in elements) {
     final element = elementDefinition as Map<String, dynamic>;
     String? enumName;
@@ -512,24 +526,20 @@ Map<String, WritableClass> _buildWritableClasses(
         if (oldField != null) {
           oldField.polymorphicTypes.add(newTypeString);
         } else {
-          // Resource name + the holding element's name; when that name is
-          // already taken by another backbone of this resource (R4B
-          // Citation's two relatesTo, R6 MolecularDefinition's three
-          // coordinateInterval), the holding class's own name, which
-          // _generateBackboneOrElementTypeClass made unique:
-          // targetXCitationRelatesTo1.
+          // Resource name + the holding element's name, or the holding
+          // element's full path when that short name is shared (above).
           final splitNames = classPath.split('.');
-          final shortName =
+          final shared =
+              (shortChoiceNameCounts['$fieldName|${splitNames.first}|'
+                      '${splitNames.last}'] ??
+                  0) >
+              1;
+          final localClassName =
               splitNames.length == 1
                   ? splitNames.first.capitalize
+                  : shared
+                  ? splitNames.map((n) => n.capitalize).join()
                   : splitNames.first.capitalize + splitNames.last.capitalize;
-          final shortFieldName =
-              '${fieldName.replaceAll('[x]', 'X')}$shortName';
-          final taken = classes.values.any(
-            (c) => c.fields.any((f) => f.fhirName == shortFieldName),
-          );
-          final localClassName =
-              taken ? classes[classPath]!.className : shortName;
           final newField = Field(
             fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
             fhirType: newTypeString,

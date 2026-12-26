@@ -761,7 +761,9 @@ void _writeBuilderCopyFunction(
     final fieldName =
         field.isPolymorphic
             ? '${field.builderName.split('X').first}X'
-            : field.builderName;
+            : // The parameter keeps the element's name, as in the core
+            // copyWith: a parameter cannot clash with a method.
+            field.dartName;
     final fieldType =
         field.isPolymorphic
             ? _toBuilderType(field.builderName.capitalize)
@@ -856,20 +858,20 @@ void _writeBuilderCopyFunction(
       } else {
         if (field.isList) {
           if (field.dartType == 'ResourceBuilder') {
-            buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+            buffer.writeln('$fieldName: ${field.dartName} ?? this.$fieldName,');
           } else {
             buffer.writeln(
               '$fieldName:'
-              ' $fieldName ?? this.$fieldName,',
+              ' ${field.dartName} ?? this.$fieldName,',
             );
           }
         } else {
           if (field.dartType == 'ResourceBuilder') {
-            buffer.writeln('$fieldName: $fieldName ?? this.$fieldName,');
+            buffer.writeln('$fieldName: ${field.dartName} ?? this.$fieldName,');
           } else {
             buffer.writeln(
               '$fieldName:'
-              ' $fieldName ?? this.$fieldName,',
+              ' ${field.dartName} ?? this.$fieldName,',
             );
           }
         }
