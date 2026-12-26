@@ -11,6 +11,11 @@ class FhirVersionConfig {
   /// The FHIR version identifier. Defaults to 'r4'.
   final String version;
 
+  /// Whether the MetadataResource base declares usage: R6 does
+  /// (MetadataResource.usage, markdown); R5 does not (its MetadataResource
+  /// snapshot in profiles-resources.json has no usage).
+  bool get metadataResourceHasUsage => ['r6', 'fhir_r6'].contains(version);
+
   bool get hasMetadataResource =>
       ['r5', 'r6', 'fhir_r5', 'fhir_r6'].contains(version);
 

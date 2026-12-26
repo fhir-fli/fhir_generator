@@ -36,6 +36,12 @@ class WritableClass {
   bool get isDomainResource => baseClass.isDomainResource && isBaseClass;
   bool get isCanonicalResource => baseClass.isCanonicalResource && isBaseClass;
   bool get isMetadataResource => baseClass.isMetadataResource && isBaseClass;
+
+  /// Whether this class extends the MetadataResource base: only versions
+  /// that have one (R5 on). In R4B a resource on the metadata list extends
+  /// DomainResource or CanonicalResource and keeps its own cardinalities.
+  bool extendsMetadataResource(FhirVersionConfig config) =>
+      isMetadataResource && config.hasMetadataResource;
   bool get isDataType => baseClass.isDataType && isBaseClass;
   bool get isQuantity => baseClass.isQuantity && isBaseClass;
   bool get isBackboneType => baseClass.isBackboneType && isBaseClass;
@@ -61,7 +67,7 @@ class WritableClass {
           ? 'extends BackboneType'
           : isBackboneElement
           ? 'extends BackboneElement'
-          : isMetadataResource && config.hasMetadataResource
+          : extendsMetadataResource(config)
           ? 'extends MetadataResource'
           : isCanonicalResource
           ? 'extends CanonicalResource'
@@ -91,7 +97,73 @@ class Field {
 
   final String fhirName;
   String get dartName => fhirName.fhirFieldToDartName;
-  final String fhirType;
+
+  /// The field's name in a mapping builder: [dartName], with a trailing
+  /// underscore when it would clash with a method the builder base classes
+  /// declare (fhir_rN_mapping builders/abstract_types). R6
+  /// MolecularDefinition...genomeAssembly.build clashes with build(); no
+  /// R4B or R5 element does (census of profiles-resources/types.json).
+  String get builderName =>
+      _builderBaseMethods.contains(dartName) ? '${dartName}_' : dartName;
+
+  static const _builderBaseMethods = {
+    'addAnnotation',
+    'addExtension',
+    'addModifierExtension',
+    'build',
+    'clearUserData',
+    'clone',
+    'compareDeep',
+    'compareDeepBases',
+    'compareDeepStrings',
+    'copy',
+    'copyWith',
+    'createProperty',
+    'equalsDeep',
+    'equalsShallow',
+    'fromJsonString',
+    'fromYaml',
+    'getChildByName',
+    'getChildrenByName',
+    'getExtensionFirstRep',
+    'getExtensionsByUrl',
+    'getModifierExtensionFirstRep',
+    'getModifierExtensionsByUrl',
+    'getProperty',
+    'getUserData',
+    'getUserInt',
+    'getUserString',
+    'hasExtension',
+    'hasExtensionByUrl',
+    'hasFormatComment',
+    'hasModifierExtension',
+    'hasType',
+    'hasUserData',
+    'hasValues',
+    'isEmpty',
+    'jsonDecode',
+    'listChildrenNames',
+    'newId',
+    'newIdIfNoId',
+    'prettyPrint',
+    'removeAnnotations',
+    'removeExtension',
+    'removeModifierExtension',
+    'resourceFromJson',
+    'resourceTypeToString',
+    'setChildByName',
+    'setChildrenByName',
+    'setProperty',
+    'setUserData',
+    'toJson',
+    'toJsonString',
+    'toYaml',
+    'typeByElementName',
+    'updateMeta',
+    'updateVersion',
+    'writeNotNull',
+  };
+  String fhirType;
   String get dartType => fhirType.fhirToDartTypes;
   final String comment;
   final String path;
@@ -108,7 +180,20 @@ class Field {
 
   void setSuperField(WritableClass writableClass) {
     isSuper = isSuperField(writableClass, config);
+    // A field the base class declares takes the base's type. R6
+    // MetadataResource.usage is markdown while R6 NamingSystem.usage is
+    // string (profiles-resources.json); NamingSystem extends
+    // MetadataResource here, so its usage is the base's FhirMarkdown.
+    if (isSuper &&
+        writableClass.extendsMetadataResource(config) &&
+        _metadataResourceTypes[fhirName] != null) {
+      fhirType = _metadataResourceTypes[fhirName]!;
+    }
   }
+
+  /// MetadataResource element types (R6) that an implementing resource
+  /// declares with another type.
+  static const _metadataResourceTypes = {'usage': 'markdown'};
 
   bool isSuperField(WritableClass writableClass, FhirVersionConfig config) {
     if (writableClass.isMetadataResource && config.hasMetadataResource) {
@@ -135,7 +220,7 @@ class Field {
         'description',
         'usecontext',
         'jurisdiction',
-        'usage',
+        if (config.metadataResourceHasUsage) 'usage',
         'approvaldate',
         'lastreviewdate',
         'effectiveperiod',

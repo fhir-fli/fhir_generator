@@ -6,9 +6,6 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:fhir_generator/fhir_generator.dart';
 
-bool citationOne = false;
-bool implementationGuideOne = false;
-
 void classesFromStructureDefinitions(
   Generator generator,
   FhirVersionConfig config,
@@ -252,11 +249,11 @@ class FhirField {
   final String type;
 }
 
-/// Resolves a simple path to a FHIR field, this means it can only have
-/// identifiers and ".", it is not in anyway a full FHIRPath implementation
 /// Types whose Dart class name is prefixed because Dart reserves the word.
 const _renamedTypes = {'Group', 'Endpoint', 'List'};
 
+/// Resolves a simple path to a FHIR field, this means it can only have
+/// identifiers and ".", it is not in anyway a full FHIRPath implementation
 FhirField? resolveSimplePath(String path) {
   final segments = path.split('.');
   if (segments.isEmpty) return null;
@@ -327,6 +324,7 @@ Map<String, WritableClass> _generateFromSd(
     generator,
     config,
   );
+  _checkEveryBackboneIsUsed(classes);
 
   final classFileName = sd['name'] as String;
 
@@ -398,6 +396,20 @@ Map<String, WritableClass> _buildWritableClasses(
     className: className,
     comment: rootElement?['definition'] as String? ?? '',
   );
+
+  // Choice elements whose short interface name (element name + resource +
+  // holding element) is shared by more than one element of this resource:
+  // each of those is named by its full path instead (R4B Citation's two
+  // relatesTo, R6 TestPlan's two scope, R6 MolecularDefinition's three
+  // coordinateInterval start/end).
+  final shortChoiceNameCounts = <String, int>{};
+  for (final dynamic e in elements) {
+    final parts = ((e as Map<String, dynamic>)['path'] as String).split('.');
+    if (parts.length < 2 || !parts.last.endsWith('[x]')) continue;
+    final holder = parts.sublist(0, parts.length - 1);
+    final key = '${parts.last}|${holder.first}|${holder.last}';
+    shortChoiceNameCounts[key] = (shortChoiceNameCounts[key] ?? 0) + 1;
+  }
 
   for (final dynamic elementDefinition in elements) {
     final element = elementDefinition as Map<String, dynamic>;
@@ -483,14 +495,10 @@ Map<String, WritableClass> _buildWritableClasses(
           );
           continue; // Skip adding this field if type not found.
         }
-        var newTypeString =
+        final newTypeString =
             referenceFieldType.isPrimitiveType
                 ? enumName ?? referenceFieldType
                 : referenceFieldType;
-        if (newTypeString == 'CodeSystemProperty' &&
-            classPath == 'CodeSystem.concept') {
-          newTypeString = 'CodeSystemProperty1';
-        }
 
         classes[classPath]!.addField(
           Field(
@@ -509,12 +517,8 @@ Map<String, WritableClass> _buildWritableClasses(
     } else if (types.length != 1) {
       for (final dynamic type in types) {
         final actualType = (type as Map<String, dynamic>)['code'] as String;
-        var newTypeString =
+        final newTypeString =
             actualType.isPrimitiveType ? enumName ?? actualType : actualType;
-        if (newTypeString == 'CodeSystemProperty' &&
-            classPath == 'CodeSystem.concept') {
-          newTypeString = 'CodeSystemProperty1';
-        }
 
         final oldField = classes[classPath]!.fields.firstWhereOrNull(
           (field) => field.path == path,
@@ -522,27 +526,20 @@ Map<String, WritableClass> _buildWritableClasses(
         if (oldField != null) {
           oldField.polymorphicTypes.add(newTypeString);
         } else {
+          // Resource name + the holding element's name, or the holding
+          // element's full path when that short name is shared (above).
           final splitNames = classPath.split('.');
-
-          var localClassName =
+          final shared =
+              (shortChoiceNameCounts['$fieldName|${splitNames.first}|'
+                      '${splitNames.last}'] ??
+                  0) >
+              1;
+          final localClassName =
               splitNames.length == 1
                   ? splitNames.first.capitalize
+                  : shared
+                  ? splitNames.map((n) => n.capitalize).join()
                   : splitNames.first.capitalize + splitNames.last.capitalize;
-          if (localClassName == 'CitationRelatesTo') {
-            if (citationOne) {
-              localClassName = 'CitationRelatesTo1';
-            } else {
-              citationOne = true;
-            }
-          }
-
-          if (localClassName == 'ImplementationGuideResource') {
-            if (implementationGuideOne) {
-              localClassName = 'ImplementationGuideResource1';
-            } else {
-              implementationGuideOne = true;
-            }
-          }
           final newField = Field(
             fhirName: '${fieldName.replaceAll('[x]', 'X')}$localClassName',
             fhirType: newTypeString,
@@ -570,14 +567,14 @@ Map<String, WritableClass> _buildWritableClasses(
                   className.isDataType ||
                   className.isQuantity) &&
               fieldType == 'Element')) {
-        fieldType = path.split('.').first + path.split('.').last.capitalize;
+        // The class made for this element above, under the name it was
+        // given there (a second CodeSystemProperty is CodeSystemProperty1).
+        fieldType =
+            classes[path]?.className ??
+            path.split('.').first + path.split('.').last.capitalize;
       }
-      var newTypeString =
+      final newTypeString =
           fieldType.isPrimitiveType ? enumName ?? fieldType : fieldType;
-      if (newTypeString == 'CodeSystemProperty' &&
-          classPath == 'CodeSystem.concept') {
-        newTypeString = 'CodeSystemProperty1';
-      }
 
       classes[classPath]!.addField(
         Field(
@@ -759,4 +756,24 @@ bool _isValidStructureDefinition(dynamic entry) {
       entry['resource'] is Map<String, dynamic> &&
       (entry['resource'] as Map<String, dynamic>)['resourceType'] ==
           'StructureDefinition';
+}
+
+/// Every class made for a backbone element is the type of the field for
+/// that element. A field typed by a rebuilt name instead pointed at another
+/// backbone of the same short name (R4B ClaimResponse.addItem.detail read
+/// as ClaimResponse.item.detail's class) and left its own class unused, so
+/// an unused backbone class stops the run.
+void _checkEveryBackboneIsUsed(Map<String, WritableClass> classes) {
+  final used = {
+    for (final c in classes.values)
+      for (final f in c.fields) f.fhirType,
+  };
+  final unused = [
+    for (final c in classes.values)
+      if (c.classPath.contains('.') && !used.contains(c.className))
+        '${c.classPath} (${c.className})',
+  ];
+  if (unused.isNotEmpty) {
+    throw StateError('Backbone classes no field uses: ${unused.join(', ')}');
+  }
 }

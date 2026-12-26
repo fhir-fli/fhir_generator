@@ -23,12 +23,12 @@ import 'package:fhir_generator/fhir_generator.dart';
     _writeClassHeader(buffer, writableClass, fhirFieldMapBuffer, config);
     polymorphicFields.addAll(_writeConstructor(buffer, writableClass, config));
     // _writeEmptyConstructor(buffer, writableClass);
-    _writeFromJson(buffer, writableClass);
+    _writeFromJson(buffer, writableClass, config);
     _writeFromYamlFactory(buffer, writableClass);
     _writeFromJsonStringFactory(buffer, writableClass);
     _writeFields(buffer, writableClass, fhirFieldMapBuffer);
     _writeToJson(buffer, writableClass, fhirVersion);
-    _writeClassFooter(buffer, writableClass);
+    _writeClassFooter(buffer, writableClass, config);
   }
 
   return (buffer, polymorphicFields);
@@ -122,7 +122,7 @@ List<Field> _writeConstructor(
     condition:
         !writableClass.isDomainResource &&
         !writableClass.isCanonicalResource &&
-        !writableClass.isMetadataResource &&
+        !writableClass.extendsMetadataResource(config) &&
         !writableClass.isResource,
     content: '    super.disallowExtensions,',
   );
@@ -207,7 +207,11 @@ List<Field> _writeConstructor(
   return polymorphicFields;
 }
 
-void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
+void _writeFromJson(
+  StringBuffer buffer,
+  WritableClass writableClass,
+  FhirVersionConfig config,
+) {
   final writableName = writableClass.dartName;
 
   buffer
@@ -219,19 +223,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
     ..writeln('  return $writableName(');
 
   for (final field in writableClass.fields) {
-    var fieldType = field.dartType;
-    if (fieldType == 'ImplementationGuideResource' &&
-        writableClass.dartName == 'ImplementationGuideManifest') {
-      fieldType = 'ImplementationGuideResource1';
-    }
-    if (fieldType == 'ImplementationGuidePage' &&
-        writableClass.dartName == 'ImplementationGuideManifest') {
-      fieldType = 'ImplementationGuidePage1';
-    }
-    if (fieldType == 'ValueSetProperty' &&
-        writableClass.dartName == 'ValueSetContains') {
-      fieldType = 'ValueSetProperty1';
-    }
+    final fieldType = field.dartType;
 
     // Resolve field and JSON key names
     final fieldName =
@@ -253,8 +245,7 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
         fieldName,
         jsonFieldName,
         writableClass.isCanonicalResource,
-        writableClass.isMetadataResource,
-        writableClass.dartName,
+        writableClass.extendsMetadataResource(config),
       );
     } else if (field.isList) {
       _writeListField(buffer, field, fieldType, fieldName, jsonFieldName);
@@ -271,24 +262,19 @@ void _writeFromJson(StringBuffer buffer, WritableClass writableClass) {
 void _writePrimitiveField(
   StringBuffer buffer,
   Field field,
-  String fieldTypeIn,
+  String fieldType,
   String fieldName,
   String jsonFieldName,
   bool isCanonicalResource,
   bool isMetadataResource,
-  String className,
 ) {
-  var fieldType = fieldTypeIn;
-  final fieldNames = ['url', 'description', 'date'];
+  final fieldNames = ['status', 'url', 'description', 'date'];
   final required =
-      field.isRequired ||
+      field.isRequired &&
               !(fieldNames.contains(field.dartName) &&
                   (isCanonicalResource || isMetadataResource))
           ? '!'
           : '';
-  if (fieldName == 'usage' && className == 'NamingSystem') {
-    fieldType = 'FhirMarkdown';
-  }
   if (field.isList) {
     buffer.writeln(
       '    $fieldName: JsonParser.parsePrimitiveList<$fieldType>('
@@ -438,9 +424,13 @@ void _writeFields(
         field.isPolymorphic
             ? '${field.dartName.split('X').first}X'
             : field.dartName;
-    // Get or create the runtime map entry for this class
+    // Get or create the runtime map entry for this class, keyed like the
+    // written fhir_field_map.dart (_writeClassHeader): by the Dart class name,
+    // FhirGroup and not Group. Keyed by the FHIR name, the search extractor
+    // a full run generates found no fields under FhirGroup, FhirEndpoint and
+    // FhirList and dropped their search parameters.
     final runtimeFields = fhirFieldMap.putIfAbsent(
-      writableName,
+      writableClass.dartName,
       () => <String, FhirField>{},
     );
 
@@ -465,21 +455,8 @@ void _writeFields(
 
     // Handle fields that are not super fields - UNCHANGED FROM ORIGINAL
     if (!field.isSuper) {
-      var thisType =
+      final thisType =
           field.isPolymorphic ? field.dartName.capitalize : field.dartType;
-
-      if (thisType == 'ImplementationGuideResource' &&
-          writableClass.dartName == 'ImplementationGuideManifest') {
-        thisType = 'ImplementationGuideResource1';
-      }
-      if (thisType == 'ImplementationGuidePage' &&
-          writableClass.dartName == 'ImplementationGuideManifest') {
-        thisType = 'ImplementationGuidePage1';
-      }
-      if (fieldType == 'ValueSetProperty' &&
-          writableClass.dartName == 'ValueSetContains') {
-        thisType = 'ValueSetProperty1';
-      }
 
       final fieldDeclaration =
           field.isList
@@ -634,11 +611,15 @@ void _writeToJson(
     ..writeln('}');
 }
 
-void _writeClassFooter(StringBuffer buffer, WritableClass writableClass) {
+void _writeClassFooter(
+  StringBuffer buffer,
+  WritableClass writableClass,
+  FhirVersionConfig config,
+) {
   final writableName = writableClass.dartName;
 
   _writeChildren(buffer, writableClass);
-  _writeGetChildrenByName(buffer, writableClass);
+  _writeGetChildrenByName(buffer, writableClass, config);
   _writeGetChildByName(buffer, writableClass);
   // _writeSetChildByName(buffer, writableClass);
   // _writeTypeByElement(buffer, writableClass);
@@ -897,6 +878,7 @@ void _writeChildren(StringBuffer buffer, WritableClass writableClass) {
 void _writeGetChildrenByName(
   StringBuffer buffer,
   WritableClass writableClass,
+  FhirVersionConfig config,
 ) {
   buffer
     ..writeln(
@@ -963,19 +945,19 @@ void _writeGetChildrenByName(
             condition:
                 !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
-                        writableClass.isMetadataResource) &&
+                        writableClass.extendsMetadataResource(config)) &&
                     fieldNames.contains(field.dartName)),
             content: '      if (${field.dartName} != null) {',
           )
           ..writeln(
             '        fields.addAll(${field.dartName}'
-            '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.isMetadataResource) && fieldNames.contains(field.dartName)) ? "" : "!"});',
+            '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.extendsMetadataResource(config)) && fieldNames.contains(field.dartName)) ? "" : "!"});',
           )
           ..writelnIf(
             condition:
                 !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
-                        writableClass.isMetadataResource) &&
+                        writableClass.extendsMetadataResource(config)) &&
                     fieldNames.contains(field.dartName)),
             content: '      }',
           );
@@ -985,19 +967,19 @@ void _writeGetChildrenByName(
             condition:
                 !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
-                        writableClass.isMetadataResource) &&
+                        writableClass.extendsMetadataResource(config)) &&
                     fieldNames.contains(field.dartName)),
             content: '      if (${field.dartName} != null) {',
           )
           ..writeln(
             '        fields.add(${field.dartName}'
-            '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.isMetadataResource) && fieldNames.contains(field.dartName)) ? "" : "!"});',
+            '${field.isRequired && !((writableClass.isCanonicalResource || writableClass.extendsMetadataResource(config)) && fieldNames.contains(field.dartName)) ? "" : "!"});',
           )
           ..writelnIf(
             condition:
                 !field.isRequired ||
                 ((writableClass.isCanonicalResource ||
-                        writableClass.isMetadataResource) &&
+                        writableClass.extendsMetadataResource(config)) &&
                     fieldNames.contains(field.dartName)),
             content: '      }',
           );
